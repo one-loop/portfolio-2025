@@ -532,15 +532,16 @@ main .right .image-container {
     margin-bottom: 0px !important;
 }
 
-.computer-1-mobile, .computer-1-mobile-container, .computer-2-mobile, .computer-3-mobile {
+.computer-1-mobile, .computer-1-mobile-container, .computer-2-mobile, .computer-2-mobile-container, .computer-3-mobile, .computer-3-mobile-container {
     display: none;
 }
 
 .about main .left {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
     position: sticky;
-    top: calc((100vh - 400px)/2); /* Center the image vertically */
+    top: calc((100vh - 440px)/2); /* Center the 3D canvas vertically */
     z-index: 2;
 }
 
@@ -1079,9 +1080,9 @@ main .right .image-container {
         display: none;
     }
 
-    .computer-1-mobile, .computer-1-mobile-container, .computer-2-mobile, .computer-3-mobile {
+    .computer-1-mobile, .computer-1-mobile-container, .computer-2-mobile, .computer-2-mobile-container, .computer-3-mobile, .computer-3-mobile-container {
         display: block;
-        margin: 50px auto;
+        margin: 40px auto;
         max-width: 350px;
         width: 100%;
     }
