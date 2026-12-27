@@ -268,6 +268,10 @@ export const printFragment = /* glsl */ `
     float d0 = dist(vUv); bool sky = d0 > uFar * .98;
     vec4 base = texture(tColor, vUv), back = sky ? backdrop(vUv) : vec4(0.); vec3 plain = sky ? back.rgb : base.rgb; float alpha = sky ? back.a : 1.;
     if (uComic < .01) { outColor = vec4(plain, alpha); return; }
+    if (sky) {   // empty page with nothing drawn nearby: only the dots
+      vec2 e = 6. * uDpr * px; float far = uFar * .98;
+      if (dist(vUv + e) > far && dist(vUv - e) > far && dist(vUv + vec2(e.x, -e.y)) > far && dist(vUv + vec2(-e.x, e.y)) > far && luma(texture(tHalo, vUv).rgb) < .002) { outColor = back; return; }
+    }
 
     // Colour plates slip apart away from the focal plane: this replaces lens blur.
     float slip = (.55 + 3.4 * smoothstep(.10, .75, abs(d0 - uFocus) / uFocus)) * uDpr; if (sky) slip = 1.5 * uDpr;

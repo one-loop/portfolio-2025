@@ -10,6 +10,7 @@ const deg = THREE.MathUtils.degToRad;
 const vec3 = (a) => new THREE.Vector3(...a);
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const MAX_DPR = 2;
+const MAX_PIXELS = 2.7e6; // more than this costs a lot and cannot be seen under the ink and dots
 const LIFE_FPS = 12; // plants, rain and the cat move "on twos", like the films. It is also what keeps an idle page cheap.
 const FLIGHT = 1.25; // seconds to a close-up and back
 
@@ -293,20 +294,22 @@ export default class ComicRoom {
   // ------------------------------------------------------------ camera
   /** Pulls back on narrow screens so the room stays in frame. */
   startView() {
-    const { polar, azimuth, distance, fitAspect } = this.config.camera, usable = this.camera.aspect * (1 - Math.abs(this.shift) * 1.1);
-    return { target: this.target.clone(), position: new THREE.Vector3().setFromSphericalCoords(distance * Math.max(1, fitAspect / usable), deg(polar), deg(azimuth)).add(this.target) };
+    const { polar, azimuth, distance, fitAspect } = this.config.camera, usable = this.camera.aspect * (1 - Math.abs(this.shift) * 1.1), away = Math.max(distance * Math.max(1, fitAspect / usable), this.drop ? 9.7 : 0); // upright pages keep the top for text
+    const turn = Math.min(deg(azimuth), Math.asin(1.45 / away)); // stay in front of the right wall, so it does not dissolve
+    return { target: this.target.clone(), position: new THREE.Vector3().setFromSphericalCoords(away, deg(polar), turn).add(this.target) };
   }
 
   resize() {
     if (!this.container) return;
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, this.dprCap);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.dprCap, Math.max(1, Math.sqrt(MAX_PIXELS / (w * h))));
+    this.dpr = dpr;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h);
     this.size = { w, h };
     const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
     // Resolving 4x antialiasing costs more than drawing the room. Sharp screens do not need it: the ink covers the edges.
-    const samples = dpr >= 1.5 ? 0 : 4;
+    const samples = (window.devicePixelRatio || 1) >= 1.5 ? 0 : 4;
     if (samples !== this.buffer.samples) { this.buffer.samples = samples; this.buffer.dispose(); }
     this.buffer.setSize(bw, bh);
     this.haloBuffer.setSize(Math.ceil(bw / 8), Math.ceil(bh / 8));
@@ -497,11 +500,16 @@ export default class ComicRoom {
     if (!moving || !this.wasMoving) { this.wasMoving = moving; return; }
     if (dt > 0.2) return; // tab switch or hiccup
     this.slow = dt > 0.025 ? this.slow + 1 : Math.max(0, this.slow - 1);
-    if (this.slow > 24 && this.dprCap > 1) {
-      this.dprCap = Math.max(1, Math.min(this.dprCap, window.devicePixelRatio || 1) - 0.25);
-      this.slow = 0;
-      this.resize();
-    }
+    this.smooth = dt < 0.0185 ? (this.smooth || 0) + 1 : Math.max(0, (this.smooth || 0) - 4);
+    const sharp = Math.min(MAX_DPR, window.devicePixelRatio || 1);
+    if (this.slow > 24 && this.dprCap > 1) this.scale(Math.max(1, this.dpr - 0.25));
+    else if (this.smooth > 240 && this.dprCap < sharp && !this.raised) { this.raised = true; this.scale(this.dprCap + 0.25); } // one try at getting sharpness back, in case the computer was only busy
+  }
+
+  scale(cap) {
+    this.dprCap = cap;
+    this.slow = this.smooth = 0;
+    this.resize();
   }
 
   syncLights() {

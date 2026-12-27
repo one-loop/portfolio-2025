@@ -58,7 +58,7 @@ export default function RoomHero() {
   useEffect(() => {
     let gone = false;
     const wide = window.matchMedia(SIDE_BY_SIDE);
-    const arrange = () => kept.current?.place(wide.matches ? 0.165 : 0, wide.matches ? 0 : 0.035);
+    const arrange = () => kept.current?.place(wide.matches ? 0.165 : 0, wide.matches ? 0 : 0.05);
     const events = {
       onProgress: (p) => setProgress((old) => Math.max(old, p * 0.99)),
       onReady: () => { setProgress(1); kept.current.setClock(localTime()); },

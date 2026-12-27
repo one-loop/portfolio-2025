@@ -18,7 +18,7 @@ const room = {
     lamps: { color: [1, 0.94, 0.68], off: [0.6, 0.56, 0.62], on: 'lamps' },
     bedside: { color: [1, 0.66, 0.4], off: [0.62, 0.4, 0.38], on: 'bedside' },
   },
-  camera: { fov: 42, target: [0, 1.4, 0], distance: 7.25, polar: 81, azimuth: 14, fitAspect: 0.93, min: 0.9, max: 9, polarLimits: [14, 91.5] },
+  camera: { fov: 42, target: [0, 1.4, 0], distance: 7.25, polar: 81, azimuth: 8, fitAspect: 0.86, min: 0.9, max: 9, polarLimits: [14, 91.5] },
   // Things you can touch, and the wall each hangs on. A spot is ignored while its wall is dissolved.
   spots: {
     window: 'N', boombox: 'N', clock: 'N', neon: 'N', sconce: 'N', cities: 'W', mural: 'S',

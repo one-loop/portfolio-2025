@@ -23,7 +23,7 @@ python3 make_art.py /tmp/room-art
 
 $B -b --factory-startup --python build_room.py
 $B -b room.blend --python render.py -- 1 /tmp/front.png "0.1,-5,1.75,0,.45,1.4,42"   # x,y,z, look x,y,z, field of view
-$B -b room.blend --python bake.py -- 4096 2048 48 /tmp/bake                            # about 12 minutes on an M1
+$B -b room.blend --python bake.py -- 4096 2048 48 /tmp/bake                            # 12 to 30 minutes on an M1
 python3 publish.py /tmp/bake
 ```
 
