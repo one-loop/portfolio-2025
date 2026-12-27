@@ -105,6 +105,13 @@ export default function Portfolio2027() {
           <p>
             I modeled the original room myself in Blender, over about a month in the summer of 2023: the sloped roof, the window above the desk, the bed under the shelves, and the clutter.
           </p>
+          <figure className="ub-fig">
+            <div className="pf-pair">
+              <div><img src={`${BASE}/room-before.webp`} alt="The original room in Blender: a sloped roof, a wardrobe, long shelves over the bed and a desk under the window" width="820" height="900" loading="lazy" /><span>2023, my Blender model</span></div>
+              <div><img src={`${BASE}/room-after.webp`} alt="The same room now, drawn like a comic, with city posters, a tall bookcase, a rug and a floor lamp" width="820" height="900" loading="lazy" /><span>Now, on the home page</span></div>
+            </div>
+            <figcaption><span>Figure 2.</span> The original room and the one it became, from the same side. The posters in the 2023 version are left blank here.</figcaption>
+          </figure>
           <p>
             To bring it to this site, I gave Claude, Anthropic’s AI model, a picture of my room and asked it to build on it. It rebuilt the room in the same layout, added detail, gave it the comic look and made it light enough to run in a browser. I decided what to add and change, and kept sending it back until it felt right. Claude wrote the Blender scripts, the shaders and most of the code around them.
           </p>
@@ -133,7 +140,7 @@ export default function Portfolio2027() {
             <div className="pf-atlas-labels" aria-hidden="true">
               <span>Paint</span><span>Window light</span><span>Lamps</span>
             </div>
-            <figcaption><span>Figure 2.</span> The room unwrapped onto flat squares. In the last one, red is the lamps, green is the fairy lights and blue is the salt lamp.</figcaption>
+            <figcaption><span>Figure 3.</span> The room unwrapped onto flat squares. In the last one, red is the lamps, green is the fairy lights and blue is the salt lamp.</figcaption>
           </figure>
           <p>
             Paint and light are baked separately, and each group of lamps is stored on its own, only as brightness. The color is added in the browser. That leaves a very short sum:
@@ -151,7 +158,7 @@ export default function Portfolio2027() {
           </p>
           <figure className="ub-fig">
             <PrintSteps />
-            <figcaption><span>Figure 3.</span> One frame, taken from the site and stopped after each step.</figcaption>
+            <figcaption><span>Figure 4.</span> One frame, taken from the site and stopped after each step.</figcaption>
           </figure>
           <p>
             Two details do a lot of the work. Most things in the room move 12 times a second instead of 60, which animators call animating “on twos” and which the films use as well. And there is no lens blur. Things outside the focus have their red and blue slip apart, like a comic printed slightly out of line.
@@ -170,7 +177,7 @@ export default function Portfolio2027() {
               <img src={`${BASE}/hoop.webp`} alt="A basketball hoop hanging on the bedroom door" width="880" height="550" loading="lazy" />
               <img src={`${BASE}/skylight.webp`} alt="The moon and stars through the skylight" width="880" height="550" loading="lazy" />
             </div>
-            <figcaption><span>Figure 4.</span> A penalty shootout on the TV, rain on the window, a hoop on the door, and the moon through the skylight.</figcaption>
+            <figcaption><span>Figure 5.</span> A penalty shootout on the TV, rain on the window, a hoop on the door, and the moon through the skylight.</figcaption>
           </figure>
           <p>
             The sound is made on the spot as well. There are no audio files: the rain, the record and the purring are all generated in the browser. It stays silent until you turn it on.
@@ -190,7 +197,7 @@ export default function Portfolio2027() {
           </p>
           <figure className="ub-fig">
             <RouteLifecycle />
-            <figcaption><span>Figure 5.</span> What happens to the room as you move around the site.</figcaption>
+            <figcaption><span>Figure 6.</span> What happens to the room as you move around the site.</figcaption>
           </figure>
         </section>
 
@@ -201,14 +208,14 @@ export default function Portfolio2027() {
           </p>
           <figure className="ub-fig ub-fig-plain pf-before">
             <img src="/projects/portfolio-2026/room-render.webp" alt="The previous room: a desk with monitors, a TV, a couch and shelves" width="957" height="735" loading="lazy" />
-            <figcaption><span>Figure 6.</span> The room that used to be here, by Bruno Simon.</figcaption>
+            <figcaption><span>Figure 7.</span> The room that used to be here, by Bruno Simon.</figcaption>
           </figure>
           <p>
             The rest of the site was rebuilt in small pieces along the way, and the commit history reads like a diary. Here are the main chapters.
           </p>
           <figure className="ub-fig">
             <Timeline />
-            <figcaption><span>Figure 7.</span> The site’s history, grouped from the commit log. Open a chapter to see some of its commits.</figcaption>
+            <figcaption><span>Figure 8.</span> The site’s history, grouped from the commit log. Open a chapter to see some of its commits.</figcaption>
           </figure>
           <p>
             Before all of this there was the <a href="https://saadsifar-old.vercel.app/" target="_blank" rel="noreferrer">2024 portfolio</a>, which is still up if you’re curious where I started.

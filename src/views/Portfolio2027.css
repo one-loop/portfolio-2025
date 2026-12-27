@@ -676,6 +676,24 @@
   color: var(--ub-text);
 }
 
+/* ---------- Then and now ---------- */
+
+.pf-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ub-text-dim);
+}
+
+.pf-pair img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 12px;
+}
+
 /* ---------- Things to try ---------- */
 
 .pf-things {
@@ -711,6 +729,11 @@
 
   .pf-things {
     gap: 8px;
+  }
+
+  .pf-pair {
+    grid-template-columns: 1fr;
+    gap: 28px;
   }
 
   .pf-lab-stage {
