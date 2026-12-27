@@ -89,6 +89,7 @@ def gamepad(c):
     m = mat(c, .08); box((.10, .058, .028), (0, 0, .024), m, .012, seg=2, oid=900)
     for s in (-1, 1): ball(.027, (s * .054, -.020, .022), m, (.95, 1.7, .72), (0, 0, s * .32), 10, oid=900); ball(.026, (s * .048, .012, .024), m, (1, 1, .62), seg=10, oid=900); cyl(.010, .010, .016, (s * .022, -.014, .044), mat(INK), seg=8)
     for k, col in enumerate((YELLOW, PINK, TEAL, BLUE)): a = k * pi / 2; box((.009, .009, .006), (.050 + .011 * math.cos(a), .012 + .011 * math.sin(a), .041), mat(col, 0), 0)
+    for q in (0, pi / 2): box((.022, .007, .005), (-.050, .012, .041), mat('#8a90b4', 0), 0, (0, 0, q))
 def headphones(c=PURPLE):
     tube([(.082 * math.cos(a), 0, .10 + .092 * math.sin(a)) for a in [pi * i / 10 for i in range(11)]], [.008 + .005 * math.sin(pi * i / 10) for i in range(11)], mat(c), 6)
     for q in (-1, 1): cyl(.038, .034, .03, (q * .083, 0, .075), mat(c), (0, q * pi / 2, 0), 14); cyl(.036, .036, .018, (q * .066, 0, .075), mat(INK), (0, pi / 2, 0), 14)
@@ -185,13 +186,80 @@ def beanbag(c):
         x, y, z = v.co; a = math.atan2(y, x); q = (z + 1) / 2; r = (1 - q ** 2.4 * .62) * (1 + .035 * math.cos(a * 6) * (1 - q)); back = max(0, y) * q; v.co = Vector((x * .43 * r, y * .42 * r + back * .10, .02 + .40 * q ** .8 + back * .28 - .10 * math.exp(-((x * x + (y + .15) ** 2) / .14)) * (z > 0)))
         v.co += v.normal * .016 * noise.noise(v.co * 6)
     add(bm, mat(c, .18)); 
+def cord(pts, r, m, n=4, seg=5):
+    """Cable through all points, rounded between them."""
+    P = [Vector(p) for p in pts]; P = [P[0]] + P + [P[-1]]; out = []
+    for a, b, c, d in zip(P, P[1:], P[2:], P[3:]):
+        for i in range(n): t = i / n; out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    tube(out + [P[-1]], r, m, seg)
 def tv():
-    """Small tube television, front on y = 0 facing -y."""
-    c = mat('#b8483f', .10); w, h = .46, .38
-    with at(0, 0, h / 2 + .02):
-        bezel(w, h, .325, .262, .022, .030, .05, c, oid=955); loft([[(x * w / 2 * s, y, z * h / 2 * s) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, s in ((.05, 1), (.17, .97), (.30, .60), (.34, .55))], c, smooth=False, oid=955); sheet(lambda u, v: ((u - .5) * .312, .029 - .020 * (1 - (2 * u - 1) ** 2) * (1 - (2 * v - 1) ** 2), .022 + (v - .5) * .248), 8, 8, glow('tv', '#ffcf80', 1.2), emit='tv__core')
-        [cyl(.017, .015, .018, (.196, -.006, .10 - i * .05), mat(CREAM), (pi / 2, 0, 0), 12) for i in range(2)]; [box((.032, .003, .004), (.196, -.001, -.02 - i * .012), mat(INK), 0) for i in range(6)]; box((.10, .004, .012), (-.10, -.001, -.152), mat(CREAM), 0)
-    [tube([(0, .17, h + .015), (s * .16, .19, h + .27)], .0035, mat('#d9dce8'), 4) for s in (-1, 1)]; ball(.028, (0, .17, h + .015), mat(INK), (1.3, 1, .7), seg=10); [box((.05, .20, .02), (s * .15, .14, .010), mat(INK), 0) for s in (-1, 1)]
+    """Silver 14 inch tube set with a tape slot, around 2000. Front on y = 0 facing -y, .44 x .41 x .34 m."""
+    c, dark = mat('#a3a9c4', .06), mat('#4a5078', .10); w, h = .44, .40
+    with at(0, 0, h / 2 + .012):
+        bezel(w, h, .335, .262, .050, .026, .05, c, oid=955); loft([[(x * w / 2 * s, y, z * h / 2 * q + dz) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, s, q, dz in ((.05, .985, .985, 0), (.13, .97, .96, 0), (.20, .74, .74, -.03), (.33, .56, .58, -.05), (.34, .52, .54, -.05))], dark, smooth=False, oid=956)
+        sheet(lambda u, v: ((u - .5) * .325, .026 - .018 * (1 - (2 * u - 1) ** 2) * (1 - (2 * v - 1) ** 2), .050 + (v - .5) * .252), 6, 6, mat('#15162a', 0), keep=True); sheet(lambda u, v: ((u - .5) * .312, .0235 - .018 * (1 - (2 * u - 1) ** 2) * (1 - (2 * v - 1) ** 2), .050 + (v - .5) * .238), 10, 8, glow('tv', '#7fc79a', 1.1), emit='tv__core')
+        for s in (-1, 1):
+            for i in range(9): box((.024, .003, .005), (s * .194, -.0005, .135 - i * .014), mat('#4a5078', 0), 0, oid=957)
+        box((.19, .004, .026), (-.03, -.001, -.118), mat(INK), .001); box((.165, .004, .012), (-.03, -.003, -.114), mat('#5f668c', 0), 0)
+        for i in range(5): box((.017, .008, .009), (-.095 + i * .024, -.003, -.158), mat('#5f668c', .05), .002, oid=958)
+        cyl(.013, .013, .010, (.176, -.003, -.118), mat('#5f668c', .05), (pi / 2, 0, 0), 14); ball(.0038, (.176, -.003, -.150), mat('#ff5a4a', 0), seg=6)
+        for i, q in enumerate((YELLOW, WHITE, RED)): cyl(.0065, .0065, .006, (.050 + i * .021, -.001, -.158), mat(INK), (pi / 2, 0, 0), 10); cyl(.0055, .0045, .024, (.050 + i * .021, -.014, -.158), mat(q, 0), (pi / 2, 0, 0), 8)
+    [box((.05, .20, .014), (s * .15, .13, .007), mat(INK), 0) for s in (-1, 1)]
+def ps2():
+    """The big ribbed black console lying flat, front facing -y, 30 x 18 x 8 cm."""
+    c, d = mat('#23243c', .05), mat('#14152a', .03); w = .301
+    box((w, .182, .043), (0, 0, .0565), c, .002, oid=961); box((w - .012, .168, .030), (0, .004, .019), d, .002, oid=962)
+    for i in range(4): box((w + .001, .184, .0022), (0, 0, .042 + i * .0095), mat('#4b4f78', 0), 0, oid=963)
+    for s in (-1, 1): box((w - .02, .010, .006), (0, s * .06, .003), mat(INK), 0)
+    box((.150, .004, .017), (-.030, -.0915, .064), d, .001); box((.012, .003, .010), (.128, -.0925, .066), mat('#6fe08a', 0), 0); box((.012, .003, .008), (.128, -.0925, .052), mat('#6f8cff', 0), 0); box((.022, .003, .010), (.082, -.0925, .064), mat('#5f86ff', 0), 0)
+    for x in (-.105, -.052): box((.040, .004, .014), (x, -.081, .013), mat('#6a6f98', .03), .001); box((.036, .004, .006), (x, -.081, .027), mat('#3c4064', 0), 0)
+    box((.05, .006, .012), (.115, -.079, .018), mat('#3c4064', 0), .001)
+def crumple(r, loc, seed=0, c=WHITE):
+    """A page scrunched into a ball."""
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r)
+    for v in bm.verts: q = v.co / r; v.co *= 1 + .34 * noise.noise(q * 1.9 + Vector((seed * 3.1, seed, 0))) + .20 * noise.noise(q * 4.5 + Vector((0, seed * 2.3, seed)))
+    add(bm, mat(c, .08), local=L(loc, (seed, seed * 2, 0)), smooth=False, name='paper')
+def wastebin(c='#e0584c', r0=.088, r1=.122, h=.27):
+    """Wire basket, overflowing with paper."""
+    m = mat(c, .05); R = lambda z: r0 + (r1 - r0) * z / h; n = 18
+    for s in (-1, 1):
+        for i in range(n): a = 2 * pi * i / n; tube([(R(z) * math.cos(a + s * z * 2.6), R(z) * math.sin(a + s * z * 2.6), z) for z in (.01, h * .33, h * .66, h)], .0024, m, 3, oid=966)
+    for z, t in ((.008, .005), (h * .5, .003), (h, .007)): tube([(R(z) * math.cos(a), R(z) * math.sin(a), z) for a in [2 * pi * i / 24 for i in range(24)]], t, m, 5, True, oid=967)
+    cyl(r0, r0, .006, (0, 0, .006), m, seg=20)
+    for i in range(16): a = i * 2.4; k = i // 5; q = .052 if i % 5 else 0; crumple(.044, (q * math.cos(a), q * math.sin(a), .055 + k * .072 + .010 * (i % 3)), i, (WHITE, WHITE, '#f3e6bd', '#cfd9f6')[i % 4])
+def hoop():
+    """Mini basketball hoop that hangs over the top of a door. Origin on the door, rim centre at (0, -.135, 0)."""
+    box((.40, .012, .28), (0, -.022, .115), mat('#f4f1ea', .04), .003); e = mat('#e0483e', 0)
+    for x, z, w, h in ((0, .247, .37, .012), (0, -.012, .37, .012), (-.179, .1175, .012, .27), (.179, .1175, .012, .27), (0, .142, .15, .009), (0, .042, .15, .009), (-.0705, .092, .009, .109), (.0705, .092, .009, .109)): box((w, .002, h), (x, -.029, z), e, 0, oid=968)
+    for s in (-1, 1): box((.022, .008, .19), (s * .12, -.012, .33), mat(INK), 0); box((.022, .05, .008), (s * .12, .006, .425), mat(INK), 0)
+    rim = mat('#f0672c', .04); C = Vector((0, -.135, 0)); tube([C + Vector((.094 * math.cos(a), .094 * math.sin(a), 0)) for a in [2 * pi * i / 24 for i in range(24)]], .0062, rim, 6, True); box((.09, .024, .012), (0, -.034, 0), rim, .002)
+    for s in (-1, 1):
+        for i in range(10): a = 2 * pi * i / 10; tube([C + Vector((q * math.cos(a + s * t), q * math.sin(a + s * t), z)) for q, t, z in ((.093, 0, -.004), (.076, .31, -.045), (.062, .63, -.085), (.054, .94, -.125))], .0023, mat('#ffffff', 0), 3, oid=969)
+def basketball(r=.062):
+    ball(r, (0, 0, 0), mat('#ef7a32', .08), seg=22, oid=972); k = r * 1.004; cs = [(math.cos(a), math.sin(a)) for a in [2 * pi * i / 28 for i in range(28)]]
+    for f in (lambda x, y: (x, y, 0), lambda x, y: (x, 0, y)): tube([Vector(f(x, y)) * k for x, y in cs], .0016, mat(INK, 0), 4, True, oid=973)
+    for s in (-1, 1): tube([Vector((s * (.52 + .30 * y * y), y * .88, x * .85)).normalized() * k for x, y in cs], .0016, mat(INK, 0), 4, True, oid=973)
+def basket(h=.46, r0=.160, r1=.205):
+    """Woven laundry basket with a cloth liner and clothes on top."""
+    n = 13; prof = [(0, 0), (r0, 0)]
+    for i in range(n): z = h * i / n; r = r0 + (r1 - r0) * i / n; prof += [(r + .009, z + h / n * .5), (r + .001, z + h / n * .98)]
+    lathe(prof + [(r1 - .012, h), (r1 - .03, h - .10), (0, h - .10)], (0, 0, 0), mat('#d8a868', .30, (9, 9, 60)), seg=26, oid=975)
+    for i in range(13): a = 2 * pi * i / 13; tube([((r0 + (r1 - r0) * t + .008) * math.cos(a), (r0 + (r1 - r0) * t + .008) * math.sin(a), h * t) for t in (.02, .5, .98)], .0055, mat('#b98448', .2), 4, oid=976)
+    tube([((r1 + .004) * math.cos(a), (r1 + .004) * math.sin(a), h) for a in [2 * pi * i / 26 for i in range(26)]], .013, mat('#b98448', .25), 6, True)
+    lathe([(r1 + .017, h - .075), (r1 + .021, h - .01), (r1 + .008, h + .017), (r1 - .018, h + .008), (r1 - .03, h - .06)], (0, 0, 0), mat('#f3ead6', .10), seg=26)
+    for s in (-1, 1): tube([(s * (r1 + .02), .05, h - .11), (s * (r1 + .045), .03, h - .125), (s * (r1 + .045), -.03, h - .125), (s * (r1 + .02), -.05, h - .11)], .008, mat('#b98448'), 6)
+    for i, (x, y, z, r, c) in enumerate(((-.07, .05, .02, .105, '#5470b4'), (.07, .07, .015, .095, '#f2c14a'), (.02, -.07, .02, .105, '#e9e4da'), (-.09, -.06, .01, .085, '#1f8a7c'), (.10, -.04, .01, .085, '#e0584c'), (0, .02, .055, .10, '#f0e6d2'))):
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=18, v_segments=12, radius=r)
+        for v in bm.verts: v.co *= 1 + .42 * noise.noise(v.co * 11 + Vector((i * 5, 0, 0))); v.co.z *= .62
+        add(bm, mat(c, .16), local=L((x, y, h + z - .02), (0, 0, i)), name='laundry')
+def floorlamp(h=1.80):
+    """Drum shade on a brass pole. The shade itself glows; returns the height of its centre."""
+    cyl(.135, .125, .022, (0, 0, .011), mat(INK, .08), seg=26, bevel=.004); cyl(.020, .012, .05, (0, 0, .045), mat(BRASS), seg=12); tube([(0, 0, .03), (0, 0, h + .10)], .0095, mat(BRASS), 8); ball(.016, (0, 0, h + .148), mat(BRASS), seg=8); tube([(0, 0, h + .09), (0, 0, h + .145)], .004, mat(BRASS), 5)
+    lathe([(.178, h - .125), (.142, h + .125)], (0, 0, 0), glow('shade', '#ffcf80', 2.2), seg=28, emit='shade__core')
+    for r, z in ((.1785, h - .125), (.1425, h + .125)): tube([(r * math.cos(a), r * math.sin(a), z) for a in [2 * pi * i / 28 for i in range(28)]], .0052, mat('#b0603a'), 5, True)
+    for a in (0, 2.1, 4.2): tube([(0, 0, h + .10), (.142 * math.cos(a), .142 * math.sin(a), h + .122)], .003, mat(BRASS), 4)
+    tube([(.05, -.03, h - .10), (.05, -.03, h - .22)], .0016, mat(BRASS), 4); ball(.007, (.05, -.03, h - .225), mat(BRASS), seg=6)
+    return h
 def football(r=.108):
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1); bmesh.ops.bevel(bm, geom=bm.verts[:], offset=1.05146 / 3, segments=1, affect='VERTICES', profile=.5); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-3)
     for five, c in ((True, INK), (False, '#f4f0ea')):

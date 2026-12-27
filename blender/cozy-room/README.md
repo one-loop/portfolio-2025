@@ -4,8 +4,8 @@ A 3.1 × 3.9 m attic bedroom, built entirely by script, shown by `src/ComicRoom`
 
 | File | What it does |
 | --- | --- |
-| `art_src/`, `make_art.py` | Draws every poster, book spine, mural, the city, the globe map and the Macintosh screens (SVG, rendered with headless Chrome) into `art/` |
-| `props.py` | Objects: cat, Macintosh, record player, boombox, plants, books, trainers and so on |
+| `art_src/`, `make_art.py` | Draws every poster, book spine, the city, the globe map and the Macintosh screens (SVG, rendered with headless Chrome) into `art/` |
+| `props.py` | Objects: cat, Macintosh, television and console, record player, basketball hoop, boombox, plants, books, trainers and so on |
 | `lib.py` | Small modelling toolkit on top of bmesh |
 | `build_room.py` | Layout, walls, lamps, and the list of clickable spots with their camera positions. Writes `room.blend` |
 | `render.py` | Quick Cycles previews with the walls that would block the view hidden |
@@ -32,7 +32,8 @@ python3 publish.py /tmp/bake
 ## How the pieces fit
 
 - Everything belongs to a wall group (`N`, `E`, `S`, `W`, ceiling `C`) or `core`. A wall dissolves when the camera is outside it.
-- Lamps are baked one group at a time as brightness only (`light_lamps`: lamps, fairy lights, bedside; `light_extra`: room fill, neon, screen). The site colours, dims and switches them (`src/ComicRoom/room.js`).
-- `with sway(...)` and `with breathe(...)` store how much each point moves; `with part(name, pivot)` exports a piece that moves by itself (clock hands, record, football).
+- Lamps are baked one group at a time as brightness only (`light_lamps`: lamps, fairy lights, bedside; `light_extra`: room fill, neon, Macintosh and television). The site colours, dims and switches them (`src/ComicRoom/room.js`).
+- `with sway(...)` and `with breathe(...)` store how much each point moves; `with part(name, pivot)` exports a piece that moves by itself (clock hands, record, football, basketball).
 - `spot(name, lo, hi, cam, look)` marks something clickable. What a click does lives in `src/components/Room/RoomHero.js`.
+- Glowing things are `glow(kind, ...)` with `emit='<kind>__<group>'`. Lamps are listed under `glow` in `room.js`; the window (`city`), skylight (`sky`), Macintosh (`screen`) and television (`tv`) have their own shaders. The game on the television is `src/ComicRoom/TvScreen.js`.
 - The first version of this room is on the branch `feature/cozy-room-v1`.

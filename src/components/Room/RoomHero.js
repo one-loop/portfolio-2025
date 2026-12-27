@@ -14,10 +14,10 @@ import './RoomHero.css';
 const PAGES = { About: '/about', Projects: '/projects', Experience: '/experience', Gallery: '/photos', Contact: '/contact' };
 const SIDE_BY_SIDE = '(min-width: 900px) and (min-aspect-ratio: 5/4)';
 const WEATHER = [['rain', 'Rain', Rain], ['snow', 'Snow', Snow], ['clear', 'Clear', Clear]];
-const LAMPS = { sconce: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon' };
+const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon' };
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
-const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', cities: 'See the posters', mural: 'See the wall' };
-const LABELS = { ...STOPS, sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball' };
+const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', skylight: 'Look up', cities: 'See the posters', hoop: 'Shoot some hoops' };
+const LABELS = { ...STOPS, ps2: STOPS.tv, game: 'Shoot', hoopball: 'Throw the ball', floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball' };
 
 const localTime = () => {
   const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: currentDetails.timeZone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':').map(Number);
@@ -64,6 +64,7 @@ export default function RoomHero() {
       onReady: () => { setProgress(1); kept.current.setClock(localTime()); },
       onError: (e) => { console.error(e); setFailed(true); setProgress(1); },
       onFocus: (name) => { setFocus(name); if (name !== 'globe') setPlace(-1); },
+      onSound: (name) => sound.current?.play(name),
       onHover: (name, detail, at) => act.current.hover(name, detail, at),
       onPick: (name, detail, at) => act.current.pick(name, detail, at),
       onFrame: () => act.current.frame(),
@@ -130,6 +131,7 @@ export default function RoomHero() {
   const go = (name, from) => { cameFrom.current = from || null; setHover(null); room()?.focus(name); };
   const leave = useCallback(() => kept.current?.leave(), [kept]);
   const visit = (i) => { setPlace(i); room()?.globe?.flyTo(i); room()?.wake(); };
+  const shoot = (at) => { if (!room()?.shoot()) return; sound.current?.play('swish'); if (at) setTimeout(() => say('swish!', at), 850); };
   const say = (text, at) => { setPop({ text, at, key: Date.now() }); };
 
   act.current = {
@@ -146,6 +148,9 @@ export default function RoomHero() {
       if (name === 'ball') { room().kick(); sound.current?.play('ball'); return; }
       if (name === 'boombox') { toggleBeat(); say(audible && beat ? 'click' : 'boom bap', at); return; }
       if (name === 'clock') { say(`${spokenTime()} in ${currentDetails.cityLong}`, at); return; }
+      if (name === 'game') { room().tv.press(); return; }
+      if (name === 'hoopball' || (name === 'hoop' && focus === 'hoop')) { shoot(at); return; }
+      if (name === 'ps2') { go('tv'); return; }
       if (STOPS[name]) go(name);
     },
     frame: () => {
@@ -183,7 +188,7 @@ export default function RoomHero() {
 
   return (
     <div className={`room ${focus ? `room-close room-${focus}` : ''} ${covered ? 'room-covered' : ''}`}>
-      <div ref={stage} className="room-stage" role="img" aria-label="3D comic-style bedroom at dusk: a bed under a wide city window, a desk with an old Macintosh and a globe, walls of books, film and travel posters, plants and a sleeping cat." />
+      <div ref={stage} className="room-stage" role="img" aria-label="3D comic-style bedroom at dusk: a bed under a wide city window, a desk with an old Macintosh and a globe, walls of books, an old television with a game console, film and travel posters, a skylight, plants and a sleeping cat." />
       {failed && <img className="room-still" src="/room-cozy/still.webp" alt="" />}
 
       <div className="room-intro" aria-hidden={focus ? 'true' : undefined}>
@@ -215,7 +220,9 @@ export default function RoomHero() {
               <div className="room-row room-places">{places.map((p, i) => <button key={p.name} type="button" aria-pressed={i === place} onClick={() => visit(i)}>{p.name}</button>)}</div>
               <Link className="room-more" href="/photos">See the photos</Link>
             </>)}
-            {focus === 'window' && (
+            {focus === 'tv' && (<><p>Stop the target where you want the ball to go. Five penalties each round.</p><div className="room-row"><button type="button" onClick={() => room()?.tv.press()}>Shoot</button></div></>)}
+            {focus === 'hoop' && <div className="room-row"><button type="button" onClick={() => shoot()}>Throw the ball</button></div>}
+            {(focus === 'window' || focus === 'skylight') && (
               <div className="room-row">
                 {WEATHER.map(([k, label, Icon]) => <button key={k} type="button" aria-pressed={k === weather} onClick={() => chooseWeather(k)}><Icon />{label}</button>)}
                 <button type="button" aria-pressed={night} onClick={toggleNight}><Moon />Late night</button>
@@ -228,7 +235,6 @@ export default function RoomHero() {
               </div>
             )}
             {focus === 'cities' && (<><p>Cities I have photographed.</p><Link className="room-more" href="/photos">Open the gallery</Link></>)}
-            {focus === 'mural' && (<><p>One more loop.</p><Link className="room-more" href="/about">About me</Link></>)}
           </div>
           {focus === 'globe' && place >= 0 && <div ref={pinLabel} className="room-pin" aria-hidden="true"><span className="room-caption">{places[place].name}, {places[place].country}</span></div>}
         </>

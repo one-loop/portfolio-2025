@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { roomVertex, roomFragment, glowFragment, cityFragment, screenFragment, steamFragment, printVertex, printFragment, haloFragment } from './shaders';
+import { roomVertex, roomFragment, glowFragment, cityFragment, skyFragment, screenFragment, tvFragment, steamFragment, printVertex, printFragment, haloFragment } from './shaders';
 import Globe from './Globe';
 import MacScreen from './MacScreen';
+import TvScreen from './TvScreen';
 
 const deg = THREE.MathUtils.degToRad;
 const vec3 = (a) => new THREE.Vector3(...a);
@@ -16,7 +17,7 @@ const FLIGHT = 1.25; // seconds to a close-up and back
 
 /**
  * The bedroom. One instance lives as long as the site is open; attach() and detach() move it between page visits.
- * Events: onProgress, onReady, onError, onHover(name, x, y), onPick(name, detail), onFocus(name | null), onFrame()
+ * Events: onProgress, onReady, onError, onHover(name, x, y), onPick(name, detail), onFocus(name | null), onSound(name), onFrame()
  */
 export default class ComicRoom {
   constructor(config) {
@@ -64,6 +65,7 @@ export default class ComicRoom {
     this.noise.minFilter = this.noise.magFilter = THREE.LinearFilter;
     this.noise.needsUpdate = true;
     this.haloBuffer = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
+    this.haloRaw = this.haloBuffer.clone();
     this.print = this.pass(printFragment, {
       tColor: { value: this.buffer.textures[0] }, tData: { value: this.buffer.textures[1] }, tDepth: { value: this.buffer.depthTexture }, tNoise: { value: this.noise }, tHalo: { value: this.haloBuffer.texture },
       uDots: { value: config.dots.map(vec3) }, uRes: { value: new THREE.Vector2() }, uCentre: { value: new THREE.Vector2(0.5, 0.5) }, uDpr: { value: 1 },
@@ -71,7 +73,8 @@ export default class ComicRoom {
       uNightMix: { value: 0 }, uComic: { value: 1 }, uFrame: { value: 0 },
     });
     const { tColor, uRes, uDpr, uFocus } = this.print.uniforms;
-    this.halo = this.pass(haloFragment, { tColor, uRes, uDpr, uFocus });
+    this.halo = this.pass(haloFragment, { tColor, uRes, uDpr, uFocus, uReach: { value: 260 } });
+    this.haloSoft = this.pass(haloFragment, { tColor: { value: this.haloRaw.texture }, uRes, uDpr, uFocus, uReach: { value: 125 } });   // blends the 16 taps of the first pass together
     this.printScene = new THREE.Scene();
     this.printQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.print);
     this.printQuad.frustumCulled = false;
@@ -119,7 +122,7 @@ export default class ComicRoom {
     this.flight = null;
     this.moved = false;
     this.controls.enabled = !!this.loaded;
-    if (this.mac) this.mac.active = false;
+    if (this.mac) this.mac.active = this.tv.active = false;
     this.globe?.rest();
     this.resize();
     this.last = undefined;
@@ -170,6 +173,8 @@ export default class ComicRoom {
     this.textures = [albedo, art, baseLight, lamps, extra, city, map];
     city.wrapS = THREE.RepeatWrapping;
     this.mac = new MacScreen(desktop, code, screenInfo);
+    this.tv = new TvScreen((name) => this.on.onSound?.(name));
+    this.weatherOn = []; // glass that shows rain and snow
 
     const common = { tNoise: { value: this.noise }, uTime: this.clock, uGrow: { value: 0 }, uDotSize: this.dotSize, uNightMix: this.nightMix, uLight: this.lights };
     this.shared = { ...common, uAlbedo: { value: albedo }, uArt: { value: art }, uBase: { value: baseLight }, uLamps: { value: lamps }, uExtra: { value: extra }, uComic: { value: 1 }, uGain: { value: new THREE.Vector3() } };
@@ -183,11 +188,17 @@ export default class ComicRoom {
       entry.meshes.push(mesh);
       const g = glow[kind], glowing = { ...common, uFade: entry.fade, uOn: { value: 1 }, uSeed: { value: g?.noInk ? 1 : 0.11 + 0.13 * Object.keys(glow).indexOf(kind) } };
       if (g) {
-        mesh.material = shader(glowFragment, { ...glowing, uGrow: { value: g.grow || 0 }, uTwinkle: { value: g.twinkle || 0 }, uColor: { value: vec3(g.color) }, uOff: { value: vec3(g.off) } });
+        mesh.material = shader(glowFragment, { ...glowing, uGrow: { value: g.grow || 0 }, uTwinkle: { value: g.twinkle || 0 }, uHot: { value: g.hot ?? 0.6 }, uColor: { value: vec3(g.color) }, uOff: { value: vec3(g.off) } });
         this.glows.push({ settings: g, uniforms: mesh.material.uniforms });
       } else if (kind === 'city') {
         mesh.material = shader(cityFragment, { ...glowing, uSeed: { value: 0.72 }, uCity: { value: city }, uRain: { value: 1 }, uSnow: { value: 0 }, uWindow: { value: new THREE.Vector4(...info.window) } });
-        this.city = mesh.material.uniforms;
+        this.weatherOn.push(mesh.material.uniforms);
+      } else if (kind === 'sky') {
+        mesh.material = shader(skyFragment, { ...glowing, uSeed: { value: 0.77 }, uRain: { value: 1 }, uSnow: { value: 0 } });
+        this.weatherOn.push(mesh.material.uniforms);
+      } else if (kind === 'tv') {
+        mesh.material = shader(tvFragment, { ...glowing, uSeed: { value: 0.86 }, uScreen: { value: this.tv.texture } });
+        this.television = mesh;
       } else if (kind === 'screen') {
         mesh.material = shader(screenFragment, { ...glowing, uSeed: { value: 0.81 }, uScreen: { value: this.mac.texture } });
         this.screen = mesh;
@@ -208,6 +219,7 @@ export default class ComicRoom {
     this.scene.add(this.steam);
     this.spots = Object.fromEntries(Object.entries(info.spots).filter(([k]) => this.config.spots[k]).map(([k, s]) => [k, { ...s, wall: this.config.spots[k], box: new THREE.Box3(vec3(s.min), vec3(s.max)) }]));
     this.ballHome = this.parts.ball?.[0].position.clone();
+    this.hoopHome = this.parts.hoopball?.[0].position.clone();
     this.scene.updateMatrixWorld(true);
     this.setClock();
     this.syncLights();
@@ -235,6 +247,13 @@ export default class ComicRoom {
 
   kick() { if (!this.bounce) this.bounce = 0.0001; }
 
+  /** Throws the little basketball at the door. Returns false when the door is not in view, or the ball is still in the air. */
+  shoot() {
+    if (this.shot || !this.hoopHome || this.blocks('S')) return false;
+    this.shot = 0.0001;
+    return true;
+  }
+
   /** Flies to a named spot. */
   focus(name) {
     const s = this.spots?.[name];
@@ -243,6 +262,7 @@ export default class ComicRoom {
     this.focused = name;
     this.controls.enabled = false;
     this.mac.active = name === 'mac';
+    this.tv.active = name === 'tv';
     if (name !== 'mac') this.mac.point(null);
     if (name !== 'globe') this.globe.rest();
     const { position, target } = this.closeUp(s);
@@ -254,13 +274,15 @@ export default class ComicRoom {
   /** Camera for a close-up, further back when the screen is narrow. */
   closeUp(s) {
     const look = vec3(s.look), away = vec3(s.cam).sub(look), wide = s.max[0] - s.min[0] > 1 ? 1.35 : 0.9;
-    return { target: look, position: away.multiplyScalar(Math.max(1, wide / this.camera.aspect)).add(look) };
+    let back = Math.max(1, wide / this.camera.aspect);
+    if (away.y < 0) back = Math.min(back, (look.y - 0.35) / -away.y); // looking up: stay above the floor
+    return { target: look, position: away.multiplyScalar(back).add(look) };
   }
 
   leave() {
     if (!this.focused) return;
     this.focused = null;
-    this.mac.active = false;
+    this.mac.active = this.tv.active = false;
     this.mac.point(null);
     this.globe.rest();
     const home = this.moved && this.home ? this.home : this.startView();
@@ -313,6 +335,7 @@ export default class ComicRoom {
     if (samples !== this.buffer.samples) { this.buffer.samples = samples; this.buffer.dispose(); }
     this.buffer.setSize(bw, bh);
     this.haloBuffer.setSize(Math.ceil(bw / 8), Math.ceil(bh / 8));
+    this.haloRaw.setSize(Math.ceil(bw / 8), Math.ceil(bh / 8));
     this.print.uniforms.uRes.value.set(bw, bh);
     this.print.uniforms.uDpr.value = dpr;
     this.dotSize.value = 7 * dpr;
@@ -389,10 +412,11 @@ export default class ComicRoom {
       const hit = this.ray.intersectObject(this.screen)[0];
       return hit ? { name: 'screen', detail: this.mac.at(hit.uv), uv: hit.uv } : null;
     }
+    if (this.focused === 'tv') return this.ray.intersectObject(this.television)[0] ? { name: 'game' } : null;
     if (this.focused === 'globe') { const pin = this.globe.hit(ray); return pin === null ? null : { name: 'pin', detail: pin }; }
     let best = null, near = Infinity;
     for (const [name, s] of Object.entries(this.spots)) {
-      if (this.focused === name || (this.walls[s.wall]?.fade.value ?? 1) < 0.5) continue;
+      if ((this.focused === name && name !== 'hoop') || (this.walls[s.wall]?.fade.value ?? 1) < 0.5) continue;
       if (!ray.intersectBox(s.box, this.boxHit)) continue;
       const d = this.boxHit.distanceTo(ray.origin);
       if (d < near) { near = d; best = name; }
@@ -462,13 +486,16 @@ export default class ComicRoom {
       const frame = Math.floor(ms / 166) % 4;
       if (this.now.comic > 0 && frame !== this.print.uniforms.uFrame.value) { this.print.uniforms.uFrame.value = frame; this.printDirty = true; }
     }
+    if (this.tv.active && this.tv.update(dt)) this.wake();
     if (this.bounce) this.roll(eased);
+    if (this.shot) this.throwBall(eased);
     if (this.sceneDirty || this.printDirty) this.render();
   }
 
   /** Small things that move on their own. */
   live(dt) {
     this.mac.update(dt);
+    if (!this.tv.active) this.tv.update(dt);
     this.spin += ((this.spinGoal || 0) - this.spin) * Math.min(1, dt * 1.6);
     if (this.spin > 0.01) this.parts.vinyl?.forEach((m) => { m.rotation.y -= this.spin * dt * 3.49; m.updateMatrix(); m.updateMatrixWorld(true); });
   }
@@ -483,6 +510,27 @@ export default class ComicRoom {
     }
     if (this.bounce > 1.12 || this.reduceMotion) { this.bounce = 0; y = 0; }
     this.parts.ball?.forEach((m) => { m.position.y = this.ballHome.y + y; m.rotation.x -= dt * 5 * (y > 0); m.updateMatrix(); m.updateMatrixWorld(true); });
+    this.wake();
+  }
+
+  /** The basketball: up and over, through the net, then it bounces its way back. */
+  throwBall(dt) {
+    this.shot += dt;
+    const home = this.hoopHome, rim = vec3(this.info.rim.c), at = home.clone(), up = 0.8, fall = Math.sqrt((2 * (rim.y - home.y)) / 9.8);
+    let t = this.shot;
+    if (t < up) {
+      const k = t / up, rise = rim.y - home.y, top = rise + 0.34, b = 2 * top + 2 * Math.sqrt(top * (top - rise));
+      at.lerp(rim, k).setY(home.y + b * k - (b - rise) * k * k);
+    } else if (t < up + fall) { t -= up; at.copy(rim).setY(rim.y - 4.9 * t * t); } else {
+      t -= up + fall;
+      let y = 0, left = t;
+      for (const [length, height] of [[0.62, 0.42], [0.42, 0.18], [0.26, 0.07], [0.5, 0]]) { if (left < length) { const k = (left / length) * 2 - 1; y = height * (1 - k * k); break; } left -= length; }
+      at.lerpVectors(rim, home, 1 - (1 - Math.min(1, t / 1.8)) ** 2).setY(home.y + y);
+      if (t > 1.8) this.shot = 0;
+    }
+    if (this.reduceMotion) this.shot = 0;
+    if (!this.shot) at.copy(home);
+    this.parts.hoopball.forEach((m) => { m.position.copy(at); m.rotation.x -= this.shot ? dt * 6 : 0; m.updateMatrix(); m.updateMatrixWorld(true); });
     this.wake();
   }
 
@@ -519,8 +567,7 @@ export default class ComicRoom {
     u.uGain.value.lerpVectors(vec3(config.gain[0]), vec3(config.gain[1]), night);
     config.lights.forEach((l, i) => this.lights.value[i].fromArray(l.color).multiplyScalar((l.on ? now[l.on] : 1) * THREE.MathUtils.lerp(1, l.night ?? 1, night)));
     for (const { settings, uniforms } of this.glows) uniforms.uOn.value = now[settings.on];
-    this.city.uRain.value = now.rain;
-    this.city.uSnow.value = now.snow;
+    for (const u2 of this.weatherOn) { u2.uRain.value = now.rain; u2.uSnow.value = now.snow; }
   }
 
   render() {
@@ -534,9 +581,11 @@ export default class ComicRoom {
       this.print.uniforms.uFocus.value = Math.max(this.focused ? 0.5 : 2.5, this.camera.position.distanceTo(this.controls.target));
       renderer.setRenderTarget(this.buffer);
       renderer.render(this.scene, this.camera);
-      this.printQuad.material = this.halo;
-      renderer.setRenderTarget(this.haloBuffer);
-      renderer.render(this.printScene, this.printCamera);
+      for (const [material, target] of [[this.halo, this.haloRaw], [this.haloSoft, this.haloBuffer]]) {
+        this.printQuad.material = material;
+        renderer.setRenderTarget(target);
+        renderer.render(this.printScene, this.printCamera);
+      }
       this.printQuad.material = this.print;
     }
     renderer.setRenderTarget(null);
@@ -551,10 +600,11 @@ export default class ComicRoom {
     this.controls.dispose();
     this.globe?.dispose();
     this.mac?.dispose();
+    this.tv?.dispose();
     this.textures?.forEach((t) => t.dispose());
     this.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
     this.printQuad.geometry.dispose();
-    [this.print, this.halo, this.haloBuffer, this.noise, this.buffer.depthTexture, this.buffer].forEach((x) => x.dispose());
+    [this.print, this.halo, this.haloSoft, this.haloRaw, this.haloBuffer, this.noise, this.buffer.depthTexture, this.buffer].forEach((x) => x.dispose());
     this.renderer.dispose();
   }
 }

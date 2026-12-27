@@ -128,12 +128,30 @@ export default class Sound {
     s.connect(b).connect(g).connect(out); s.start(t, Math.random() * 3, length + 0.02);
   }
 
+  /** Beep of the game console. */
+  blip(f, t, length) {
+    const { ctx } = this, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    o.connect(g).connect(this.master); o.start(t); o.stop(t + length);
+  }
+
   /** Small one-off noises for things you touch. Silent unless sound is on. */
   play(name) {
     if (!this.on) return;
     const { ctx } = this, t = ctx.currentTime + 0.01;
     if (name === 'click') this.hit(t, 2600, 0.03, 0.35, this.master);
     if (name === 'ball') [0, 0.52, 0.88, 1.12].forEach((d, i) => this.kick(t + d, this.master, 170, 0.9 * 0.6 ** i));
+    if (name === 'swish') { this.hit(t + 0.8, 3200, 0.2, 0.3, this.master); [1.35, 1.97, 2.39].forEach((d, i) => this.kick(t + d, this.master, 210, 0.5 * 0.55 ** i)); }
+    if (name === 'shot') { this.kick(t, this.master, 190, 0.6); this.hit(t, 1400, 0.05, 0.25, this.master); }
+    if (name === 'miss') [220, 175].forEach((f, i) => this.blip(f, t + i * 0.16, 0.15));
+    if (name === 'cheer') {
+      [523, 659, 784].forEach((f, i) => this.blip(f, t + i * 0.09, 0.12));
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); // the crowd
+      s.buffer = this.noise; s.loop = true; f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 0.7;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.4, t + 0.18); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+      s.connect(f).connect(g).connect(this.master); s.start(t); s.stop(t + 1.6);
+    }
     if (name === 'purr') {
       const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createOscillator(), ag = ctx.createGain(), env = ctx.createGain();
       s.buffer = this.noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 210; am.frequency.value = 25; ag.gain.value = 0.7; g.gain.value = 0.7;

@@ -2,7 +2,7 @@
 const room = {
   base: '/room-cozy/',
   dots: [[0.86, 0.32, 0.62], [0.36, 0.36, 0.86]], // printed cloud behind the room, bottom and top
-  gain: [[0.8, 0.82, 1.0], [0.16, 0.24, 0.56]], // window light at dusk and late at night
+  gain: [[0.62, 0.65, 0.88], [0.16, 0.24, 0.56]], // window light at dusk and late at night
   // Colour of each lamp group and which switch controls it. The first three live in light_lamps, the rest in light_extra.
   lights: [
     { color: [1.4, 0.8, 0.28], on: 'lamps' },
@@ -13,16 +13,17 @@ const room = {
     { color: [0.62, 0.86, 1.15] },
   ],
   glow: {
-    neon: { color: [1, 0.36, 0.68], off: [0.5, 0.34, 0.48], on: 'neon' },
-    fairy: { color: [1, 0.78, 0.42], off: [0.5, 0.36, 0.34], on: 'fairy', noInk: true, grow: 0.004, twinkle: 0.32 },
+    neon: { color: [1, 0.3, 0.66], hot: 0.6, off: [0.5, 0.34, 0.48], on: 'neon' },
+    fairy: { color: [1, 0.8, 0.4], hot: 0.75, off: [0.5, 0.36, 0.34], on: 'fairy', noInk: true, grow: 0.005, twinkle: 0.2 },
     lamps: { color: [1, 0.94, 0.68], off: [0.6, 0.56, 0.62], on: 'lamps' },
-    bedside: { color: [1, 0.66, 0.4], off: [0.62, 0.4, 0.38], on: 'bedside' },
+    shade: { color: [1, 0.76, 0.36], hot: 0.5, off: [0.66, 0.58, 0.6], on: 'lamps' },
+    bedside: { color: [1, 0.62, 0.34], hot: 0.4, off: [0.62, 0.4, 0.38], on: 'bedside' },
   },
   camera: { fov: 42, target: [0, 1.4, 0], distance: 7.25, polar: 81, azimuth: 8, fitAspect: 0.86, min: 0.9, max: 9, polarLimits: [14, 91.5] },
   // Things you can touch, and the wall each hangs on. A spot is ignored while its wall is dissolved.
   spots: {
-    window: 'N', boombox: 'N', clock: 'N', neon: 'N', sconce: 'N', cities: 'W', mural: 'S',
-    mac: 'core', globe: 'core', turntable: 'core', desklamp: 'core', salt: 'core', cat: 'core', ball: 'core',
+    window: 'N', boombox: 'N', clock: 'N', neon: 'N', sconce: 'N', cities: 'W', hoop: 'S', skylight: 'C',
+    mac: 'core', globe: 'core', turntable: 'core', desklamp: 'core', salt: 'core', cat: 'core', ball: 'core', tv: 'core', ps2: 'core', floorlamp: 'core', hoopball: 'core',
   },
   start: { night: 0, lamps: 1, fairy: 1, bedside: 1, neon: 1, comic: 1, rain: 1, snow: 0 },
 };

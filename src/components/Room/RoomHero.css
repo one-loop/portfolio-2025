@@ -64,7 +64,7 @@
 @keyframes room-slide { from { opacity: 0; transform: translateX(16px); } }
 
 /* ---- settings and footer */
-.room-window .room-tools button:not(:first-child) { display: none; } /* the window panel already has them */
+.room-window .room-tools button:not(:first-child), .room-skylight .room-tools button:not(:first-child) { display: none; } /* the window panel already has them */
 .room-tools { position: absolute; z-index: 4; right: 40px; bottom: 60px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .room .loading-footer { z-index: 2; pointer-events: none; transition: opacity .3s; }
 .room-close > .loading-footer { opacity: 0; }
