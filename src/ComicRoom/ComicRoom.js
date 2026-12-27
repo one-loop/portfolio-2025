@@ -2,91 +2,138 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { roomVertex, roomFragment, glowFragment, printVertex, printFragment, haloFragment } from './shaders';
+import { roomVertex, roomFragment, glowFragment, cityFragment, screenFragment, steamFragment, printVertex, printFragment, haloFragment } from './shaders';
+import Globe from './Globe';
+import MacScreen from './MacScreen';
 
 const deg = THREE.MathUtils.degToRad;
 const vec3 = (a) => new THREE.Vector3(...a);
-const DEFAULT_OFF = [0.1, 0.08, 0.2];
+const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const MAX_DPR = 2;
+const LIFE_FPS = 12; // plants, rain and the cat move "on twos", like the films. It is also what keeps an idle page cheap.
+const FLIGHT = 1.25; // seconds to a close-up and back
 
+/**
+ * The bedroom. One instance lives as long as the site is open; attach() and detach() move it between page visits.
+ * Events: onProgress, onReady, onError, onHover(name, x, y), onPick(name, detail), onFocus(name | null), onFrame()
+ */
 export default class ComicRoom {
-  constructor(container, config, { onProgress, onReady, onError } = {}) {
-    this.container = container;
+  constructor(config) {
     this.config = config;
+    this.on = {};
     this.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.lampKeys = Object.keys(config.lamps);
     // `goal` is what the room is easing towards, `now` is what is on screen.
-    this.goal = { comic: 1, ...config.start };
+    this.goal = { ...config.start };
     this.now = { ...this.goal };
-    this.disposed = false;
-    this.onScreen = true;
+    this.time = 20;
+    this.shift = 0; // how far the room sits right of the middle, as a part of the width, and below it (drop)
+    this.drop = 0;
+    this.shiftNow = 0;
     this.sceneDirty = true; // geometry pass needed
     this.printDirty = true; // comic pass needed
     this.dprCap = MAX_DPR;
     this.slow = 0;
+    this.spin = 0; // speed of the record
+    this.focused = null;
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, stencil: false, alpha: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // shaders already write sRGB
+    this.renderer.setClearColor(0, 0);
     this.renderer.info.autoReset = false;
-    container.appendChild(this.renderer.domElement);
+    this.canvas = this.renderer.domElement;
 
     const c = config.camera;
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(c.fov, 1, 0.1, 40);
+    this.scene.matrixWorldAutoUpdate = false;
+    this.camera = new THREE.PerspectiveCamera(c.fov, 1, 0.08, 40);
     this.target = vec3(c.target);
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls = new OrbitControls(this.camera, this.canvas);
     Object.assign(this.controls, {
-      enableDamping: true, dampingFactor: 0.07, enablePan: false, rotateSpeed: 0.5, zoomSpeed: 0.7,
+      enableDamping: true, dampingFactor: 0.07, enablePan: false, rotateSpeed: 0.5, zoomSpeed: 0.7, enabled: false,
       minPolarAngle: deg(c.polarLimits[0]), maxPolarAngle: deg(c.polarLimits[1]),
     });
-    if (c.azimuthLimits) [this.controls.minAzimuthAngle, this.controls.maxAzimuthAngle] = c.azimuthLimits.map(deg);
     this.controls.target.copy(this.target);
     this.controls.addEventListener('change', () => { this.sceneDirty = true; });
     this.controls.addEventListener('start', () => { this.moved = true; });
 
     this.buffer = new THREE.WebGLRenderTarget(4, 4, { count: 2, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
-    this.print = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, vertexShader: printVertex, fragmentShader: printFragment, depthTest: false, depthWrite: false,
-      uniforms: {
-        tColor: { value: this.buffer.textures[0] }, tData: { value: this.buffer.textures[1] }, tDepth: { value: this.buffer.depthTexture },
-        uSky: { value: config.sky.map(vec3) }, uRes: { value: new THREE.Vector2() }, uDpr: { value: 1 },
-        uNear: { value: this.camera.near }, uFar: { value: this.camera.far }, uFocus: { value: 10 },
-        uNightMix: { value: 0 }, uComic: { value: 1 }, uFrame: { value: 0 },
-      },
-    });
     const noise = Uint8Array.from({ length: 64 * 64 }, () => Math.random() * 256);
     this.noise = new THREE.DataTexture(noise, 64, 64, THREE.RedFormat);
     this.noise.wrapS = this.noise.wrapT = THREE.RepeatWrapping;
     this.noise.minFilter = this.noise.magFilter = THREE.LinearFilter;
     this.noise.needsUpdate = true;
     this.haloBuffer = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
-    this.print.uniforms.tNoise = { value: this.noise };
-    this.print.uniforms.tHalo = { value: this.haloBuffer.texture };
+    this.print = this.pass(printFragment, {
+      tColor: { value: this.buffer.textures[0] }, tData: { value: this.buffer.textures[1] }, tDepth: { value: this.buffer.depthTexture }, tNoise: { value: this.noise }, tHalo: { value: this.haloBuffer.texture },
+      uDots: { value: config.dots.map(vec3) }, uRes: { value: new THREE.Vector2() }, uCentre: { value: new THREE.Vector2(0.5, 0.5) }, uDpr: { value: 1 },
+      uNear: { value: this.camera.near }, uFar: { value: this.camera.far }, uFocus: { value: 10 },
+      uNightMix: { value: 0 }, uComic: { value: 1 }, uFrame: { value: 0 },
+    });
     const { tColor, uRes, uDpr, uFocus } = this.print.uniforms;
-    this.halo = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: printVertex, fragmentShader: haloFragment, depthTest: false, depthWrite: false, uniforms: { tColor, uRes, uDpr, uFocus } });
+    this.halo = this.pass(haloFragment, { tColor, uRes, uDpr, uFocus });
     this.printScene = new THREE.Scene();
     this.printQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.print);
     this.printQuad.frustumCulled = false;
     this.printScene.add(this.printQuad);
     this.printCamera = new THREE.Camera();
-    this.dotSize = { value: 8 };
-    this.walls = {}; // name -> { fade, meshes }
 
-    this.resize();
-    this.resetView();
+    this.dotSize = { value: 8 };
+    this.clock = { value: this.time };
+    this.nightMix = { value: 0 };
+    this.lights = { value: config.lights.map(() => new THREE.Vector3()) };
+    this.walls = {}; // name -> { fade, meshes }
+    this.parts = {}; // moving pieces by name
+    this.glows = [];
+    this.pointer = { x: 0, y: 0, inside: false };
+    this.ray = new THREE.Raycaster();
+    this.boxHit = new THREE.Vector3();
+    this.listen();
+
+    this.ready = this.load().then(() => {
+      if (this.disposed) return;
+      this.loaded = true;
+      this.updateWalls(1);
+      this.controls.enabled = true;
+      this.enter();
+      this.on.onReady?.();
+    });
+    this.ready.catch((e) => { if (!this.disposed) { this.error = e; this.on.onError?.(e); } });
+  }
+
+  pass(fragmentShader, uniforms) {
+    return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: printVertex, fragmentShader, uniforms, depthTest: false, depthWrite: false });
+  }
+
+  // ------------------------------------------------------------ page life cycle
+  attach(container, events) {
+    this.container = container;
+    this.on = events;
+    container.appendChild(this.canvas);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
+    this.onScreen = true;
     this.visibility = new IntersectionObserver(([e]) => { this.onScreen = e.isIntersecting; });
     this.visibility.observe(container);
+    this.focused = null;
+    this.flight = null;
+    this.moved = false;
+    this.controls.enabled = !!this.loaded;
+    if (this.mac) this.mac.active = false;
+    this.globe?.rest();
+    this.resize();
+    this.last = undefined;
+    this.renderer.setAnimationLoop((t) => this.tick(t));
+    if (this.loaded) { this.updateWalls(1); events.onReady?.(); }
+    if (this.error) events.onError?.(this.error);
+  }
 
-    this.load(onProgress)
-      .then(() => {
-        if (this.disposed) return;
-        this.updateWalls(1);
-        this.renderer.setAnimationLoop((t) => this.tick(t));
-        onReady?.();
-      })
-      .catch((e) => { if (!this.disposed) onError?.(e); });
+  detach() {
+    this.renderer.setAnimationLoop(null);
+    this.resizeObserver?.disconnect();
+    this.visibility?.disconnect();
+    this.canvas.remove();
+    this.on = {};
+    this.container = null;
   }
 
   /** Phones and low-memory devices get textures a quarter of the size. */
@@ -94,87 +141,169 @@ export default class ComicRoom {
     return Math.min(window.screen.width, window.screen.height) < 700 || (navigator.deviceMemory || 8) < 4 || this.renderer.capabilities.maxTextureSize < 4096;
   }
 
-  async load(onProgress) {
-    const { base, light, glow, gain, lamps, lampGain } = this.config;
+  async load() {
+    const { base, glow } = this.config;
     const manager = new THREE.LoadingManager();
-    manager.onProgress = (_, done, total) => onProgress?.(done / total);
-    const loader = new THREE.TextureLoader(manager);
-    const size = this.lite && this.config.walls ? '_sm' : '';
-    const cache = {};
-    const tex = (name, mipmaps = true) => (cache[name] ??= loader.loadAsync(`${base}${name}.webp`).then((t) => {
+    let best = 0;
+    manager.onProgress = (_, done, total) => { best = Math.max(best, done / Math.max(total, 13)); this.on.onProgress?.(best); };
+    const loader = new THREE.TextureLoader(manager), size = this.lite ? '_sm' : '';
+    const tex = (name, mipmaps = true) => loader.loadAsync(`${base}${name}.webp`).then((t) => {
       t.flipY = false;
       t.colorSpace = THREE.NoColorSpace;
       t.generateMipmaps = mipmaps;
       t.minFilter = mipmaps ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
       if (mipmaps) t.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
       return t;
-    }));
+    });
+    const image = (name) => new THREE.ImageLoader(manager).loadAsync(`${base}${name}.webp`);
+    const json = (name) => new THREE.FileLoader(manager).setResponseType('json').loadAsync(`${base}${name}.json`);
     const draco = new DRACOLoader(manager).setDecoderPath('/draco/gltf/');
-    const glowMaps = Object.fromEntries(Object.entries(glow).map(([k, g]) => [k, Promise.all((g.maps || []).map((m) => tex(m)))]));
-    const [gltf, albedo, lampMap, ...lights] = await Promise.all([
-      new GLTFLoader(manager).setDRACOLoader(draco).loadAsync(`${base}room.glb`),
-      tex('albedo' + size), tex('light_lamps' + size, false), ...light.map((l) => tex(l + size, false)),
+    const [gltf, info, albedo, art, baseLight, lamps, extra, city, map, desktop, code, screenInfo] = await Promise.all([
+      new GLTFLoader(manager).setDRACOLoader(draco).loadAsync(`${base}room.glb`), json('room'),
+      tex(`albedo${size}`), tex(`art${size}`), tex(`light_base${size}`, false), tex(`light_lamps${size}`, false), tex(`light_extra${size}`, false),
+      tex(`city${size}`), tex(`globe${size}`), image('mac_desktop'), image('mac_code'), json('mac'),
     ]);
     draco.dispose();
+    if (this.disposed) return;
+    this.info = info;
+    this.textures = [albedo, art, baseLight, lamps, extra, city, map];
+    city.wrapS = THREE.RepeatWrapping;
+    this.mac = new MacScreen(desktop, code, screenInfo);
 
-    const lampColors = Object.values(lamps).map(vec3);
-    // One set of uniforms shared by every wall, plus a private fade value each.
-    this.shared = {
-      tNoise: { value: this.noise }, uGrow: { value: 0 }, uDotSize: this.dotSize, uAlbedo: { value: albedo }, uLamps: { value: lampMap }, uDay: { value: lights[0] }, uNight: { value: lights[lights.length - 1] },
-      uNightMix: { value: 0 }, uComic: { value: 1 }, uLampOn: { value: new THREE.Vector3() },
-      uGainA: { value: vec3(gain[0]) }, uGainB: { value: vec3(gain[1]) }, uLampGain: { value: new THREE.Vector2(...lampGain) },
-      uLampA: { value: lampColors[0] }, uLampB: { value: lampColors[1] }, uLampC: { value: lampColors[2] },
-    };
-    this.glows = [];
-    const shader = (fragmentShader, uniforms) => new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, vertexShader: roomVertex, fragmentShader, uniforms, side: this.config.walls ? THREE.DoubleSide : THREE.FrontSide,
-    });
+    const common = { tNoise: { value: this.noise }, uTime: this.clock, uGrow: { value: 0 }, uDotSize: this.dotSize, uNightMix: this.nightMix, uLight: this.lights };
+    this.shared = { ...common, uAlbedo: { value: albedo }, uArt: { value: art }, uBase: { value: baseLight }, uLamps: { value: lamps }, uExtra: { value: extra }, uComic: { value: 1 }, uGain: { value: new THREE.Vector3() } };
+    const shader = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: roomVertex, fragmentShader, uniforms, defines, side: THREE.DoubleSide });
 
     const meshes = [];
     gltf.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
     for (const mesh of meshes) {
-      const [kind, group] = mesh.name.split('__');
-      const wall = group || kind;
+      const [, kind, wall, isArt] = mesh.name.match(/^(?:(.+)__)?(core|[A-Z])(_art)?$/);
       const entry = (this.walls[wall] ??= { fade: { value: 1 }, meshes: [] });
       entry.meshes.push(mesh);
-      const g = glow[kind];
+      const g = glow[kind], glowing = { ...common, uFade: entry.fade, uOn: { value: 1 }, uSeed: { value: g?.noInk ? 1 : 0.11 + 0.13 * Object.keys(glow).indexOf(kind) } };
       if (g) {
-        const [a = null, b = a] = await glowMaps[kind];
-        mesh.material = shader(glowFragment, {
-          uGrow: { value: g.grow || 0 }, uDotSize: this.dotSize, uFade: entry.fade, uMapA: { value: a }, uMapB: { value: b }, uUseMap: { value: a ? 1 : 0 },
-          uMix: { value: 0 }, uOn: { value: 1 }, uSeed: { value: g.noInk ? 1 : 0.11 + 0.16 * Object.keys(glow).indexOf(kind) }, uGlow: { value: g.quiet ? 0 : 1 },
-          uParallax: { value: g.parallax || 0 }, uColor: { value: vec3(g.color || [1, 1, 1]) }, uOff: { value: vec3(g.off || DEFAULT_OFF) },
-        });
+        mesh.material = shader(glowFragment, { ...glowing, uGrow: { value: g.grow || 0 }, uTwinkle: { value: g.twinkle || 0 }, uColor: { value: vec3(g.color) }, uOff: { value: vec3(g.off) } });
         this.glows.push({ settings: g, uniforms: mesh.material.uniforms });
+      } else if (kind === 'city') {
+        mesh.material = shader(cityFragment, { ...glowing, uSeed: { value: 0.72 }, uCity: { value: city }, uRain: { value: 1 }, uSnow: { value: 0 }, uWindow: { value: new THREE.Vector4(...info.window) } });
+        this.city = mesh.material.uniforms;
+      } else if (kind === 'screen') {
+        mesh.material = shader(screenFragment, { ...glowing, uSeed: { value: 0.81 }, uScreen: { value: this.mac.texture } });
+        this.screen = mesh;
       } else {
-        mesh.material = shader(roomFragment, { ...this.shared, uFade: entry.fade });
+        mesh.material = shader(roomFragment, { ...this.shared, uFade: entry.fade }, { BAKED: 1, ...(isArt && { ART: 1 }) });
+        if (kind) (this.parts[kind.replace('part_', '')] ??= []).push(mesh);
       }
       mesh.matrixAutoUpdate = false;
     }
     this.scene.add(gltf.scene);
+
+    const sconce = info.spots.sconce, mid = sconce.min.map((v, i) => (v + sconce.max[i]) / 2);
+    this.globeFill = { value: 0 };
+    this.globe = new Globe(info.globeBall, map, { ...common, uFade: { value: 1 }, uOn: { value: 1 }, uSeed: { value: 0.47 }, uLampPos: { value: vec3(mid) }, uFocused: this.globeFill });
+    this.scene.add(this.globe.root);
+    this.steam = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.2).translate(0, 0.1, 0), shader(steamFragment, { ...common, uFade: { value: 1 }, uOn: { value: 1 }, uSeed: { value: 1 } }));
+    this.steam.position.set(...info.steam.c);
+    this.scene.add(this.steam);
+    this.spots = Object.fromEntries(Object.entries(info.spots).filter(([k]) => this.config.spots[k]).map(([k, s]) => [k, { ...s, wall: this.config.spots[k], box: new THREE.Box3(vec3(s.min), vec3(s.max)) }]));
+    this.ballHome = this.parts.ball?.[0].position.clone();
+    this.scene.updateMatrixWorld(true);
+    this.setClock();
+    this.syncLights();
     this.renderer.compile(this.scene, this.camera);
   }
 
-  set(next) { Object.assign(this.goal, next); this.sceneDirty = true; }
+  // ------------------------------------------------------------ what the page can ask for
+  /** Changes lights, weather or time of day: set({ night: 1, rain: 0 }) */
+  set(next) { Object.assign(this.goal, next); this.wake(); }
 
-  /** Pulls back on narrow screens so the room stays in frame. */
-  get fitDistance() {
-    const { distance, fitAspect } = this.config.camera;
-    return distance * Math.max(1, fitAspect / this.camera.aspect);
+  wake() { this.sceneDirty = true; }
+
+  /** Moves the room sideways to leave space for text. */
+  place(shift, drop = 0) { this.shift = this.shiftNow = shift; this.drop = drop; if (this.size) this.resize(); }
+
+  /** Turns the hands of the wall clock. */
+  setClock(hours = 10.2) { this.hours = hours; this.moveHands(); }
+
+  moveHands() {
+    for (const [name, turns] of [['hour', this.hours / 12], ['minute', this.hours % 1]]) this.parts[name]?.forEach((m) => { m.rotation.z = -turns * Math.PI * 2; m.updateMatrix(); m.updateMatrixWorld(true); });
+    this.wake();
   }
 
-  resetView() {
-    const { polar, azimuth } = this.config.camera;
-    this.camera.position.setFromSphericalCoords(this.fitDistance, deg(polar), deg(azimuth)).add(this.target);
+  play(on) { this.spinGoal = on ? 1 : 0; }
+
+  kick() { if (!this.bounce) this.bounce = 0.0001; }
+
+  /** Flies to a named spot. */
+  focus(name) {
+    const s = this.spots?.[name];
+    if (!s?.cam || this.focused === name) return;
+    if (!this.focused) this.home = { position: this.camera.position.clone(), target: this.controls.target.clone() };
+    this.focused = name;
+    this.controls.enabled = false;
+    this.mac.active = name === 'mac';
+    if (name !== 'mac') this.mac.point(null);
+    if (name !== 'globe') this.globe.rest();
+    const { position, target } = this.closeUp(s);
+    this.fly(position, target);
+    this.on.onHover?.(null);
+    this.on.onFocus?.(name);
+  }
+
+  /** Camera for a close-up, further back when the screen is narrow. */
+  closeUp(s) {
+    const look = vec3(s.look), away = vec3(s.cam).sub(look), wide = s.max[0] - s.min[0] > 1 ? 1.35 : 0.9;
+    return { target: look, position: away.multiplyScalar(Math.max(1, wide / this.camera.aspect)).add(look) };
+  }
+
+  leave() {
+    if (!this.focused) return;
+    this.focused = null;
+    this.mac.active = false;
+    this.mac.point(null);
+    this.globe.rest();
+    const home = this.moved && this.home ? this.home : this.startView();
+    this.fly(home.position, home.target, () => { this.controls.enabled = true; });
+    this.on.onFocus?.(null);
+  }
+
+  reset() {
     this.moved = false;
-    this.sceneDirty = true;
+    if (this.focused) { this.leave(); return; }
+    const { position, target } = this.startView();
+    this.controls.enabled = false;
+    this.fly(position, target, () => { this.controls.enabled = true; });
+  }
+
+  fly(position, target, done) {
+    if (this.reduceMotion) { this.camera.position.copy(position); this.controls.target.copy(target); this.camera.lookAt(target); this.flight = null; this.wake(); done?.(); return; }
+    this.flight = { t: 0, from: { p: this.camera.position.clone(), l: this.controls.target.clone() }, to: { p: position.clone(), l: target.clone() }, done };
+  }
+
+  /** The first look: the camera rolls in from a little further away. */
+  enter() {
+    const { position, target } = this.startView();
+    if (this.reduceMotion || this.focused) return;
+    this.camera.position.copy(position).sub(target).multiplyScalar(1.28).add(target).add(new THREE.Vector3(-0.9, 0.5, 0));
+    this.controls.enabled = false;
+    this.fly(position, target, () => { this.controls.enabled = true; });
+    this.flight.length = 2.4;
+  }
+
+  // ------------------------------------------------------------ camera
+  /** Pulls back on narrow screens so the room stays in frame. */
+  startView() {
+    const { polar, azimuth, distance, fitAspect } = this.config.camera, usable = this.camera.aspect * (1 - Math.abs(this.shift) * 1.1);
+    return { target: this.target.clone(), position: new THREE.Vector3().setFromSphericalCoords(distance * Math.max(1, fitAspect / usable), deg(polar), deg(azimuth)).add(this.target) };
   }
 
   resize() {
+    if (!this.container) return;
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
     const dpr = Math.min(window.devicePixelRatio || 1, this.dprCap);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h);
+    this.size = { w, h };
     const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
     // Resolving 4x antialiasing costs more than drawing the room. Sharp screens do not need it: the ink covers the edges.
     const samples = dpr >= 1.5 ? 0 : 4;
@@ -185,58 +314,187 @@ export default class ComicRoom {
     this.print.uniforms.uDpr.value = dpr;
     this.dotSize.value = 7 * dpr;
     this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.applyShift();
+    const start = this.startView();
     this.controls.minDistance = this.config.camera.min;
-    this.controls.maxDistance = Math.max(this.config.camera.max || 0, this.fitDistance * 1.25);
-    if (!this.moved) this.resetView();
-    this.sceneDirty = true;
+    this.controls.maxDistance = Math.max(this.config.camera.max, start.position.distanceTo(start.target) * 1.25);
+    if (this.focused) { const v = this.closeUp(this.spots[this.focused]); this.flight = null; this.camera.position.copy(v.position); this.controls.target.copy(v.target); this.camera.lookAt(v.target); } else if (!this.moved && !this.flight) { this.camera.position.copy(start.position); this.controls.target.copy(start.target); this.camera.lookAt(start.target); }
+    this.wake();
+  }
+
+  applyShift() {
+    const { w, h } = this.size;
+    const drop = this.shift ? 0 : this.drop;
+    this.camera.setViewOffset(w, h, -this.shiftNow * w, -drop * h, w, h);
+    this.print.uniforms.uCentre.value.set(0.5 + this.shiftNow, 0.5 - drop);
   }
 
   /** Is this wall between the camera and the room? */
   blocks(name) {
-    const { walls, ceiling } = this.config, p = this.camera.position;
-    if (walls?.[name]) { const [x, z, d] = walls[name]; return p.x * x + p.z * z > d + 0.05; }
-    if (name === 'C' && ceiling) {
-      const t = (THREE.MathUtils.clamp(p.x, -ceiling.x, ceiling.x) + ceiling.x) / (2 * ceiling.x);
-      return p.y > ceiling.left + (ceiling.right - ceiling.left) * t;
-    }
-    return false;
+    const plane = this.info?.walls[name], { x, y, z } = this.camera.position;
+    if (!plane) return false;
+    if (name === 'C') { const [height, slope, left, right] = plane; return y > height + slope * (THREE.MathUtils.clamp(x, left, right) - left); }
+    return x * plane[0] - z * plane[1] > plane[2] + 0.05;
   }
 
   updateWalls(step) {
-    if (!this.config.walls) return;
     for (const name in this.walls) {
       const { fade, meshes } = this.walls[name], goal = this.blocks(name) ? 0 : 1;
       if (fade.value === goal) continue;
       fade.value = goal > fade.value ? Math.min(goal, fade.value + step) : Math.max(goal, fade.value - step);
       for (const m of meshes) m.visible = fade.value > 0;
-      this.sceneDirty = true;
+      this.wake();
     }
   }
 
+  // ------------------------------------------------------------ pointer
+  listen() {
+    const c = this.canvas;
+    const at = (e) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    c.addEventListener('pointerdown', (e) => {
+      this.press = { ...at(e), moved: 0, id: e.pointerId };
+      if (this.focused === 'globe') { c.setPointerCapture(e.pointerId); this.globe.velocity = 0; }
+    });
+    c.addEventListener('pointermove', (e) => {
+      const p = at(e);
+      if (this.press && this.press.id === e.pointerId) {
+        const dx = p.x - this.press.x, dy = p.y - this.press.y;
+        this.press.moved += Math.abs(dx) + Math.abs(dy);
+        Object.assign(this.press, p);
+        if (this.focused === 'globe') { this.globe.drag(dx, dy); this.wake(); }
+      }
+      if (e.pointerType !== 'touch') this.pointer = { ...p, inside: true, fresh: true };
+    });
+    const end = (e) => {
+      const { press } = this;
+      this.press = null;
+      if (!press || e.type === 'pointercancel' || press.moved > 8 || this.flight || !this.loaded) return;
+      const hit = this.look(at(e));
+      if (hit) this.on.onPick?.(hit.name, hit.detail, at(e));
+    };
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
+    c.addEventListener('dblclick', (e) => { if (this.loaded && !this.focused && !this.flight && !this.look(at(e))) this.reset(); }); // back to the first view
+    c.addEventListener('pointerleave', () => { this.pointer.inside = false; this.pointer.fresh = true; });
+  }
+
+  /** What is under a point on the canvas? */
+  look({ x, y }) {
+    this.ray.setFromCamera(new THREE.Vector2((x / this.size.w) * 2 - 1, 1 - (y / this.size.h) * 2), this.camera);
+    const { ray } = this.ray;
+    if (this.focused === 'mac') {
+      const hit = this.ray.intersectObject(this.screen)[0];
+      return hit ? { name: 'screen', detail: this.mac.at(hit.uv), uv: hit.uv } : null;
+    }
+    if (this.focused === 'globe') { const pin = this.globe.hit(ray); return pin === null ? null : { name: 'pin', detail: pin }; }
+    let best = null, near = Infinity;
+    for (const [name, s] of Object.entries(this.spots)) {
+      if (this.focused === name || (this.walls[s.wall]?.fade.value ?? 1) < 0.5) continue;
+      if (!ray.intersectBox(s.box, this.boxHit)) continue;
+      const d = this.boxHit.distanceTo(ray.origin);
+      if (d < near) { near = d; best = name; }
+    }
+    return best && { name: best };
+  }
+
+  hover() {
+    if (!this.pointer.fresh || this.flight || this.press) return;
+    this.pointer.fresh = false;
+    const hit = this.pointer.inside ? this.look(this.pointer) : null;
+    if (this.focused === 'mac') { const before = this.mac.hover; this.mac.point(hit?.uv || null); if (hit?.uv || before) this.wake(); }
+    const live = hit && !(hit.name === 'screen' && !hit.detail);
+    this.canvas.style.cursor = this.focused === 'globe' && hit ? 'grab' : hit?.name === 'screen' ? 'none' : live ? 'pointer' : this.focused ? '' : 'grab';
+    this.on.onHover?.(live ? hit.name : null, hit?.detail, this.pointer);
+  }
+
+  /** Where a spot appears on the page, in CSS pixels. */
+  project(point) {
+    const v = point.clone().project(this.camera);
+    return { x: (v.x * 0.5 + 0.5) * this.size.w, y: (0.5 - v.y * 0.5) * this.size.h, front: v.z < 1 };
+  }
+
+  marker(name) {
+    const s = this.spots?.[name];
+    if (!s) return null;
+    const p = this.project(s.box.getCenter(new THREE.Vector3()));
+    return { ...p, visible: p.front && !this.blocks(s.wall) };
+  }
+
+  // ------------------------------------------------------------ frames
   tick(ms) {
-    const dt = (ms - (this.last ?? ms)) / 1000;
+    const dt = Math.min(0.25, (ms - (this.last ?? ms)) / 1000);
     this.last = ms;
-    if (!this.onScreen) return;
-    this.controls.update();
+    if (!this.onScreen || !this.loaded) return;
+    const before = this.camera.position.clone(), turned = this.camera.quaternion.clone();
+    if (this.flight) this.advance(dt);
+    else if (this.controls.enabled) this.controls.update();
+    const cameraMoved = !before.equals(this.camera.position) || !turned.equals(this.camera.quaternion);
+    if (cameraMoved) this.wake();
     const eased = Math.min(0.05, dt);
     for (const k in this.goal) {
       const d = this.goal[k] - this.now[k];
       if (d === 0) continue;
-      this.now[k] = Math.abs(d) < 0.004 ? this.goal[k] : this.now[k] + d * (1 - Math.exp(-eased * 6));
-      this.sceneDirty = true;
+      this.now[k] = Math.abs(d) < 0.004 || this.reduceMotion ? this.goal[k] : this.now[k] + d * (1 - Math.exp(-eased * 6));
+      this.wake();
     }
+    const shift = this.focused ? 0 : this.shift;
+    if (shift !== this.shiftNow) {
+      const d = shift - this.shiftNow;
+      this.shiftNow = Math.abs(d) < 0.0006 || this.reduceMotion ? shift : this.shiftNow + d * (1 - Math.exp(-eased * 5));
+      this.applyShift();
+      this.wake();
+    }
+    const fill = this.focused === 'globe' ? 1 : 0;
+    if (this.globeFill.value !== fill) { this.globeFill.value += THREE.MathUtils.clamp(fill - this.globeFill.value, -eased * 1.5, eased * 1.5); this.wake(); }
     this.updateWalls(this.reduceMotion ? 1 : eased / 0.35);
-    this.adapt(dt);
-    // The ink is redrawn 6 times a second. That only repeats the comic pass, not the 3D one.
-    const frame = this.reduceMotion ? 0 : Math.floor(ms / 166) % 4;
-    if (this.now.comic > 0 && frame !== this.print.uniforms.uFrame.value) { this.print.uniforms.uFrame.value = frame; this.printDirty = true; }
+    if (this.globe.update(eased, this.reduceMotion)) this.wake();
+    this.hover();
+    this.adapt(dt, cameraMoved);
+
+    if (!this.reduceMotion) {
+      this.time += dt;
+      const beat = Math.floor(this.time * LIFE_FPS) / LIFE_FPS;
+      if (beat !== this.clock.value) { this.live(beat - this.clock.value); this.clock.value = beat; this.wake(); }
+      // The ink is redrawn 6 times a second.
+      const frame = Math.floor(ms / 166) % 4;
+      if (this.now.comic > 0 && frame !== this.print.uniforms.uFrame.value) { this.print.uniforms.uFrame.value = frame; this.printDirty = true; }
+    }
+    if (this.bounce) this.roll(eased);
     if (this.sceneDirty || this.printDirty) this.render();
   }
 
+  /** Small things that move on their own. */
+  live(dt) {
+    this.mac.update(dt);
+    this.spin += ((this.spinGoal || 0) - this.spin) * Math.min(1, dt * 1.6);
+    if (this.spin > 0.01) this.parts.vinyl?.forEach((m) => { m.rotation.y -= this.spin * dt * 3.49; m.updateMatrix(); m.updateMatrixWorld(true); });
+  }
+
+  /** The football: three bounces on the spot. */
+  roll(dt) {
+    this.bounce += dt;
+    let t = this.bounce, y = 0;
+    for (const [length, height] of [[0.52, 0.55], [0.36, 0.24], [0.24, 0.09]]) {
+      if (t < length) { const k = (t / length) * 2 - 1; y = height * (1 - k * k); break; }
+      t -= length;
+    }
+    if (this.bounce > 1.12 || this.reduceMotion) { this.bounce = 0; y = 0; }
+    this.parts.ball?.forEach((m) => { m.position.y = this.ballHome.y + y; m.rotation.x -= dt * 5 * (y > 0); m.updateMatrix(); m.updateMatrixWorld(true); });
+    this.wake();
+  }
+
+  advance(dt) {
+    const f = this.flight;
+    f.t = Math.min(1, f.t + dt / (f.length || FLIGHT));
+    const k = ease(f.t), look = this.controls.target.lerpVectors(f.from.l, f.to.l, k);
+    this.camera.position.lerpVectors(f.from.p, f.to.p, k);
+    this.camera.lookAt(look);
+    if (f.t === 1) { this.flight = null; this.pointer.fresh = true; f.done?.(); }
+  }
+
   /** Lowers the resolution if moving the camera cannot hold about 40 fps. */
-  adapt(dt) {
-    if (!this.sceneDirty || !this.wasMoving) { this.wasMoving = this.sceneDirty; return; }
+  adapt(dt, moving) {
+    if (!moving || !this.wasMoving) { this.wasMoving = moving; return; }
     if (dt > 0.2) return; // tab switch or hiccup
     this.slow = dt > 0.025 ? this.slow + 1 : Math.max(0, this.slow - 1);
     if (this.slow > 24 && this.dprCap > 1) {
@@ -246,19 +504,26 @@ export default class ComicRoom {
     }
   }
 
+  syncLights() {
+    const { now, config } = this, p = this.print.uniforms, u = this.shared, night = now.night;
+    this.nightMix.value = p.uNightMix.value = night;
+    u.uComic.value = p.uComic.value = now.comic;
+    u.uGain.value.lerpVectors(vec3(config.gain[0]), vec3(config.gain[1]), night);
+    config.lights.forEach((l, i) => this.lights.value[i].fromArray(l.color).multiplyScalar((l.on ? now[l.on] : 1) * THREE.MathUtils.lerp(1, l.night ?? 1, night)));
+    for (const { settings, uniforms } of this.glows) uniforms.uOn.value = now[settings.on];
+    this.city.uRain.value = now.rain;
+    this.city.uSnow.value = now.snow;
+  }
+
   render() {
-    const { renderer, now } = this, p = this.print.uniforms;
+    const { renderer } = this;
     renderer.info.reset();
     if (this.sceneDirty) {
-      const u = this.shared;
-      u.uNightMix.value = p.uNightMix.value = now.night;
-      u.uComic.value = p.uComic.value = now.comic;
-      u.uLampOn.value.fromArray(this.lampKeys.map((k) => now[k]));
-      for (const { settings, uniforms } of this.glows) {
-        uniforms.uMix.value = now.night;
-        uniforms.uOn.value = settings.lamp ? now[settings.lamp] : settings.dim ? 1 - now.night * 0.55 : 1;
-      }
-      p.uFocus.value = Math.max(2.5, this.camera.position.distanceTo(this.target));
+      this.syncLights();
+      this.steam.quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, Math.atan2(this.camera.position.x - this.steam.position.x, this.camera.position.z - this.steam.position.z));
+      this.steam.updateMatrixWorld(true);
+      this.camera.updateMatrixWorld();
+      this.print.uniforms.uFocus.value = Math.max(this.focused ? 0.5 : 2.5, this.camera.position.distanceTo(this.controls.target));
       renderer.setRenderTarget(this.buffer);
       renderer.render(this.scene, this.camera);
       this.printQuad.material = this.halo;
@@ -268,29 +533,20 @@ export default class ComicRoom {
     }
     renderer.setRenderTarget(null);
     renderer.render(this.printScene, this.printCamera);
+    if (this.sceneDirty) this.on.onFrame?.();
     this.sceneDirty = this.printDirty = false;
   }
 
   dispose() {
     this.disposed = true;
-    this.renderer.setAnimationLoop(null);
-    this.resizeObserver.disconnect();
-    this.visibility.disconnect();
+    this.detach();
     this.controls.dispose();
-    this.scene.traverse((o) => {
-      if (!o.isMesh) return;
-      o.geometry.dispose();
-      Object.values(o.material.uniforms || {}).forEach(({ value }) => value?.isTexture && value.dispose());
-      o.material.dispose();
-    });
+    this.globe?.dispose();
+    this.mac?.dispose();
+    this.textures?.forEach((t) => t.dispose());
+    this.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
     this.printQuad.geometry.dispose();
-    this.print.dispose();
-    this.halo.dispose();
-    this.haloBuffer.dispose();
-    this.noise.dispose();
-    this.buffer.depthTexture.dispose();
-    this.buffer.dispose();
+    [this.print, this.halo, this.haloBuffer, this.noise, this.buffer.depthTexture, this.buffer].forEach((x) => x.dispose());
     this.renderer.dispose();
-    this.renderer.domElement.remove();
   }
 }

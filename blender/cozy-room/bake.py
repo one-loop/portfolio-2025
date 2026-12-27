@@ -11,23 +11,24 @@ def join(obs, name):
     bpy.context.view_layer.objects.active = obs[0]
     if len(obs) > 1: bpy.ops.object.join()
     obs[0].name = obs[0].data.name = name; return obs[0]
-groups = {}
+groups = {}; keys = []     # every (wall group, art?, moving part) becomes a mesh of its own
 for o in list(sc.objects):
-    if o.type != 'MESH': continue
+    if o.type != 'MESH' or 'proxy' in o: continue
     if 'emit' in o: groups.setdefault(o['emit'], []).append(o); continue
-    d = o.data.uv_layers['id'].data; uv = np.empty(len(d) * 2, 'f'); d.foreach_get('uv', uv); uv[1::2] = o['boost'] / 4; d.foreach_set('uv', uv); groups.setdefault('room', []).append(o); a = o.data.attributes.new('grp', 'INT', 'FACE'); a.data.foreach_set('value', np.full(len(o.data.polygons), 'core N E S W C'.split().index(o['grp']), 'i'))
+    d = o.data.uv_layers['id'].data; uv = np.empty(len(d) * 2, 'f'); d.foreach_get('uv', uv); uv[1::2] = o['boost'] / 4; d.foreach_set('uv', uv); groups.setdefault('room', []).append(o); k = (o['grp'], o['art'], o['part']); k in keys or keys.append(k); a = o.data.attributes.new('key', 'INT', 'FACE'); a.data.foreach_set('value', np.full(len(o.data.polygons), keys.index(k), 'i'))
 emit = [join(v, k) for k, v in groups.items() if k != 'room']; room = join(groups['room'], 'room'); me = room.data; log('joined', len(me.polygons), 'faces')
 
 # ---- unwrap: islands at true scale, multiplied by each object's importance
 # Faces no allowed camera angle can see still matter for lighting, but only get a sliver of texture.
 from mathutils import Vector, bvhtree
 import math
-W = json.loads(sc['walls']); names = 'core N E S W C'.split(); grp = np.empty(len(me.polygons), 'i'); me.attributes['grp'].data.foreach_get('value', grp)
+W = json.loads(sc['walls']); names = 'core N E S W C'.split(); key = np.empty(len(me.polygons), 'i'); me.attributes['key'].data.foreach_get('value', key); grp = np.array([names.index(k[0]) for k in keys], 'i')[key]; isart = np.array([k[1] for k in keys], bool)[key]; moving = np.array([bool(k[2]) for k in keys])[key]
 def gone(c):
     """Same rule as the web viewer: a wall disappears when the camera is outside it."""
     h = {k for k in 'NESW' if c.x * W[k][0] + c.y * W[k][1] > W[k][2] + .05}
-    return h | ({'C'} if c.z > W['C'][0] + W['C'][1] * (max(-1.55, min(1.55, c.x)) - W['C'][2]) else set())
-cams = [Vector((R_ * math.sin(math.radians(a)) * math.cos(math.radians(e)), -R_ * math.cos(math.radians(a)) * math.cos(math.radians(e)), 1.25 + R_ * math.sin(math.radians(e)))) for R_, step, els in ((9, 24, (0, 20, 42, 76)), (4, 24, (0, 20, 42, 76)), (1.2, 45, (0, 25, 60))) for a in range(0, 360, step) for e in els]
+    return h | ({'C'} if c.z > W['C'][0] + W['C'][1] * (max(W['C'][2], min(W['C'][3], c.x)) - W['C'][2]) else set())
+cams = [Vector((R_ * math.sin(math.radians(a)) * math.cos(math.radians(e)), -R_ * math.cos(math.radians(a)) * math.cos(math.radians(e)), 1.25 + R_ * math.sin(math.radians(e)))) for R_, step, els in ((9, 24, (2, 20, 42, 76)), (4.5, 24, (0, 20, 42, 76)), (1.8, 45, (0, 25, 60))) for a in range(0, 360, step) for e in els]
+SP = json.loads(sc['spots']); cams += [Vector(v['cam']) + Vector(q) for v in SP['spots'].values() if v.get('cam') for q in ((0, 0, 0), (.25, .1, .1), (-.25, .1, -.05))]
 P = [tuple(p.vertices) for p in me.polygons]; V = [v.co.copy() for v in me.vertices]; trees = {}; hidden = np.ones(len(P), bool); sets = [frozenset(gone(c)) for c in cams]
 for k in set(sets): trees[k] = bvhtree.BVHTree.FromPolygons(V, [P[i] for i in np.nonzero(~np.isin(grp, [names.index(n) for n in k]))[0]])
 for p in me.polygons:
@@ -37,6 +38,7 @@ for p in me.polygons:
         if g in k or (side <= 0 and not tri): continue        # triangles are mostly leaves, which are seen from both sides
         o_ = n * (.003 if side > 0 else -.003)
         if any(trees[k].ray_cast(q + o_, (cam - q).normalized(), (cam - q).length)[0] is None for q in pts): hidden[i] = False; break
+hidden[moving] = False
 log('hidden faces %.0f%%' % (hidden.mean() * 100))
 me.uv_layers.active = me.uv_layers['atlas']; me.use_paint_mask = False
 for sel in (~hidden, hidden):
@@ -52,7 +54,7 @@ def uvarea(q):
         f = tot == n; P = np.stack([q[st[f] + k] for k in range(n)], 1); x, y = P[..., 0], P[..., 1]; out[f] = np.abs((x * np.roll(y, -1, 1) - np.roll(x, -1, 1) * y).sum(1)) / 2
     return out
 ua = uvarea(uv.reshape(-1, 2)); norm = np.where(hidden, (warea[hidden].sum() / ua[hidden].sum()) ** .5, (warea[~hidden].sum() / ua[~hidden].sum()) ** .5)
-scale = (ids[1::2] * 4) * (np.where(hidden, .10, 1) * norm)[pid] * .1; uv = (uv.reshape(-1, 2) * scale[:, None]).astype('f').ravel(); me.uv_layers['atlas'].data.foreach_set('uv', uv)
+scale = (ids[1::2] * 4) * (np.where(hidden, .10, 1) * np.where(isart, .42, 1) * norm)[pid] * .1; uv = (uv.reshape(-1, 2) * scale[:, None]).astype('f').ravel(); me.uv_layers['atlas'].data.foreach_set('uv', uv)
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin=float(os.environ.get('MARGIN', .0002))); bpy.ops.object.mode_set(mode='OBJECT')
 me.uv_layers['atlas'].data.foreach_get('uv', uv); q = uv.reshape(-1, 2); ua = uvarea(q)
 log('packed, coverage %.0f%% (visible %.0f%%)' % (ua.sum() * 100, ua[~hidden].sum() * 100), 'bounds', q.min(0), q.max(0), 'px/m %.0f' % (np.median((ua[~hidden] / np.maximum(warea[~hidden], 1e-12)) ** .5 / (ids[1::2] * 4)[st][~hidden]) * A))
@@ -70,7 +72,7 @@ bg = sc.world.node_tree.nodes['Background']; bake = sc.render.bake; bake.margin_
 def run(name, px, spp, filt, group=None, world=None, isfloat=True):
     img = bpy.data.images.new(name, px, px, float_buffer=isfloat, alpha=False); img.colorspace_settings.name = 'Linear' if isfloat else 'sRGB'; target(img)
     for o in sc.objects:
-        if o.type == 'LIGHT': o.hide_render = o['group'] != group
+        if o.type == 'LIGHT': o.hide_render = o['group'] not in (group or '').split('+')
     c, s = world or ((0, 0, 0), 0); bg.inputs[0].default_value = (*c, 1); bg.inputs[1].default_value = s
     sc.cycles.samples = spp; bake.margin = max(3, px // 512); bpy.ops.object.select_all(action='DESELECT'); room.select_set(True); bpy.context.view_layer.objects.active = room
     me.uv_layers.active = me.uv_layers['atlas']; me.uv_layers['atlas'].active_render = True
@@ -90,20 +92,36 @@ base = denoise(run('base', LP, SPP, LIT, 'base'))
 # So bake soft sky light once more with every group moved far away from the others, and use it as a minimum.
 vi = np.empty(nl, 'i'); me.loops.foreach_get('vertex_index', vi); vg = np.zeros(len(me.vertices), 'i'); vg[vi] = grp[pid]
 co = np.empty(len(vg) * 3, 'f'); me.vertices.foreach_get('co', co); far = co.reshape(-1, 3).copy(); far[:, 0] += vg * 200.; me.vertices.foreach_set('co', far.ravel()); me.update()
-alone = denoise(run('alone', LP, max(8, SPP // 3), LIT, 'none', ((.42, .44, .85), .27))); me.vertices.foreach_set('co', co); me.update()
+alone = denoise(run('alone', LP, max(8, SPP // 3), LIT, 'none', ((.42, .44, .85), .17))); me.vertices.foreach_set('co', co); me.update()
 save('light_base', enc(np.maximum(base, alone)))
 save('light_lamps', enc(np.stack([denoise(run(g, LP, SPP, LIT, g)).mean(-1) for g in ('lamps', 'fairy', 'bedside')], -1)))
+save('light_extra', enc(np.stack([denoise(run(g, LP, SPP, LIT, g)).mean(-1) for g in ('fill', 'neon', 'screen+tv')], -1)))
 
-# ---- export
-me.uv_layers.remove(me.uv_layers['img']); import bmesh
-bm = bmesh.new(); bm.from_mesh(me); lay = bm.faces.layers.int['grp']; bm.faces.ensure_lookup_table(); before = sum(len(f.verts) - 2 for f in bm.faces)
-bmesh.ops.delete(bm, geom=[bm.faces[i] for i in np.nonzero(hidden)[0]], context='FACES'); log('triangles', before, '->', sum(len(f.verts) - 2 for f in bm.faces)); parts = []
-for i, n in enumerate(names):
-    b2 = bm.copy(); l2 = b2.faces.layers.int['grp']; bmesh.ops.delete(b2, geom=[f for f in b2.faces if f[l2] != i], context='FACES'); m2 = me.copy(); b2.to_mesh(m2); b2.free(); m2.name = n; m2.attributes.remove(m2.attributes['grp']); o = bpy.data.objects.new(n, m2); sc.collection.objects.link(o); parts.append(o)
+# ---- export: uv0 = baked atlas, uv1 = (object id, movement code), uv2 = place in the art atlas
+import bmesh
+bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); before = sum(len(f.verts) - 2 for f in bm.faces); idl, anl = bm.loops.layers.uv['id'], bm.loops.layers.uv['anim']
+for f in bm.faces:
+    for lp in f.loops: lp[idl].uv.y = lp[anl].uv.x
+bmesh.ops.delete(bm, geom=[bm.faces[i] for i in np.nonzero(hidden)[0]], context='FACES'); log('triangles', before, '->', sum(len(f.verts) - 2 for f in bm.faces)); parts = []; mover = SP['pivots']
+for i, (g, art, part) in enumerate(keys):
+    b2 = bm.copy(); l2 = b2.faces.layers.int['key']; bmesh.ops.delete(b2, geom=[f for f in b2.faces if f[l2] != i], context='FACES')
+    if not b2.faces: b2.free(); continue
+    U = b2.loops.layers.uv; pic = U.new('pic')
+    if art:
+        for f in b2.faces:
+            for lp in f.loops: lp[pic].uv = lp[U['img']].uv
+    for n in ('img', 'anim') + (() if art else ('pic',)): U.remove(U[n])
+    if part: bmesh.ops.translate(b2, vec=-Vector(mover[part]), verts=b2.verts)
+    n = ('part_%s__%s' % (part, g) if part else g) + ('_art' if art else ''); m2 = me.copy(); b2.to_mesh(m2); b2.free(); m2.name = n; m2.attributes.remove(m2.attributes['key']); m2.uv_layers.active_index = 0; o = bpy.data.objects.new(n, m2); sc.collection.objects.link(o); parts.append(o)
+    if part: o.location = mover[part]
 for o in emit:
-    for n in ('atlas', 'id'): o.data.uv_layers.remove(o.data.uv_layers[n])
+    for n in ('atlas', 'id', 'anim'): o.data.uv_layers.remove(o.data.uv_layers[n])
     o.hide_render = False
 bpy.ops.object.select_all(action='DESELECT')
 for o in emit + parts: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'room.glb'), export_format='GLB', use_selection=True, export_materials='NONE', export_draco_mesh_compression_enable=True, export_draco_position_quantization=14, export_draco_texcoord_quantization=14, export_draco_normal_quantization=10)
-log('exported', os.path.getsize(os.path.join(OUT, 'room.glb')) // 1024, 'KB')
+Y = lambda p: [round(v, 4) for v in (p[0], p[2], -p[1])]; out = {'window': SP['window'], 'walls': W, 'spots': {}}      # Blender is z-up, the website y-up
+for k, v in SP['spots'].items():
+    if 'c' in v: out[k] = {**v, 'c': Y(v['c'])}; continue
+    a, b = Y(v['lo']), Y(v['hi']); out['spots'][k] = {'min': [min(p) for p in zip(a, b)], 'max': [max(p) for p in zip(a, b)], **({'cam': Y(v['cam']), 'look': Y(v['look'])} if v['cam'] else {})}
+json.dump(out, open(os.path.join(OUT, 'room.json'), 'w')); log('exported', os.path.getsize(os.path.join(OUT, 'room.glb')) // 1024, 'KB', [o.name for o in parts + emit])

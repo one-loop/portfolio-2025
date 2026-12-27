@@ -1,0 +1,104 @@
+@import '../../styles/colors.css';
+
+.room { --paper: #fff4dc; --ink: #17122b; position: absolute; inset: 0; }
+.room-stage { position: absolute; inset: 0; z-index: 1; touch-action: none; }
+.room-stage canvas { display: block; outline: none; }
+.room-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1; }
+
+/* ---- name beside the room, stacked like the loading screen */
+/* The name sits behind the room, like the title on a magazine cover. The canvas is transparent around the room. */
+.room-intro { position: absolute; z-index: 0; left: 40px; bottom: 132px; width: min(27vw, 380px); pointer-events: none; transition: opacity .45s ease, transform .6s cubic-bezier(.22, 1, .36, 1); }
+.room-name { font-family: 'New Spirit', 'Garamond', serif; font-weight: 400; font-size: clamp(4rem, 9.2vw, 9.5rem); line-height: .82; letter-spacing: -.02em; margin: 0 0 .28em -.04em; text-align: inherit; color: var(--color-text-primary); }
+.room-name span { display: block; }
+.room-line { font-size: 1.0625rem; line-height: 1.45; color: var(--color-text-tertiary); text-wrap: balance; }
+.room-hint { margin-top: .55rem; font-size: .9375rem; line-height: 1.45; color: var(--color-text-muted); text-wrap: balance; }
+.room-close .room-intro { opacity: 0; transform: translateX(-24px); visibility: hidden; transition: opacity .3s ease, transform .5s ease, visibility 0s .5s; }
+
+/* ---- comic captions */
+.room-caption { display: inline-block; padding: 6px 10px 7px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 3px 3px 0 rgba(23, 18, 43, .55); font: 600 13px/1.2 var(--font-inter), sans-serif; white-space: nowrap; }
+.room-tip { position: absolute; z-index: 4; left: 0; top: 0; pointer-events: none; }
+.room-tip .room-caption { transform: translate(16px, 14px); }
+.room-pop { position: absolute; z-index: 5; pointer-events: none; font: 700 30px/1 var(--font-shadows-into-light), cursive; color: var(--paper); text-shadow: 0 0 6px var(--ink), 2px 2px 0 var(--ink), -1px -1px 0 var(--ink); white-space: nowrap; animation: room-pop 1.5s cubic-bezier(.22, 1, .36, 1) forwards; }
+@keyframes room-pop { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.6) rotate(-6deg); } 18% { opacity: 1; transform: translate(-50%, -110%) scale(1.08) rotate(-6deg); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1) rotate(-3deg); } }
+
+/* ---- markers on the things worth visiting */
+.room-markers { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.room-markers[hidden] { display: none; }
+.room-marker { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; transition: opacity .25s; }
+.room-marker[data-hidden='true'] { opacity: 0; visibility: hidden; pointer-events: none; }
+.room-marker-dot { position: absolute; inset: 15px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); transition: transform .2s; }
+.room-marker-dot::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--paper); opacity: 0; animation: room-ring 3.2s ease-out infinite; }
+.room-marker:nth-child(2) .room-marker-dot::after { animation-delay: .5s; }
+.room-marker:nth-child(3) .room-marker-dot::after { animation-delay: 1.1s; }
+.room-marker:nth-child(4) .room-marker-dot::after { animation-delay: 1.6s; }
+.room-marker:nth-child(5) .room-marker-dot::after { animation-delay: 2.1s; }
+@keyframes room-ring { 0% { opacity: .9; transform: scale(.35); } 45%, 100% { opacity: 0; transform: scale(1.35); } }
+.room-marker .room-caption { position: absolute; left: 50%; bottom: 40px; transform: translate(-50%, 4px); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
+.room-marker:hover .room-caption, .room-marker:focus-visible .room-caption { opacity: 1; transform: translate(-50%, 0); }
+.room-marker:hover .room-marker-dot { transform: scale(1.25); }
+.room-marker:focus-visible { outline: none; }
+.room-marker:focus-visible .room-marker-dot { outline: 3px solid var(--color-accent-cyan); outline-offset: 3px; }
+
+/* ---- close-ups */
+.room-back { position: absolute; z-index: 4; left: 40px; top: 108px; }
+.room-panel { position: absolute; z-index: 4; left: 50%; bottom: 72px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 12px; width: max-content; max-width: min(860px, calc(100vw - 32px)); animation: room-rise .5s .55s cubic-bezier(.22, 1, .36, 1) backwards; }
+@keyframes room-rise { from { opacity: 0; transform: translate(-50%, 14px); } }
+.room-panel p { padding: 7px 12px 8px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 3px 3px 0 rgba(23, 18, 43, .55); font: 600 15px/1.35 var(--font-inter), sans-serif; text-align: center; }
+.room-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.room-back, .room-row > *, .room-tools button, .room-more { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--color-glass-border); background: rgba(18, 20, 28, .82); color: var(--color-text-primary); font: 500 13.5px/1 var(--font-inter), sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.room-back:hover, .room-row > *:hover, .room-tools button:hover, .room-more:hover { background: rgba(44, 48, 66, .95); border-color: var(--color-glass-border-hover); }
+.room-row > [aria-pressed='true'] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.room-pin { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; }
+.room-pin .room-caption { transform: translate(-50%, -150%); }
+.room-pin[data-hidden='true'] { opacity: 0; }
+.room-more { background: var(--paper); color: var(--ink); }
+.room-more:hover { background: #ffe3a8; color: var(--ink); }
+
+/* the list of cities sits beside the globe when there is room */
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .room-globe .room-panel { left: auto; right: 40px; bottom: auto; top: 108px; width: 300px; align-items: flex-end; transform: none; animation-name: room-slide; }
+  .room-globe .room-row { justify-content: flex-end; }
+  .room-globe .room-row > * { min-height: 32px; padding: 0 12px; font-size: 13px; }
+  .room-globe .room-panel p { text-align: left; }
+}
+@keyframes room-slide { from { opacity: 0; transform: translateX(16px); } }
+
+/* ---- settings and footer */
+.room-window .room-tools button:not(:first-child) { display: none; } /* the window panel already has them */
+.room-tools { position: absolute; z-index: 4; right: 40px; bottom: 60px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.room .loading-footer { z-index: 2; pointer-events: none; transition: opacity .3s; }
+.room-close > .loading-footer { opacity: 0; }
+.room .loading-overlay .loading-footer { pointer-events: auto; }
+.room button:focus-visible, .room a:focus-visible { outline: 3px solid var(--color-accent-cyan); outline-offset: 2px; }
+.room .room-marker:focus-visible { outline: none; }
+
+/* ---- upright screens: name on top, room in the middle, settings below */
+@media (max-width: 899px), (max-aspect-ratio: 5/4) {
+  .room-intro { left: 50%; bottom: auto; top: 104px; width: min(88vw, 460px); transform: translateX(-50%); text-align: center; }
+  .room-name { font-size: clamp(3.4rem, 15vw, 6.5rem); line-height: .95; margin: 0 0 .12em; }
+  .room-name span { display: inline; }
+  .room-close .room-intro { transform: translate(-50%, -16px); }
+  .room-tools { right: auto; left: 50%; transform: translateX(-50%); bottom: 64px; flex-direction: row; }
+  .room-close .room-tools { display: none; }
+  .room-back { left: 16px; top: 96px; min-height: 44px; }
+  .room-panel { bottom: 64px; }
+  .room-tools button, .room-row > *, .room-more { min-height: 44px; }
+}
+@media (max-width: 640px) {
+  .room-line { font-size: 1rem; }
+  .room-hint { font-size: .875rem; margin-top: .35rem; }
+  .room-places { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: calc(100vw - 32px); padding-bottom: 4px; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .room-places::-webkit-scrollbar { display: none; }
+  .room-places > * { flex: none; }
+  .room-caption { font-size: 12px; }
+}
+@media (max-height: 620px) and (min-aspect-ratio: 5/4) {
+  .room-name { font-size: 4.2rem; }
+  .room-intro { bottom: 84px; }
+  .room-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-marker-dot::after { animation: none; opacity: .6; transform: scale(.9); }
+  .room-intro, .room-panel, .room-pop { animation: none; transition: none; }
+  .room-pop { transform: translate(-50%, -120%); }
+}

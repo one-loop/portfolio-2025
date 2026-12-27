@@ -1,6 +1,5 @@
 // Pass 1 draws lit colour plus a G-buffer. Pass 2 "prints" it like a comic page.
-// Colours are handled by hand (textures sampled raw), because the homepage scene
-// switches THREE.ColorManagement off globally.
+// Colours are handled by hand: textures are sampled raw and converted here.
 const COMMON = /* glsl */ `
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vnoise(vec2 p) {
@@ -28,12 +27,32 @@ const GRAIN = /* glsl */ `
   float grain(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return texture(tNoise, (i + f + .5) / 64.).r; }
 `;
 
+// Halftone "transparency" for things that need soft edges in the G-buffer.
+const SCREEN_DOTS = /* glsl */ `
+  bool screened(float amount) { vec2 g = mat2(.819, .574, -.574, .819) * gl_FragCoord.xy / (uDotSize * .55); return length(fract(g) - .5) * 1.42 > amount; }
+`;
+
 export const roomVertex = /* glsl */ `
-  in vec2 uv1; uniform float uGrow;
+  in vec2 uv1;
+  #ifdef ART
+  in vec2 uv2; out vec2 vArt;
+  #endif
+  uniform float uGrow, uTime;
   out vec2 vUv; out float vId; out vec3 vN; out vec3 vWN; out vec3 vP;
   void main() {
-    vUv = uv; vId = uv1.x; vN = normalize(normalMatrix * normal); vWN = normal; vP = position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * uGrow, 1.);
+    vUv = uv; vId = uv1.x; vec3 p = position;
+    #ifdef ART
+    vArt = uv2;
+    #endif
+    #ifdef BAKED
+    // uv1.y says how a point moves: 0 still, up to .5 a plant swaying in the draught, above .5 something that breathes
+    float move = 1. - uv1.y; vec3 wp = (modelMatrix * vec4(p, 1.)).xyz;
+    if (move > .5) p.y += (move - .5) * .022 * sin(uTime * 1.5);
+    else if (move > .003) p += move * .075 * vec3(sin(uTime * .9 + wp.x * 2.7 + wp.z * 1.9), .35 * sin(uTime * 1.3 + wp.x * 5.), cos(uTime * .7 + wp.y * 3.1 + wp.x));
+    #endif
+    vec4 world = modelMatrix * vec4(p + normal * uGrow, 1.); vP = world.xyz;
+    vN = normalize(normalMatrix * normal); vWN = mat3(modelMatrix) * normal;
+    gl_Position = projectionMatrix * viewMatrix * world;
   }
 `;
 
@@ -41,8 +60,11 @@ export const roomFragment = /* glsl */ `
   layout(location = 0) out vec4 gColor;  // rgb: sRGB colour, a: light level 0..1
   layout(location = 1) out vec4 gData;   // rg: view normal, b: object id, a: hatching
   in vec2 vUv; in float vId; in vec3 vN; in vec3 vWN; in vec3 vP;
-  uniform sampler2D uAlbedo, uDay, uNight, uLamps;
-  uniform float uNightMix, uComic; uniform vec3 uLampOn, uGainA, uGainB, uLampA, uLampB, uLampC; uniform vec2 uLampGain;
+  #ifdef ART
+  in vec2 vArt; uniform sampler2D uArt;
+  #endif
+  uniform sampler2D uAlbedo, uBase, uLamps, uExtra;
+  uniform float uNightMix, uComic; uniform vec3 uGain; uniform vec3 uLight[6];   // one colour per lamp group, already dimmed
   ${COMMON}
   ${GRAIN}
   ${DISSOLVE}
@@ -50,11 +72,15 @@ export const roomFragment = /* glsl */ `
   float lines(float x, float w) { float d = abs(fract(x) - .5); float a = fwidth(x) * .8; return 1. - smoothstep(w * .5 - a, w * .5 + a, d); }
   void main() {
     dissolve();
+    #ifdef ART
+    vec3 albedo = toLinear(texture(uArt, vArt).rgb);
+    #else
     vec3 albedo = toLinear(texture(uAlbedo, vUv).rgb);
-    vec3 day = decode(texture(uDay, vUv).rgb), night = decode(texture(uNight, vUv).rgb), lamps = decode(texture(uLamps, vUv).rgb);
-    vec3 light = mix(day * uGainA, night * uGainB, uNightMix);
-    float k = mix(uLampGain.x, uLampGain.y, uNightMix);
-    light += (lamps.r * uLampOn.x * uLampA + lamps.g * uLampOn.y * uLampB + lamps.b * uLampOn.z * uLampC) * k;
+    #endif
+    vec3 lamps = decode(texture(uLamps, vUv).rgb), extra = decode(texture(uExtra, vUv).rgb);
+    vec3 light = decode(texture(uBase, vUv).rgb) * uGain + lamps.r * uLight[0] + lamps.g * uLight[1] + lamps.b * uLight[2] + extra.r * uLight[3] + extra.g * uLight[4] + extra.b * uLight[5];
+
+    float hot = luma(light); light = mix(light, vec3(hot) * vec3(1.10, 1., .84), smoothstep(.9, 3.2, hot) * .55);   // very bright spots turn cream, not yellow
 
     // surface-anchored 2D coordinates, so brush marks and hatching stick to objects
     vec3 an = abs(vWN); vec2 q = an.y > max(an.x, an.z) ? vP.xz : (an.x > an.z ? vP.zy : vP.xy);
@@ -81,17 +107,118 @@ export const roomFragment = /* glsl */ `
   }
 `;
 
-export const glowFragment = /* glsl */ `
+const GLOW_IO = /* glsl */ `
   layout(location = 0) out vec4 gColor; layout(location = 1) out vec4 gData;
   in vec2 vUv; in float vId; in vec3 vN; in vec3 vWN; in vec3 vP;
-  uniform sampler2D uMapA, uMapB; uniform float uMix, uOn, uUseMap, uSeed, uGlow, uParallax; uniform vec3 uColor, uOff;
+  uniform float uOn, uSeed, uTime;
   ${DISSOLVE}
+`;
+
+export const glowFragment = /* glsl */ `
+  ${GLOW_IO}
+  uniform vec3 uColor, uOff; uniform float uTwinkle;
   void main() {
     dissolve();
-    vec2 uv = vUv;
-    if (uParallax > 0.) { vec3 v = normalize(vP - cameraPosition); uv = clamp((uv - .5) * .74 + .5 + vec2(v.x, -v.y) / max(abs(v.z), .25) * uParallax, 0., 1.); }
-    vec3 c = uUseMap > .5 ? mix(texture(uMapA, uv).rgb, texture(uMapB, uv).rgb, uMix) : mix(uColor, vec3(1., .97, .86), pow(abs(normalize(vN).z), 3.) * .75);   // lamps are hottest in the middle
-    gColor = vec4(mix(uOff, c, uOn), uGlow > .5 && uOn > .5 ? 1. : .58); gData = vec4(normalize(vN).xy * .5 + .5, uSeed, 0.);
+    vec3 c = mix(uColor, vec3(1., .97, .86), pow(abs(normalize(vN).z), 3.) * .75);   // lamps are hottest in the middle
+    float t = 1. - uTwinkle * (.5 + .5 * sin(uTime * 1.7 + vP.x * 23. + vP.z * 17.));
+    gColor = vec4(mix(uOff, c * t, uOn), uOn > .5 ? 1. : .58); gData = vec4(normalize(vN).xy * .5 + .5, uSeed, 0.);
+  }
+`;
+
+// The view outside: sky, far and near buildings sit at their own distance behind the glass, with weather in between.
+export const cityFragment = /* glsl */ `
+  ${GLOW_IO}
+  uniform sampler2D uCity; uniform float uRain, uSnow, uNightMix; uniform vec4 uWindow;   // x0, x1, y0, y1
+  ${COMMON}
+  vec4 layer(float k, vec2 uv) { return texture(uCity, vec2(uv.x, (k + clamp(1. - uv.y, .003, .997)) / 3.)); }
+  // moving and resting drops on the pane: xy bends the view, z marks the drop
+  vec3 drops(vec2 p, float t) {
+    vec3 o = vec3(0.);
+    for (int i = 0; i < 2; i++) {
+      float s = i == 0 ? 15. : 27.; vec2 g = p * s + float(i) * 7.3, c = floor(g); float h = hash(c), life = fract(h * 7. + t * .05);
+      vec2 f = g - c - .5 - (vec2(hash(c + 3.1), hash(c + 9.7)) - .5) * .5; float r = .27 * h * smoothstep(0., .15, life) * smoothstep(1., .7, life);
+      float m = smoothstep(r, r * .55, length(f)); o += vec3(f * m, m);
+    }
+    float col = floor(p.x * 9.), h = hash(vec2(col, 4.)); float y = fract(p.y * .55 + t * (.05 + .06 * h) + h * 9.);
+    vec2 f = vec2(fract(p.x * 9.) - .5 - .22 * sin(p.y * 9. + h * 40.), (y - .5) * 9.); float run = step(.45, h);
+    float head = smoothstep(.17, .08, length(f * vec2(1., .8))) * run, trail = smoothstep(.05, .0, abs(f.x)) * step(0., f.y) * smoothstep(3.4, 0., f.y) * run;
+    return o + vec3(f * head, head) + vec3(f.x * trail, 0., trail * .35);
+  }
+  void main() {
+    dissolve();
+    vec3 d = vP - cameraPosition; vec2 v = d.xy / max(abs(d.z), .05); vec2 p = vP.xy;
+    vec3 dr = uRain > .01 ? drops(p, uTime) * uRain : vec3(0.); v -= dr.xy * 1.1;
+    float h = (p.y - uWindow.z) / (uWindow.w - uWindow.z) - dr.y * .8, xc = mix(uWindow.x, uWindow.y, .5);
+    vec3 c = layer(0., vec2(.5 + (p.x - xc) * .16 + v.x * .12 + uTime * .0006, .12 + .80 * h + v.y * .25)).rgb * mix(vec3(1.), vec3(.30, .32, .62), uNightMix);
+    c = mix(c, c * vec3(.80, .80, .95), uRain * .5);
+    vec2 q = p + v * 5.; vec4 b = layer(1., vec2(.5 + (q.x - xc) / 7., (q.y + .30) / 2.9)); if (q.y < -.28) b = vec4(.29, .24, .53, 1.);
+    c = mix(c, b.rgb * mix(vec3(1.), vec3(.55, .55, .85), uNightMix), b.a);
+    float snow = 0., rain = 0.;
+    for (int i = 0; i < 4; i++) {
+      float z = float(i), s = 3.2 + z * 1.7; vec2 w = p + v * (3.4 - z);
+      if (uSnow > .01) { vec2 g = w * s * 1.5 + vec2(sin(uTime * .5 + z * 2. + w.y * 1.4) * .5, uTime * (1.15 - z * .10)); vec2 k = floor(g), f = fract(g) - .5 - (vec2(hash(k + z), hash(k + 5. + z)) - .5) * .6; snow = max(snow, step(.55, hash(k + 11. * z)) * smoothstep(.0, -.06, length(f) - .07 - .09 * hash(k + 17. * z))); }
+      if (uRain > .01) { vec2 g = vec2(w.x * s * 4. + w.y * .9, w.y * .75 * s * .5 + uTime * (6.5 - z)); g.y += hash(vec2(floor(g.x), z)) * 9.; vec2 k = floor(g), f = fract(g); rain += step(.62, hash(k + z * 3.)) * smoothstep(.11, .03, abs(f.x - .5)) * smoothstep(0., .25, f.y) * smoothstep(1., .55, f.y) * (.5 - z * .07); }
+      if (i == 1) {
+        q = p + v * 2.5; vec2 uv = vec2(.5 + (q.x - xc - .11) / 4., (q.y - .42) / 1.67); b = layer(2., uv); if (q.y < .43) b = vec4(.137, .114, .337, 1.);
+        // windows go on and off through the evening
+        vec2 k = floor(uv * vec2(1536., 640.) / vec2(23., 31.)); float off = step(.86, fract(hash(k) + floor(uTime * .08 + hash(k + 2.) * 9.) * .137)); b.rgb = mix(b.rgb, vec3(.09, .08, .25), off * step(.45, luma(b.rgb)) * step(uv.y, .22 + .1 * hash(k.xx)));
+        c = mix(mix(c, vec3(.92, .94, 1.) * mix(1., .6, uNightMix), snow * uSnow), b.rgb * mix(vec3(1.), vec3(.82, .80, .95), uNightMix), b.a); snow = 0.;
+      }
+    }
+    c = mix(c, vec3(.96, .97, 1.) * mix(1., .72, uNightMix), snow * uSnow); c += vec3(.62, .70, 1.) * rain * uRain * .55;
+    c += dr.z * vec3(.16, .17, .24);
+    // snow that settled against the pane
+    float pile = uWindow.z + .062 + .030 * vnoise(vec2(p.x * 6., 1.)) + .012 * vnoise(vec2(p.x * 21., 3.)); c = mix(c, mix(vec3(.93, .95, 1.), vec3(.62, .66, .92), smoothstep(pile, uWindow.z, p.y)) * mix(1., .7, uNightMix), step(p.y, pile) * uSnow);
+    gColor = vec4(c, .58); gData = vec4(.5, .5, uSeed, 0.);
+  }
+`;
+
+export const screenFragment = /* glsl */ `
+  ${GLOW_IO}
+  uniform sampler2D uScreen;
+  void main() {
+    dissolve();
+    vec2 m = vUv - .5; float on = texture(uScreen, vUv).r * (1. - dot(m, m) * .32); on *= .95 + .05 * sin(vUv.y * 342. * 3.1416);
+    gColor = vec4(mix(vec3(.10, .11, .14), mix(vec3(.05, .07, .13), vec3(.88, .95, 1.), on), uOn), .58); gData = vec4(normalize(vN).xy * .5 + .5, uSeed, 0.);
+  }
+`;
+
+export const globeFragment = /* glsl */ `
+  ${GLOW_IO}
+  uniform sampler2D uMap; uniform vec3 uLight[6]; uniform vec3 uLampPos; uniform float uFocused, uNightMix;
+  ${COMMON}
+  void main() {
+    vec3 n = normalize(vWN), l = normalize(uLampPos - vP), e = normalize(cameraPosition - vP);
+    float key = max(0., dot(n, l) * .75 + .25), front = max(0., dot(n, e));
+    vec3 light = vec3(.20, .22, .42) * (.6 + .4 * n.y) + uLight[0] * key * .95 + uLight[3] * front * .35 + vec3(.62, .60, .66) * front * uFocused;
+    vec3 c = toLinear(texture(uMap, vec2(vUv.x, 1. - vUv.y)).rgb) * light; c = c * (1. + c * .12) / (1. + c * .32);
+    float t = 1. - exp(-luma(light) * 1.5); gColor = vec4(toSRGB(c), min(t, .95)); gData = vec4(normalize(vN).xy * .5 + .5, uSeed, 0.);
+  }
+`;
+
+export const pinVertex = /* glsl */ `
+  uniform float uPick; out float vPick; out vec3 vN; out vec3 vL;
+  void main() {
+    vPick = abs(float(gl_InstanceID) - uPick) < .5 ? 1. : 0.; vL = position; vec3 p = position * mix(1., 1.9, vPick);
+    vN = normalize(normalMatrix * mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.);
+  }
+`;
+export const pinFragment = /* glsl */ `
+  layout(location = 0) out vec4 gColor; layout(location = 1) out vec4 gData;
+  in float vPick; in vec3 vN; in vec3 vL;
+  void main() { vec3 n = normalize(vN); vec3 c = mix(vec3(1., .20, .30), vec3(1., .85, .25), vPick) * (.72 + .28 * n.y); if (n.x < -.3 && n.y > .45) c = vec3(1.); gColor = vec4(c, .58); gData = vec4(n.xy * .5 + .5, .93 - .08 * vPick, 0.); }
+`;
+
+// Steam over the mug, printed as dots.
+export const steamFragment = /* glsl */ `
+  ${GLOW_IO}
+  ${SCREEN_DOTS}
+  ${GRAIN}
+  void main() {
+    vec2 p = vec2(vUv.x - .5, vUv.y); float bend = (grain(vec2(1.7, p.y * 3. - uTime * 1.1)) - .5) * .7 * p.y;
+    float w = mix(.07, .24, p.y); float a = smoothstep(w, w * .2, abs(p.x + bend)) * smoothstep(0., .12, p.y) * smoothstep(1., .35, p.y) * grain(vec2(p.x * 4., p.y * 5. - uTime * 1.6)) * 1.5;
+    if (screened(a * uFade)) discard;
+    gColor = vec4(.96, .92, 1., .58); gData = vec4(.5, .5, 1., 0.);
   }
 `;
 
@@ -115,7 +242,7 @@ export const printFragment = /* glsl */ `
   layout(location = 0) out vec4 outColor;
   in vec2 vUv;
   uniform sampler2D tColor, tData, tDepth;
-  uniform vec3 uSky[6]; uniform vec2 uRes; uniform float uDpr, uNear, uFar, uFocus, uNightMix, uComic, uFrame;
+  uniform vec3 uDots[2]; uniform vec2 uRes, uCentre; uniform float uDpr, uNear, uFar, uFocus, uNightMix, uComic, uFrame;
   uniform sampler2D tHalo;
   ${COMMON}
   ${GRAIN}
@@ -130,27 +257,24 @@ export const printFragment = /* glsl */ `
     float z = (abs(da + db - 2. * d0) + abs(dc + dd - 2. * d0)) / d0;
     return max(max(smoothstep(.30, .75, n) * .6, smoothstep(.002, .02, id) * .75), smoothstep(.012, .05, z));
   }
-  vec3 backdrop(vec2 p) {
-    float asp = uRes.x / uRes.y; float t = p.y;
-    vec3 day = mix(uSky[0], uSky[1], smoothstep(.25, .95, t));
-    vec3 night = mix(uSky[3], uSky[4], smoothstep(0., .75, t));
-    vec3 c = mix(day, night, uNightMix);
-    float cell = 26. * uDpr; mat2 r = mat2(.866, .5, -.5, .866); vec2 g = r * (p * uRes) / cell; vec2 f = fract(g) - .5;
-    vec2 cc = (transpose(r) * ((floor(g) + .5) * cell)) / uRes; float s = clamp(1.05 - cc.y * 1.5 + (grain(cc * 3.) - .5) * .35, 0., 1.) * .62;
-    float d = 1. - smoothstep(s - .05, s + .05, length(f)); vec3 dc = mix(uSky[2], uSky[5], uNightMix);
-    return mix(c, dc, d * mix(.30, .55, uComic) * step(.02, s));
+  // Behind the room the page shows through. Only a cloud of printed dots is added there.
+  vec4 backdrop(vec2 p) {
+    float cell = clamp(uRes.x / uDpr / 58., 11., 22.) * uDpr; mat2 r = mat2(.866, .5, -.5, .866); vec2 g = r * (p * uRes) / cell, f = fract(g) - .5, cc = (transpose(r) * ((floor(g) + .5) * cell)) / uRes;
+    vec2 q = (cc - uCentre) * vec2(uRes.x / uRes.y, 1.); float s = clamp(1.02 - length(q * vec2(.92, 1.05)) * 1.25 + (grain(cc * 5.) - .5) * .25, 0., 1.) * .62; s *= mix(1., smoothstep(.24, .46, cc.x), smoothstep(.5, .6, uCentre.x)) * mix(smoothstep(.80, .60, cc.y), 1., smoothstep(.5, .6, uCentre.x));   // keep clear of the name
+    float d = (1. - smoothstep(s - .05, s + .05, length(f))) * step(.02, s); return vec4(mix(uDots[0], uDots[1], clamp(cc.y, 0., 1.)) * mix(1., .55, uNightMix), 1.) * d * .42 * uComic;
   }
   void main() {
     vec2 px = 1. / uRes; vec2 frag = vUv * uRes / uDpr;            // frag is in CSS pixels
     float d0 = dist(vUv); bool sky = d0 > uFar * .98;
-    vec4 base = texture(tColor, vUv); vec3 plain = sky ? backdrop(vUv) : base.rgb;
-    if (uComic < .01) { outColor = vec4(plain, 1.); return; }
+    vec4 base = texture(tColor, vUv), back = sky ? backdrop(vUv) : vec4(0.); vec3 plain = sky ? back.rgb : base.rgb; float alpha = sky ? back.a : 1.;
+    if (uComic < .01) { outColor = vec4(plain, alpha); return; }
 
     // Colour plates slip apart away from the focal plane: this replaces lens blur.
     float slip = (.55 + 3.4 * smoothstep(.10, .75, abs(d0 - uFocus) / uFocus)) * uDpr; if (sky) slip = 1.5 * uDpr;
     vec2 off = vec2(.92, .38) * slip * px; vec3 c = plain;
     vec2 pr = vUv + off, pb = vUv - off; float zr = dist(pr), zb = dist(pb);
-    c.r = zr > uFar * .98 ? backdrop(pr).r : texture(tColor, pr).r; c.b = zb > uFar * .98 ? backdrop(pb).b : texture(tColor, pb).b;
+    if (zr < uFar * .98) { c.r = texture(tColor, pr).r; if (sky) alpha = max(alpha, .75); }
+    if (zb < uFar * .98) { c.b = texture(tColor, pb).b; if (sky) alpha = max(alpha, .75); }
 
     vec4 data = texture(tData, vUv);
     if (!sky) {
@@ -170,17 +294,16 @@ export const printFragment = /* glsl */ `
       vec3 halo = texture(tHalo, vUv).rgb;
       float hl = luma(halo); mat2 r = mat2(.819, .574, -.574, .819); vec2 f = fract(r * frag / 6.) - .5; float s = clamp(sqrt(hl * 3.), 0., 1.) * .62;
       float d = (1. - smoothstep(s - .1, s + .1, length(f))) * step(.004, hl); vec3 hc = halo / max(hl, .001) * .55;
-      c = 1. - (1. - c) * (1. - clamp(hc, 0., 1.) * (d * .45 + min(hl * 1.6, .35)) * mix(.45, 1., uNightMix));
+      vec3 add = clamp(hc, 0., 1.) * (d * .45 + min(hl * 1.6, .35)) * mix(.45, 1., uNightMix); c = 1. - (1. - c) * (1. - add); alpha = max(alpha, luma(add));
     }
 
     // Ink: hand-wobbled, uneven, redrawn a few times a second ("on twos")
     vec2 w = vec2(grain(frag * .045 + uFrame * 7.3), grain(frag * .045 + 40. + uFrame * 5.1)) - .5; vec2 p = vUv + w * 2.2 * uDpr * px;
     float width = mix(.55, 1.25, grain(frag * .02 + 9.)) * uDpr; float e = edge(p, vec2(width, 0.) * px, dist(p));
     e *= mix(.55, 1., grain(frag * .06 + uFrame * 3.)); float far = smoothstep(uFocus * 1.9, uFocus * .7, d0);
-    vec3 ink = mix(vec3(.13, .06, .20), vec3(.05, .03, .14), uNightMix); c = mix(c, ink, clamp(e, 0., 1.) * mix(.45, .86, far));
+    vec3 ink = mix(vec3(.13, .06, .20), vec3(.05, .03, .14), uNightMix); e = clamp(e, 0., 1.) * (sky ? .86 : mix(.45, .86, far)); c = mix(c, ink, e); alpha = max(alpha, e);
 
     c *= 1. + (hash(floor(frag * 1.5)) - .5) * .045;                    // paper grain
-    vec2 v = vUv - .5; c *= 1. - dot(v, v) * .28;
-    outColor = vec4(mix(plain, c, uComic), 1.);
+    outColor = vec4(mix(plain, c, uComic), alpha);
   }
 `;
