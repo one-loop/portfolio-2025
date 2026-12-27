@@ -15,7 +15,7 @@ const BASE = '/projects/portfolio-2027';
 
 const SECTIONS = [
   { id: 'the-room', label: 'The room' },
-  { id: 'scripts', label: 'Built by script' },
+  { id: 'scripts', label: 'Rebuilt by script' },
   { id: 'baking', label: 'Baking the light' },
   { id: 'printing', label: 'Printing each frame' },
   { id: 'touch', label: 'Things to touch' },
@@ -83,7 +83,7 @@ export default function Portfolio2027() {
         <aside className="ub-tldr">
           <p className="ub-tldr-label">The short version</p>
           <ul>
-            <li>The home page is a real-time 3D bedroom, built from scratch by Python scripts running in Blender. It replaced a room I had borrowed from a course.</li>
+            <li>The home page is a real-time 3D bedroom. I modeled the original in Blender over about a month in 2023, then worked with Claude to rebuild, improve and optimize it for the web.</li>
             <li>Its light is worked out once, ahead of time, and stored lamp by lamp. That’s why you can still switch every light on and off.</li>
             <li>The comic look is drawn live. A second pass goes over every frame and adds ink lines, hatching and printed dots.</li>
           </ul>
@@ -97,20 +97,23 @@ export default function Portfolio2027() {
         <section id="the-room" className="ub-section">
           <h2><span>01</span>The room</h2>
           <p>
-            I wanted the home page to feel like a place rather than a résumé with a nice font. The first version did that with somebody else’s room. This one is meant to say something about me: the badminton rackets, the football, the globe, the NYU pennant, the books and the mess are all there on purpose.
+            I wanted the home page to feel like a place rather than a résumé with a nice font. The first version did that with somebody else’s room. This one is mine, and it’s meant to say something about me: the badminton rackets, the football, the globe, the NYU pennant, the books and the mess are all there on purpose.
           </p>
           <p>
-            The look comes from the Spider-Verse films, which I love for how much they look like a printed page that happens to move. The room itself started from a handful of reference pictures of small, warm, cluttered bedrooms. It’s about 3 by 4 meters, and I kept it that size, because a small room full of things feels cozier than a big one.
+            The look comes from the Spider-Verse films, which I love for how much they look like a printed page that happens to move. The room is about 3 by 4 meters, and I kept it that size, because a small room full of things feels cozier than a big one.
           </p>
           <p>
-            I should be upfront about how it was made. I didn’t model it by hand. I built it with Claude, Anthropic’s AI model. I chose the references and the style, decided what belongs in the room, and kept sending it back until it felt right. Claude wrote the Blender scripts, the shaders and most of the code around them.
+            I modeled the original room myself in Blender, over about a month in the summer of 2023: the sloped roof, the window above the desk, the bed under the shelves, and the clutter.
+          </p>
+          <p>
+            To bring it to this site, I gave Claude, Anthropic’s AI model, a picture of my room and asked it to build on it. It rebuilt the room in the same layout, added detail, gave it the comic look and made it light enough to run in a browser. I decided what to add and change, and kept sending it back until it felt right. Claude wrote the Blender scripts, the shaders and most of the code around them.
           </p>
         </section>
 
         <section id="scripts" className="ub-section">
-          <h2><span>02</span>Built by script</h2>
+          <h2><span>02</span>Rebuilt by script</h2>
           <p>
-            None of the models were downloaded. Every object is made by a Python script that Blender runs from start to finish: the walls, the cat, the record player, each leaf on the plants. The posters, book spines, record sleeves and the city outside are drawn in code too, then packed together into one big picture.
+            The new version isn’t a file somebody sculpts. Every object is made by a Python script that Blender runs from start to finish: the walls, the cat, the record player, each leaf on the plants. The posters, book spines, record sleeves and the city outside are drawn in code too, then packed together into one big picture.
           </p>
           <p>
             It sounds like a slow way to work, but it makes changes cheap. When I decided the door belonged on a different wall, that meant changing a few numbers and running the script again, and the room came back with everything else still in place.
@@ -177,7 +180,7 @@ export default function Portfolio2027() {
         <section id="speed" className="ub-section">
           <h2><span>06</span>Keeping it fast</h2>
           <p>
-            The whole room is about 54,000 triangles in 30 pieces, which is not much. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 5 MB on a computer. Phones get smaller textures and need about half that.
+            The whole room is about 54,000 triangles in 30 pieces. The version I exported in 2023 had about 81,000. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 5 MB on a computer. Phones get smaller textures and need about half that.
           </p>
           <p>
             In the browser, the room only does work when it has to. If nothing moves, it doesn’t draw at 60 frames a second. If your computer can’t keep up while you turn the room, it lowers the resolution a little, which is hard to notice under all that ink.
@@ -230,7 +233,7 @@ export default function Portfolio2027() {
           <ol>
             <li>The previous room and its engine structure are by Bruno Simon, from <em>My Room in 3D</em> (Three.js Journey).</li>
             <li>The map on the globe uses public domain data from Natural Earth.</li>
-            <li>The room’s scripts, shaders and artwork were made with Claude by Anthropic.</li>
+            <li>Original room modeled by me in Blender, 2023. The rebuilt version’s scripts, shaders and artwork were made with Claude by Anthropic.</li>
           </ol>
           <div className="ub-end-links">
             <Link href="/projects" className="ub-button ub-button-ghost">← All projects</Link>

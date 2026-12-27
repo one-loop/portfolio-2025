@@ -2,7 +2,7 @@ import Portfolio2027 from '../../../src/views/Portfolio2027';
 
 const title = '2027 Portfolio';
 const description =
-  'How the comic-style 3D bedroom on saadsifar.com was built from scratch with Blender scripts, baked light and a shader that prints every frame like a comic page.';
+  'How the comic-style 3D bedroom on saadsifar.com went from a 2023 Blender model to the home page, with baked light and a shader that prints every frame like a comic page.';
 
 export const metadata = {
   title,

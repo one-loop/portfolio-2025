@@ -48,7 +48,7 @@ const ERAS = [
   {
     when: 'Dec 2026',
     title: 'A room of my own',
-    body: 'The room I had borrowed was replaced with one built from scratch: a new model, new artwork, a new engine and a new look. It is the version you see on the home page now.',
+    body: 'The borrowed room made way for my own: a bedroom I modeled in 2023, rebuilt with new artwork, a new engine and a new look. It is the version you see on the home page now.',
     commits: ['Add cozy comic-style bedroom with dissolving walls', 'Turn the home page into an interactive comic-style bedroom', 'Room: door, hoop, skylight, floor lamp, TV with PS2, and a new portfolio card image'],
   },
 ];
