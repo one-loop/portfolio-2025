@@ -12,7 +12,7 @@ const ERAS = [
   {
     when: 'Jun 2025',
     title: 'Lights you can play with',
-    body: 'The lighting used to follow your local clock: daylight bake during the day, night bake after sunset, with a one-hour fade at dawn and dusk. I also exposed a window.bakedLighting object, so anyone curious enough to open the console could change the time or the strength of each light.',
+    body: 'The first room’s lighting used to follow your local clock: daylight bake during the day, night bake after sunset, with a one-hour fade at dawn and dusk. I also exposed a window.bakedLighting object, so anyone curious enough to open the console could change the time or the strength of each light.',
     commits: ['Added ability to change model lighting from console'],
   },
   {
@@ -24,7 +24,7 @@ const ERAS = [
   {
     when: 'Sep – Dec 2025',
     title: 'Projects and polish',
-    body: 'Project cards arrived, then accessibility work, a global color scheme and a UI refresh across the home, About and Projects pages. I also turned off the time-of-day lighting, so the room now always shows the night bake with every light on.',
+    body: 'Project cards arrived, then accessibility work, a global color scheme and a UI refresh across the home, About and Projects pages. I also turned off the time-of-day lighting, so from then on the room always showed the night bake with every light on.',
     commits: ['Added Projects Cards', 'added accessibility features', 'removed dynamic lighting', 'added global color scheme'],
   },
   {
@@ -38,6 +38,18 @@ const ERAS = [
     title: 'Moving to Next.js',
     body: 'The whole site moved from Create React App to the Next.js App Router. That meant moving pages into app/, using next/font for the custom serif, swapping my page transitions for a template.js so they stopped playing twice, and adding a native sitemap. The last big fix was a loading screen that could freeze at 90% when the assets were already cached and the “finished” event had fired before anyone was listening.',
     commits: ['Fresh Next.js migration with fixes', 'Fix double-animation bug by migrating to Next.js template.js', 'Fix loading screen freeze at 90%'],
+  },
+  {
+    when: 'Nov 2026',
+    title: 'Showing the work',
+    body: 'The project cards stopped being just cards. Most of them now open a write-up like this one, the projects grid and the About page were redesigned to match, and my research papers joined the list.',
+    commits: ['Add project write-up pages and unify the projects grid', 'Refresh the About page layout and copy', 'Add the histopathology requisitions paper card and write-up'],
+  },
+  {
+    when: 'Dec 2026',
+    title: 'A room of my own',
+    body: 'The room I had borrowed was replaced with one built from scratch: a new model, new artwork, a new engine and a new look. It is the version you see on the home page now.',
+    commits: ['Add cozy comic-style bedroom with dissolving walls', 'Turn the home page into an interactive comic-style bedroom', 'Room: door, hoop, skylight, floor lamp, TV with PS2, and a new portfolio card image'],
   },
 ];
 

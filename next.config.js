@@ -10,6 +10,9 @@ const nextConfig = {
     });
     return config;
   },
+  async redirects() {
+    return [{ source: '/projects/portfolio-2026', destination: '/projects/portfolio-2027', permanent: true }];
+  },
   async headers() {
     return [
       {

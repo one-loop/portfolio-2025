@@ -85,13 +85,13 @@ const PROJECTS = [
     readMore: '/projects/redlookit', github: 'https://github.com/one-loop/redlookit',
   },
   {
-    cls: 'item4', key: 'portfolio-2026', centered: true,
+    cls: 'item4', key: 'portfolio-2027', centered: true,
     image: '/projectthumbnails/portfolio-bg.jpg',
     placeholder: 'data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAADwAwCdASoSAAsAPxFysFAsJqSisAgBgCIJbACdMoMYACKE9j9CBsQAAP7Z9rWGxkej+bPIFDGWix435stb87lwIP16XxKXKScp2e/PhsXomy0WSd9gLfu/ztAgri6xQEwXI5rCKK0G7L9DjCsrKTD47XhUAAAA',
     accent: '#9db8ff', label: 'Three.js · 2027',
     title: <>2027 Port<i>folio</i></>,
     extra: <img className="pf-room" src="/projectthumbnails/portfolioroom-2027.webp" alt="The 3D comic-style bedroom from the 2027 portfolio" />,
-    readMore: '/projects/portfolio-2026', github: 'https://github.com/one-loop/portfolio-2025',
+    readMore: '/projects/portfolio-2027', github: 'https://github.com/one-loop/portfolio-2025',
   },
   {
     cls: 'item5 lotus-card', key: 'lotus-pay',
