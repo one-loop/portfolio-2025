@@ -183,11 +183,11 @@ html, body {
   
 
 /* Example grid placements and spans for a collage look */
-/* Most important projects sit at the top; 2026 Portfolio (item4) stays in the center. */
+/* Most important projects sit at the top; 2027 Portfolio (item4) stays in the center. */
 .item1  { grid-column: 1 / 4; grid-row: 1 / 7; }    /* AdvenTrip */
 .item3  { grid-column: 4 / 9; grid-row: 1 / 4; }    /* Redlookit */
 .item8  { grid-column: 9 / 13; grid-row: 1 / 4; }   /* Unlearning Activated Backdoors */
-.item4  { grid-column: 4 / 10; grid-row: 4 / 7; }   /* 2026 Portfolio */
+.item4  { grid-column: 4 / 10; grid-row: 4 / 7; }   /* 2027 Portfolio */
 .item9  { grid-column: 10 / 13; grid-row: 4 / 7; }  /* Local AI Agent */
 .item5  { grid-column: 1 / 4; grid-row: 7 / 10; }   /* Lotus Pay */
 .item2  { grid-column: 4 / 10; grid-row: 7 / 10; }  /* Fieldnotes */
@@ -591,7 +591,7 @@ html, body {
   transform: translate(-8px, -6px);
 }
 
-/* 2026 Portfolio: centred, with the room in front of the scrim. */
+/* 2027 Portfolio: centred, with the room in front of the scrim. */
 .item4 .pf-room {
   position: absolute;
   left: 50%;

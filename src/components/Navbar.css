@@ -140,7 +140,10 @@ a:hover {
     transform: scale(1.05);
 }
 
-.video-icon-container video {
+/* An animated image, not a video: Firefox-based browsers play transparent HEVC video on black. */
+.video-icon-container img {
+    object-fit: contain;
+    max-width: none;
     position: relative;
     width: 64px;
     height: 64px;
@@ -295,7 +298,9 @@ a:hover {
         flex-shrink: 0;
     }
 
-    .nav-avatar-mini video {
+    .nav-avatar-mini img {
+        object-fit: contain;
+        max-width: none;
         width: 54px;
         height: 54px;
         position: relative;

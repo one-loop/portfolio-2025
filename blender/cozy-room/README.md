@@ -1,0 +1,39 @@
+# Bedroom for the home page
+
+A 3.1 × 3.9 m attic bedroom, built entirely by script, shown by `src/ComicRoom` on the home page.
+
+| File | What it does |
+| --- | --- |
+| `art_src/`, `make_art.py` | Draws every poster, book spine, the city, the globe map and the Macintosh screens (SVG, rendered with headless Chrome) into `art/` |
+| `props.py` | Objects: cat, Macintosh, television and console, record player, basketball hoop, boombox, plants, books, trainers and so on |
+| `lib.py` | Small modelling toolkit on top of bmesh |
+| `build_room.py` | Layout, walls, lamps, and the list of clickable spots with their camera positions. Writes `room.blend` |
+| `render.py` | Quick Cycles previews with the walls that would block the view hidden |
+| `bake.py` | Unwraps, bakes colour and light, removes faces no camera can see, exports `room.glb` and `room.json` |
+| `publish.py` | Compresses a bake into `public/room-cozy`, plus half-size textures for phones |
+
+## Change something
+
+```bash
+cd blender/cozy-room
+B=/Applications/Blender.app/Contents/MacOS/Blender
+
+# only when the artwork changed (add NE_JSON=<natural earth ne_110m_admin_0_countries.geojson> to redraw the globe)
+python3 make_art.py /tmp/room-art
+
+$B -b --factory-startup --python build_room.py
+$B -b room.blend --python render.py -- 1 /tmp/front.png "0.1,-5,1.75,0,.45,1.4,42"   # x,y,z, look x,y,z, field of view
+$B -b room.blend --python bake.py -- 4096 2048 48 /tmp/bake                            # 12 to 30 minutes on an M1
+python3 publish.py /tmp/bake
+```
+
+`bake.py -- 1024 512 4 /tmp/bake` makes a rough version in a minute.
+
+## How the pieces fit
+
+- Everything belongs to a wall group (`N`, `E`, `S`, `W`, ceiling `C`) or `core`. A wall dissolves when the camera is outside it.
+- Lamps are baked one group at a time as brightness only (`light_lamps`: lamps, fairy lights, bedside; `light_extra`: room fill, neon, Macintosh and television). The site colours, dims and switches them (`src/ComicRoom/room.js`).
+- `with sway(...)` and `with breathe(...)` store how much each point moves; `with part(name, pivot)` exports a piece that moves by itself (clock hands, record, football, basketball).
+- `spot(name, lo, hi, cam, look)` marks something clickable. What a click does lives in `src/components/Room/RoomHero.js`.
+- Glowing things are `glow(kind, ...)` with `emit='<kind>__<group>'`. Lamps are listed under `glow` in `room.js`; the window (`city`), skylight (`sky`), Macintosh (`screen`) and television (`tv`) have their own shaders. The game on the television is `src/ComicRoom/TvScreen.js`.
+- The first version of this room is on the branch `feature/cozy-room-v1`.

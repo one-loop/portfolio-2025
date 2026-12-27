@@ -6,34 +6,34 @@ const STATES = {
     page: '/',
     title: 'On the home page',
     rows: [
-      ['Experience instance', 'alive', true],
-      ['Render loop', 'running', true],
-      ['Canvas', 'visible', true],
-      ['Wheel + drag input', 'listening', true],
+      ['The room', 'loaded', true],
+      ['Drawing', 'running', true],
+      ['Canvas', 'on the page', true],
+      ['Drag and zoom', 'listening', true],
     ],
-    note: 'The canvas is mounted and the requestAnimationFrame loop draws the room every frame.',
+    note: 'The room redraws in full when something moves. If you leave it alone, plants, snow and the cat move 12 times a second, which is also all the work it does.',
   },
   away: {
     page: '/about',
     title: 'On any other page',
     rows: [
-      ['Experience instance', 'alive (kept in React context)', true],
-      ['Render loop', 'paused', false],
-      ['Canvas', 'hidden', false],
-      ['Wheel + drag input', 'detached', false],
+      ['The room', 'kept in memory', true],
+      ['Drawing', 'stopped', false],
+      ['Canvas', 'taken off the page', false],
+      ['Drag and zoom', 'gone with the canvas', false],
     ],
-    note: 'pause() cancels the frame loop, stops the clock, hides the canvas and removes the wheel listener, so the page underneath scrolls normally and the GPU idles.',
+    note: 'detach() stops the loop and removes the canvas. Every touch and wheel listener sits on that canvas, so nothing is left behind to steal a scroll. On phones the whole room is thrown away instead, to give the memory back.',
   },
   back: {
     page: '/',
     title: 'Back on the home page',
     rows: [
-      ['Experience instance', 'same one, re-attached', true],
-      ['Render loop', 'resumed', true],
-      ['Canvas', 'moved into the new container', true],
-      ['Wheel + drag input', 'listening again', true],
+      ['The room', 'the same one', true],
+      ['Drawing', 'running again', true],
+      ['Canvas', 'back on the page', true],
+      ['Drag and zoom', 'listening again', true],
     ],
-    note: 'setCanvas() moves the existing WebGL canvas into the freshly mounted container and resume() restarts the loop. Nothing is downloaded or compiled again, and the loading screen is skipped.',
+    note: 'attach() puts the same canvas into the new page and starts the loop. Nothing is downloaded or compiled again, and the loading screen is skipped. A phone has to load the room again.',
   },
 };
 
@@ -53,7 +53,7 @@ export default function RouteLifecycle() {
         </div>
         <div className={`pf-route-view is-${state}`}>
           <div className="pf-route-room" aria-hidden="true">
-            <img src="/projects/portfolio-2026/room-render.webp" alt="" />
+            <img src="/projectthumbnails/portfolioroom-2027.webp" alt="" />
           </div>
           <div className="pf-route-page" aria-hidden="true">
             <span /><span /><span /><span />

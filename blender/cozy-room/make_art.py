@@ -1,0 +1,26 @@
+"""Draws all artwork: packs prints into art/atlas.png + atlas.json and writes the city, globe and Macintosh images.
+NE_JSON=<ne_110m_admin_0_countries.geojson> python3 make_art.py <temp folder>   (Mac with Google Chrome; the globe is skipped without NE_JSON)"""
+import json, os, subprocess, sys
+here = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(here, 'art_src'); sys.path.insert(0, src); out = os.path.join(here, 'art'); tmp = os.path.abspath(sys.argv[1]); os.makedirs(out, exist_ok=True)
+import posters, mural, bits, city, globe
+from PIL import Image
+def shot(name, w, h, body): p = f'{tmp}/{name}.html'; open(p, 'w').write(f'<body style="margin:0;background:transparent">{body}'); subprocess.run(['node', f'{src}/render.mjs', p, f'{tmp}/{name}.png', str(w), str(h), f'{tmp}/chrome-{name}'], check=True); return Image.open(f'{tmp}/{name}.png')
+SCALE = {**{k: .8 for k in posters.A}, 'film_leap': 1, 'mural_n': .92, 'mural_e': .8, 'sketch': .8, 'rug': .9, 'spines': 1, 'pennant': .7, 'hello': .7, 'duvet': .7, 'comic0': .7, 'comic1': .7, 'comic2': .7, 'record0': .6, 'record1': .6, 'record2': .6, 'cassette': .7}
+SKIP = {'mural_n', 'mural_e'}      # drawn, but not used in this layout
+W, PAD = 3072, 4; items = sorted(((n, a, round(a.w * SCALE.get(n, 1)), round(a.h * SCALE.get(n, 1)), SCALE.get(n, 1)) for m in (posters, mural, bits) for n, a in m.A.items() if n not in SKIP), key=lambda t: (-t[3], -t[2])); rects, sky, h = {}, [[0, 0, W]], ''
+for n, a, w, hh, s in items:        # skyline packing: sky lists [x, height, width] steps, every picture goes as high up as it fits
+    bw, best = w + 2 * PAD, None
+    for i, (sx, _, _) in enumerate(sky):
+        if sx + bw > W: break
+        sy = max(q[1] for q in sky if q[0] < sx + bw and q[0] + q[2] > sx)
+        if best is None or sy < best[1]: best = (sx, sy)
+    sx, sy = best; new = [[sx, sy + hh + 2 * PAD, bw]]
+    for q in sky:
+        if q[0] < sx: new.append([q[0], q[1], min(q[2], sx - q[0])])
+        if q[0] + q[2] > sx + bw: k = max(q[0], sx + bw); new.append([k, q[1], q[0] + q[2] - k])
+    sky = sorted(new); x, y = sx + PAD, sy + PAD; rects[n] = [x, y, w, hh]
+    h += f'<div style="position:absolute;left:{x - PAD}px;top:{y - PAD}px;width:{w + 2 * PAD}px;height:{hh + 2 * PAD}px;overflow:hidden"><div style="position:absolute;left:{PAD}px;top:{PAD}px;transform:scale({s});transform-origin:0 0">{a.svg().replace("<svg ", "<svg overflow=visible ", 1)}</div></div>'
+H = max(q[1] for q in sky); H += -H % 4; shot('atlas', W, H, h).convert('RGB').save(f'{out}/atlas.png'); json.dump({'size': [W, H], 'rects': rects}, open(f'{out}/atlas.json', 'w'), indent=0); print('atlas', W, H, len(rects), 'pictures')
+c = city.A; shot('city', 1536, 1920, ''.join(f'<div style="position:absolute;top:{i * 640}px;width:1536px;height:640px;overflow:hidden">{c[k].svg()}</div>' for i, k in enumerate(('city_sky', 'city_far', 'city_near')))).save(f'{out}/city.png')
+if globe.A: shot('globe', 2048, 1024, globe.A['globe'].svg()).convert('RGB').save(f'{out}/globe.png')
+subprocess.run([sys.executable, f'{src}/mac.py', out, tmp], check=True)

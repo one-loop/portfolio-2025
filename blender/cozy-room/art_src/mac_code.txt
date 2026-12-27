@@ -1,0 +1,113 @@
+/* room.c
+ * a small program about a small room
+ * saad sifar, new york / abu dhabi
+ */
+#include <stdio.h>
+#include "coffee.h"
+#include "rain.h"
+#include "cat.h"
+
+#define HOME      "abu dhabi"
+#define DRAWER    "tangled cables"
+#define LANGUAGES 3   /* french: 600+ days */
+
+typedef struct {
+    const char *title;
+    int   pages_read;
+    int   pages_left;
+} Book;
+
+typedef struct {
+    float lat, lon;
+    int   photos;
+} Place;
+
+static Place atlas[] = {
+    { 40.71f, -74.01f, 233 },  /* new york   */
+    { 37.77f,-122.42f,  70 },  /* san fran   */
+    { 48.86f,   2.35f,  69 },  /* paris      */
+    { 24.45f,  54.38f,  57 },  /* abu dhabi  */
+    { 43.77f,  11.26f,  45 },  /* florence   */
+    { 41.01f,  28.98f,  23 },  /* istanbul   */
+    {  6.93f,  79.85f,  24 },  /* colombo    */
+};
+
+int curious(void) { return 1; }
+
+void rain(Window *w)
+{
+    while (is_falling(w)) {
+        Drop d = next_drop(w);
+        slide(&d, GRAVITY * 0.2f);
+        if (touches(&d, w->sill))
+            splash(d.x, w->sill);
+    }
+}
+
+int read_shelf(Book *b, int n)
+{
+    int i, total = 0;
+
+    for (i = 0; i < n; i++) {
+        if (b[i].pages_left == 0)
+            continue;
+        total += ++b[i].pages_read;
+        b[i].pages_left--;
+    }
+    return total;   /* never zero */
+}
+
+void train(Model *m, Data *d)
+{
+    float loss = 1e9f;
+    int   epoch = 0;
+
+    while (loss > 0.01f) {
+        loss = step(m, d);
+        printf("epoch %d  loss %.4f\n",
+               epoch++, loss);
+        if (epoch % 10 == 0)
+            brew(COFFEE);
+    }
+}
+
+void build(Idea *idea)
+{
+    Project *p = sketch(idea);
+
+    do {
+        ship(p);
+        listen(p->people);
+        improve(p);
+    } while (curious());
+}
+
+int smash(Shuttle *s)
+{
+    /* badminton, tuesdays */
+    return swing(s, RACKET, MAX_POWER);
+}
+
+int main(void)
+{
+    Window w  = open_window(CITY);
+    Cat    c  = { .asleep = 1 };
+    Idea   next;
+
+    lamp(ON);
+    rain(&w);
+
+    for (;;) {              /* one more loop */
+        if (think(&next))
+            build(&next);
+
+        read_shelf(books, N_BOOKS);
+        pet(&c);
+
+        if (lights_out(w.city))
+            travel(&atlas[rand() % N]);
+    }
+
+    return 0;   /* we never get here */
+}
+

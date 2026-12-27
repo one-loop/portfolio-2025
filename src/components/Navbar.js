@@ -121,7 +121,7 @@ const Navbar = () => {
         <Link href="/" className="nav-left">
         <div className="video-icon-container" style={{display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
           <div className="vid-icon-background">
-            <video src="/videos/memoji.mov" alt="Profile Picture" muted autoPlay loop playsInline />
+            <img src="/videos/memoji.webp" alt="" width="64" height="64" />
           </div>
         </div>
         <div className="nav-left-text">
@@ -141,7 +141,7 @@ const Navbar = () => {
         <div className="nav-center-header">
           <Link href="/" className="nav-center-left" onClick={() => setHamburgerOpen(false)}>
             <div className="nav-avatar-mini">
-              <video src="/videos/memoji.mov" alt="Saad Sifar" muted autoPlay loop playsInline />
+              <img src="/videos/memoji.webp" alt="" width="54" height="54" />
             </div>
             <div className="nav-center-text">
               <h2>Saad Sifar</h2>
