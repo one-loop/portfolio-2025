@@ -1,0 +1,4 @@
+# Rebuilt by build_room.py
+*.blend
+*.blend1
+__pycache__/
