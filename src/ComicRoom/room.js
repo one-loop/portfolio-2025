@@ -1,4 +1,6 @@
 // Look and behaviour of the bedroom. Positions are in three.js space (y up); measurements come from room.json, which blender/cozy-room/bake.py writes.
+import { camera } from './framing';
+
 const room = {
   base: '/room-cozy/',
   dots: [[0.86, 0.32, 0.62], [0.36, 0.36, 0.86]], // printed cloud behind the room, bottom and top
@@ -24,7 +26,7 @@ const room = {
     led: { color: [1, 0.26, 0.2], hot: 0.35, off: [0.42, 0.12, 0.14], blink: true }, // on the breadboard, not a lamp
     acled: { color: [0.49, 1, 0.6], hot: 0.4, off: [0.2, 0.3, 0.34], on: 'ac' },
   },
-  camera: { fov: 42, target: [0, 1.4, 0], distance: 7.25, polar: 81, azimuth: 8, fitAspect: 0.86, min: 0.9, max: 9, polarLimits: [14, 91.5] },
+  camera,
   // Things you can touch, and the wall each hangs on. A spot is ignored while its wall is dissolved.
   spots: {
     window: 'N', boombox: 'N', clock: 'N', neon: 'N', sconce: 'N', polaroids: 'N', board: 'N', tuktuk: 'N', ac: 'N', cities: 'W', hoop: 'S', fairyswitch: 'S', skylight: 'C',

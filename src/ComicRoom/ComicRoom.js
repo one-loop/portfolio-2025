@@ -8,6 +8,7 @@ import Globe from './Globe';
 import Polaroids, { loadPhoto, shortPlace } from './Polaroids';
 import Floaters from './Floaters';
 import Mirror from './Mirror';
+import { breathe, opening } from './framing';
 import Net from './Net';
 import PaperPlanes from './PaperPlanes';
 import Hoops from './games/Hoops';
@@ -82,7 +83,7 @@ export default class ComicRoom {
       tColor: { value: this.buffer.textures[0] }, tData: { value: this.buffer.textures[1] }, tDepth: { value: this.buffer.depthTexture }, tNoise: { value: this.noise }, tHalo: { value: this.haloBuffer.texture },
       uDots: { value: config.dots.map(vec3) }, uRes: { value: new THREE.Vector2() }, uCentre: { value: new THREE.Vector2(0.5, 0.5) }, uDpr: { value: 1 },
       uNear: { value: this.camera.near }, uFar: { value: this.camera.far }, uFocus: { value: 10 },
-      uNightMix: { value: 0 }, uComic: { value: 1 }, uFrame: { value: 0 }, uGlow: { value: 1 },
+      uNightMix: { value: 0 }, uComic: { value: 1 }, uFrame: { value: 0 }, uGlow: { value: 1 }, uReveal: { value: 1 },
     });
     const { tColor, uRes, uDpr, uFocus } = this.print.uniforms;
     this.halo = this.pass(haloFragment, { tColor, uRes, uDpr, uFocus, uReach: { value: 260 } });
@@ -256,7 +257,15 @@ export default class ComicRoom {
     this.flipSwitch();
     if (this.reduceMotion) [0.12, 0.42, 0.68].forEach((still) => this.snore({ still }));
     this.syncLights();
-    this.renderer.compile(this.scene, this.camera);
+    // Handing everything to the graphics card at once would freeze the page, and the drawing on it, for a second or more.
+    await this.renderer.compileAsync(this.scene, this.camera);
+    for (const texture of this.textures) { if (this.disposed) return; this.renderer.initTexture(texture); await breathe(); } // eslint-disable-line no-await-in-loop
+    if (this.disposed || !this.size) return;
+    this.print.uniforms.uReveal.value = 0;
+    this.sceneDirty = true;
+    this.updateWalls(1);
+    this.render(); // the first picture takes longest, and nobody sees it
+    await breathe();
   }
 
   // ------------------------------------------------------------ what the page can ask for
@@ -413,21 +422,16 @@ export default class ComicRoom {
   }
 
   /** The first look: the camera rolls in from a little further away. */
-  enter() {
-    const { position, target } = this.startView();
-    if (this.reduceMotion || this.focused) return;
-    this.camera.position.copy(position).sub(target).multiplyScalar(1.28).add(target).add(new THREE.Vector3(-0.9, 0.5, 0));
-    this.controls.enabled = false;
-    this.fly(position, target, () => { this.controls.enabled = true; });
-    this.flight.length = 2.4;
-  }
+  enter() { this.print.uniforms.uReveal.value = this.reduceMotion || this.focused ? 1 : 0; }
+
+  /** Prints the room onto the page in growing dots, over the drawing of the loading screen. */
+  uncover() { this.revealing = true; }
 
   // ------------------------------------------------------------ camera
   /** Pulls back on narrow screens so the room stays in frame. */
   startView() {
-    const { polar, azimuth, distance, fitAspect } = this.config.camera, usable = this.camera.aspect * (1 - Math.abs(this.shift) * 1.1), away = Math.max(distance * Math.max(1, fitAspect / usable), this.drop ? 9.7 : 0); // upright pages keep the top for text
-    const turn = Math.min(deg(azimuth), Math.asin(1.45 / away)); // stay in front of the right wall, so it does not dissolve
-    return { target: this.target.clone(), position: new THREE.Vector3().setFromSphericalCoords(away, deg(polar), turn).add(this.target) };
+    const { away, turn } = opening(this.config.camera, this.camera.aspect, this);
+    return { target: this.target.clone(), position: new THREE.Vector3().setFromSphericalCoords(away, deg(this.config.camera.polar), deg(turn)).add(this.target) };
   }
 
   resize() {
@@ -636,6 +640,8 @@ export default class ComicRoom {
       const frame = Math.floor(ms / 166) % 4;
       if (this.now.comic > 0 && frame !== this.print.uniforms.uFrame.value) { this.print.uniforms.uFrame.value = frame; this.printDirty = true; }
     }
+    const { uReveal } = this.print.uniforms;
+    if (this.revealing && uReveal.value < 1) { uReveal.value = Math.min(1, uReveal.value + eased / 1.15); this.printDirty = true; }
     if (this.tv.active && this.tv.update(dt)) this.wake();
     this.moveArm(eased);
     if (this.bounce) this.roll(eased);

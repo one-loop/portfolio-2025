@@ -5,7 +5,7 @@
 .room-stage canvas { display: block; outline: none; }
 .room-still { position: absolute; right: 9%; top: 96px; height: calc(100% - 150px); width: auto; z-index: 1; } /* shown when the browser cannot draw 3D */
 
-/* ---- name beside the room, stacked like the loading screen */
+/* ---- name beside the room */
 /* The name sits behind the room, like the title on a magazine cover. The canvas is transparent around the room. */
 .room-intro { position: absolute; z-index: 0; left: 40px; bottom: 132px; width: min(27vw, 380px); pointer-events: none; transition: opacity .45s ease, transform .6s cubic-bezier(.22, 1, .36, 1); }
 .room-name { font-family: 'New Spirit', 'Garamond', serif; font-weight: 400; font-size: clamp(4rem, 9.2vw, 9.5rem); line-height: .82; letter-spacing: -.02em; margin: 0 0 .28em -.04em; text-align: inherit; color: var(--color-text-primary); }
@@ -13,6 +13,20 @@
 .room-line { font-size: 1.0625rem; line-height: 1.45; color: var(--color-text-tertiary); text-wrap: balance; }
 .room-hint { margin-top: .55rem; font-size: .9375rem; line-height: 1.45; color: var(--color-text-muted); text-wrap: balance; }
 .room-close .room-intro { opacity: 0; transform: translateX(-24px); visibility: hidden; transition: opacity .3s ease, transform .5s ease, visibility 0s .5s; }
+
+/* ---- loading: the room is sketched in place, then printed over the drawing */
+.room-sketch { position: absolute; z-index: 0; pointer-events: none; opacity: .92; animation: room-boil .5s steps(1) infinite; }
+.room-sketch-done { opacity: 0; animation: none; transition: opacity .45s .8s; }
+@keyframes room-boil { 0% { transform: none; } 33% { transform: translate(.6px, -.4px) rotate(.05deg); } 66% { transform: translate(-.4px, .5px) rotate(-.04deg); } }
+.room-hint { position: relative; }
+.room-hint > p:first-child { transition: opacity .5s; }
+.room-covered .room-hint > p:first-child { opacity: 0; }
+.room-loading { position: absolute; left: 0; top: 2px; }
+.room-loading b { display: inline-block; min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
+.room-tools { transition: opacity .5s .5s, visibility 0s; }
+.room-covered .room-tools { opacity: 0; visibility: hidden; transition: none; }
+.room-markers:not([hidden]) { animation: room-appear .5s .7s backwards; }
+@keyframes room-appear { from { opacity: 0; } }
 
 /* ---- comic captions */
 .room-caption { display: inline-block; padding: 6px 10px 7px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 3px 3px 0 rgba(23, 18, 43, .55); font: 600 13px/1.2 var(--font-inter), sans-serif; white-space: nowrap; }
@@ -74,7 +88,6 @@
 .room-tools { position: absolute; z-index: 4; right: 40px; bottom: 60px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .room .loading-footer { z-index: 2; pointer-events: none; transition: opacity .3s; }
 .room-close > .loading-footer { opacity: 0; }
-.room .loading-overlay .loading-footer { pointer-events: auto; }
 .room button:focus-visible, .room a:focus-visible { outline: 3px solid var(--color-accent-cyan); outline-offset: 2px; }
 .room .room-marker:focus-visible { outline: none; }
 
@@ -100,6 +113,7 @@
   .room-intro { left: 50%; bottom: auto; top: 104px; width: min(88vw, 460px); transform: translateX(-50%); text-align: center; }
   .room-name { font-size: clamp(3.2rem, 15vw, 6.5rem); line-height: .95; margin: 0 -20vw .12em; white-space: nowrap; }
   .room-name span { display: inline; }
+  .room-loading { left: 50%; transform: translateX(-50%); }
   .room-close .room-intro { transform: translate(-50%, -16px); }
   .room-tools { right: auto; left: 50%; transform: translateX(-50%); bottom: 64px; flex-direction: row; }
   .room-close .room-tools, .room-close .room-lights { display: none; }
@@ -129,6 +143,7 @@
   .room-hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .room-sketch, .room-markers:not([hidden]) { animation: none; }
   .room-marker-dot::after { animation: none; opacity: .6; transform: scale(.9); }
   .room-intro, .room-panel, .room-pop { animation: none; transition: none; }
   .room-pop { transform: translate(-50%, -120%); }

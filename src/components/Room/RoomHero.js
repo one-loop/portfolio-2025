@@ -9,12 +9,12 @@ import places from '../../ComicRoom/places';
 import Sound from '../../ComicRoom/Sound';
 import Footer from '../Footer';
 import LoadingScreen from './LoadingScreen';
+import { breathe, layout, SIDE_BY_SIDE } from '../../ComicRoom/framing';
 import LightPanel from './LightPanel';
 import { SoundOn, SoundOff, Rain, Snow, Clear, Moon, Sunset, Sun, Sliders, Back } from './Icons';
 import './RoomHero.css';
 
 const PAGES = { About: '/about', Projects: '/projects', Experience: '/experience', Gallery: '/photos', Contact: '/contact' };
-const SIDE_BY_SIDE = '(min-width: 900px) and (min-aspect-ratio: 5/4)';
 const WEATHER = [['rain', 'Rain', Rain], ['snow', 'Snow', Snow], ['clear', 'Clear', Clear]];
 const TIMES = [['day', 'Afternoon', Sun], ['dusk', 'Dusk', Sunset], ['night', 'Late night', Moon]];
 const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
@@ -38,7 +38,6 @@ const localTime = () => {
 };
 const spokenTime = () => new Intl.DateTimeFormat('en-US', { timeZone: currentDetails.timeZone, hour: 'numeric', minute: '2-digit' }).format(new Date());
 
-let seen = false; // the loading screen only shows on the first visit to the home page
 
 export default function RoomHero() {
   const router = useRouter();
@@ -52,8 +51,10 @@ export default function RoomHero() {
   const dots = useRef(null); // the start of the ball's path
   const cameFrom = useRef(null);
   const sound = useRef(null);
-  const [progress, setProgress] = useState(seen ? 1 : 0);
-  const [covered, setCovered] = useState(!seen);
+  const [progress, setProgress] = useState(0);
+  const [covered, setCovered] = useState(() => !kept.current?.loaded); // until the drawing is complete
+  const [sketching, setSketching] = useState(covered); // a moment longer, while the colour goes on
+  const percent = useRef(null);
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState(null);
   const [hover, setHover] = useState(null);
@@ -97,11 +98,11 @@ export default function RoomHero() {
   useEffect(() => {
     let gone = false;
     const wide = window.matchMedia(SIDE_BY_SIDE);
-    const arrange = () => kept.current?.place(wide.matches ? 0.165 : 0, wide.matches ? 0 : 0.05);
+    const arrange = () => { const { shift, drop } = layout(wide.matches); kept.current?.place(shift, drop); };
     const events = {
       onProgress: (p) => setProgress((old) => Math.max(old, p * 0.99)),
       onReady: () => { setProgress(1); kept.current.setClock(localTime()); },
-      onError: (e) => { console.error(e); setFailed(true); setProgress(1); },
+      onError: (e) => { console.error(e); setFailed(true); setCovered(false); },
       onFocus: (name) => { if (name === 'tv') setGame(kept.current.tv.name); setFocus(name); if (name !== 'globe') setPlace(-1); },
       onSound: (name) => sound.current?.play(name),
       onAim: (path) => act.current.aim(path),
@@ -113,7 +114,7 @@ export default function RoomHero() {
     (async () => {
       try {
         if (!kept.current) {
-          const [{ default: ComicRoom }, { default: config }] = await Promise.all([import('../../ComicRoom/ComicRoom'), import('../../ComicRoom/room')]);
+          const [{ default: ComicRoom }, { default: config }] = await Promise.all([import('../../ComicRoom/ComicRoom'), import('../../ComicRoom/room'), breathe()]);
           if (gone) return;
           kept.current ??= new ComicRoom(config);
         }
@@ -272,7 +273,8 @@ export default function RoomHero() {
     return () => clearTimeout(t);
   }, [pop]);
 
-  const uncover = useCallback(() => { seen = true; setCovered(false); }, []);
+  const reveal = useCallback(() => { setCovered(false); kept.current?.uncover(); }, [kept]);
+  const forget = useCallback(() => setSketching(false), []);
   const [, timeName, TimeIcon] = TIMES.find(([k]) => k === time);
   const nextTime = TIMES[(TIMES.findIndex(([k]) => k === time) + 1) % TIMES.length];
   const WeatherIcon = WEATHER.find(([k]) => k === weather)[2];
@@ -285,8 +287,13 @@ export default function RoomHero() {
 
       <div className="room-intro" aria-hidden={focus ? 'true' : undefined}>
         <h1 className="room-name"><span>Saad </span><span>Sifar</span></h1>
-        <p className="room-line">Software engineer and computer science student at NYU Abu Dhabi.</p>
-        {!failed && <p className="room-hint">This is my room. Drag to look around and try things out.</p>}
+        <p className="room-line">AI researcher and computer science student at NYU Abu Dhabi.</p>
+        {!failed && (
+          <div className="room-hint">
+            <p>This is my room. Drag to look around and try things out.</p>
+            {covered && <p className="room-caption room-loading" role="status" aria-label="Loading the room"><span aria-hidden="true">Sketching the room <b ref={percent}>0%</b></span></p>}
+          </div>
+        )}
       </div>
 
       {!failed && (
@@ -369,7 +376,7 @@ export default function RoomHero() {
       )}
       {tuning && !covered && room()?.loaded && <LightPanel room={room()} time={time} on={on} turnOn={turnOn} onClose={closeTuning} />}
       <Footer>engineering • research • design</Footer>
-      {covered && <LoadingScreen progress={progress} onDone={uncover} />}
+      {sketching && !failed && <LoadingScreen progress={progress} percent={percent} onReveal={reveal} onDone={forget} />}
     </div>
   );
 }

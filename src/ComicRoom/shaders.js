@@ -357,7 +357,7 @@ export const printFragment = /* glsl */ `
   layout(location = 0) out vec4 outColor;
   in vec2 vUv;
   uniform sampler2D tColor, tData, tDepth;
-  uniform vec3 uDots[2]; uniform vec2 uRes, uCentre; uniform float uDpr, uNear, uFar, uFocus, uNightMix, uComic, uFrame, uGlow;
+  uniform vec3 uDots[2]; uniform vec2 uRes, uCentre; uniform float uDpr, uNear, uFar, uFocus, uNightMix, uComic, uFrame, uGlow, uReveal;
   uniform sampler2D tHalo;
   ${COMMON}
   ${GRAIN}
@@ -378,14 +378,20 @@ export const printFragment = /* glsl */ `
     vec2 q = (cc - uCentre) * vec2(uRes.x / uRes.y, 1.); float s = clamp(1.02 - length(q * vec2(.92, 1.05)) * 1.25 + (grain(cc * 5.) - .5) * .25, 0., 1.) * .62; s *= mix(1., smoothstep(.24, .46, cc.x), smoothstep(.5, .6, uCentre.x)) * mix(smoothstep(.80, .60, cc.y), 1., smoothstep(.5, .6, uCentre.x));   // keep clear of the name
     float d = (1. - smoothstep(s - .05, s + .05, length(f))) * step(.02, s); return vec4(mix(uDots[0], uDots[1], clamp(cc.y, 0., 1.)) * mix(1., .55, uNightMix), 1.) * d * .42 * uComic;
   }
+  // While the page opens, the room is printed onto it in dots that grow from the lower left to the upper right.
+  float printed(vec2 p) {
+    float cell = 15. * uDpr; mat2 r = mat2(.866, .5, -.5, .866); vec2 g = r * (p * uRes) / cell, cc = (transpose(r) * ((floor(g) + .5) * cell)) / uRes, q = (cc - uCentre) * vec2(uRes.x / uRes.y, 1.);
+    float s = clamp((uReveal * 1.6 - clamp(dot(q, vec2(.62, .45)) + .5, 0., 1.)) / .6, 0., 1.) * .78; return (1. - smoothstep(s - .05, s + .02, length(fract(g) - .5))) * step(.02, s);
+  }
   void main() {
+    float show = uReveal < 1. ? printed(vUv) : 1.; if (show <= 0.) { outColor = vec4(0.); return; }
     vec2 px = 1. / uRes; vec2 frag = vUv * uRes / uDpr;            // frag is in CSS pixels
     float d0 = dist(vUv); bool sky = d0 > uFar * .98;
     vec4 base = texture(tColor, vUv), back = sky ? backdrop(vUv) : vec4(0.); vec3 plain = sky ? back.rgb : base.rgb; float alpha = sky ? back.a : 1.;
-    if (uComic < .01) { outColor = vec4(plain, alpha); return; }
+    if (uComic < .01) { outColor = vec4(plain, alpha) * show; return; }
     if (sky) {   // empty page with nothing drawn nearby: only the dots
       vec2 e = 6. * uDpr * px; float far = uFar * .98;
-      if (dist(vUv + e) > far && dist(vUv - e) > far && dist(vUv + vec2(e.x, -e.y)) > far && dist(vUv + vec2(-e.x, e.y)) > far && luma(texture(tHalo, vUv).rgb) < .002) { outColor = back; return; }
+      if (dist(vUv + e) > far && dist(vUv - e) > far && dist(vUv + vec2(e.x, -e.y)) > far && dist(vUv + vec2(-e.x, e.y)) > far && luma(texture(tHalo, vUv).rgb) < .002) { outColor = back * show; return; }
     }
 
     // Colour plates slip apart away from the focal plane: this replaces lens blur.
@@ -426,6 +432,6 @@ export const printFragment = /* glsl */ `
     vec3 ink = mix(vec3(.13, .06, .20), vec3(.05, .03, .14), uNightMix); e = clamp(e, 0., 1.) * (sky ? .86 : mix(.45, .86, far)); c = mix(c, ink, e); alpha = max(alpha, e);
 
     c *= 1. + (hash(floor(frag * 1.5)) - .5) * .045;                    // paper grain
-    outColor = vec4(mix(plain, c, uComic), alpha);
+    outColor = vec4(mix(plain, c, uComic), alpha) * show;
   }
 `;

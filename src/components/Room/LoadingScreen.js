@@ -1,63 +1,91 @@
 import React, { useEffect, useRef, useState } from 'react';
-import currentDetails from '../../data/currentDetails';
-import MiniClock from '../MiniClock';
-import { GlobeIcon } from './Icons';
-import '../ExperienceCanvas.css';
+import { camera, layout, opening, SIDE_BY_SIDE } from '../../ComicRoom/framing';
 
-/** Covers the page until `progress` reaches 1, then slides up and calls onDone. */
-export default function LoadingScreen({ progress, onDone }) {
-  const [shown, setShown] = useState(0);
-  const [dots, setDots] = useState('.');
+// Line drawings of the first view, made by blender/cozy-room/sketch.py: how far away the camera was, and its angle of view.
+const SKETCHES = { wide: { src: '/room-cozy/sketch_wide.webp', away: 7.25, fov: 42 }, tall: { src: '/room-cozy/sketch_tall.webp', away: 12.5, fov: 26 } };
+const FIRST = 15, STEPS = 60; // the shades of grey in the drawing say when each line is drawn
+const PAPER = [255, 244, 220];
+const COLOURING = 1300; // ms, a little longer than the room takes to print itself over the drawing
+const half = (fov) => Math.tan((fov * Math.PI) / 360);
+
+/** Gets a drawing ready to be drawn bit by bit: the pixels of every step, in order. */
+async function open(src) {
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  const { width, height } = image, canvas = Object.assign(document.createElement('canvas'), { width, height }), context = canvas.getContext('2d', { willReadFrequently: true });
+  context.drawImage(image, 0, 0);
+  const { data } = context.getImageData(0, 0, width, height), steps = Array.from({ length: STEPS + 1 }, () => []);
+  for (let i = 0; i < data.length; i += 4) if (data[i] > FIRST - 3) steps[Math.min(STEPS, Math.max(0, Math.round((data[i] - FIRST) / 4)))].push(i);
+  return { width, height, steps };
+}
+
+/**
+ * Sketches the room, exactly where it is about to appear, as far as `progress` (0 to 1) has come. Then calls onReveal,
+ * so that the room can print itself over the drawing, and onDone once the drawing can go.
+ */
+export default function LoadingScreen({ progress, percent, onReveal, onDone }) {
+  const canvas = useRef(null);
+  const latest = useRef({});
   const [leaving, setLeaving] = useState(false);
-  const goal = useRef(0);
-  const done = useRef(onDone);
-  goal.current = progress * 100;
-  done.current = onDone;
+  Object.assign(latest.current, { goal: progress, onReveal, onDone });
 
   useEffect(() => {
-    let frame, last = 0, value = 0;
-    const step = (t) => {
-      const dt = Math.min(0.1, (t - (last || t)) / 1000);
-      last = t;
-      value += (goal.current - value) * (1 - Math.exp(-dt * 7));
-      if (goal.current - value < 0.6) value = goal.current;
-      setShown(Math.round(value));
-      if (value < 100) frame = requestAnimationFrame(step);
+    const el = canvas.current, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, wide = window.matchMedia(SIDE_BY_SIDE);
+    let gone = false, sketch, pixels, drawn = 0, shape, frame, end, last = 0, value = 0, beat = -1, had = 0, quiet = 0;
+
+    const fit = async () => {
+      const { clientWidth: w, clientHeight: h } = el.parentElement, place = layout(wide.matches), { away } = opening(camera, w / h, place);
+      const next = away > 9 ? 'tall' : 'wide', { src, away: from, fov } = SKETCHES[next], size = (h * from * half(fov)) / (away * half(camera.fov));
+      Object.assign(el.style, { width: `${size}px`, height: `${size}px`, left: `${w * (0.5 + place.shift) - size / 2}px`, top: `${h * (0.5 + place.drop) - size / 2}px` });
+      if (next === shape) return;
+      shape = next;
+      try {
+        const opened = await open(src);
+        if (gone || shape !== next) return;
+        el.width = opened.width; el.height = opened.height;
+        pixels = el.getContext('2d').createImageData(opened.width, opened.height);
+        drawn = 0;
+        sketch = opened;
+      } catch (e) { console.warn(e); } // the room comes without its drawing
     };
+    const draw = (to) => {
+      if (!sketch || to <= drawn) return;
+      for (; drawn < to; drawn += 1) for (const i of sketch.steps[drawn]) { [pixels.data[i], pixels.data[i + 1], pixels.data[i + 2]] = PAPER; pixels.data[i + 3] = 255; }
+      el.getContext('2d').putImageData(pixels, 0, 0);
+    };
+    const step = (t) => {
+      const dt = Math.min(0.1, (t - (last || t)) / 1000), { goal } = latest.current;
+      last = t;
+      // The files are large and tend to finish together, so between them the pen keeps moving, slower and slower.
+      quiet = goal > had ? 0 : quiet + dt;
+      had = goal;
+      const aim = goal < 1 ? goal + (0.96 - goal) * 0.7 * (1 - Math.exp(-quiet / 5)) : 1;
+      value += Math.max(0, aim - value) * (1 - Math.exp(-dt * (goal < 1 ? 2.5 : 8)));
+      if (value > 0.994) value = 1;
+      const now = Math.floor(t / 83); // drawn "on twos", 12 times a second, like everything else in the room
+      if (now !== beat) {
+        beat = now;
+        draw(still ? STEPS + 1 : Math.min(drawn + (goal < 1 ? 3 : 8), Math.round(value * (STEPS + 1)))); // never all at once
+        if (percent.current) percent.current.textContent = `${Math.round(value * 100)}%`;
+      }
+      if (value < 1 || (sketch && drawn <= STEPS)) { frame = requestAnimationFrame(step); return; }
+      setLeaving(true);
+      latest.current.onReveal();
+      end = setTimeout(() => latest.current.onDone(), still ? 300 : COLOURING);
+    };
+    fit();
+    const resized = new ResizeObserver(fit);
+    resized.observe(el.parentElement);
     frame = requestAnimationFrame(step);
-    const typing = setInterval(() => setDots((d) => (d.length === 3 ? '.' : `${d}.`)), 400);
-    return () => { cancelAnimationFrame(frame); clearInterval(typing); };
-  }, []);
-
-  useEffect(() => {
-    if (shown < 100) return undefined;
-    const slide = setTimeout(() => { setLeaving(true); }, 350);
-    const end = setTimeout(() => done.current(), 1000);
-    return () => { clearTimeout(slide); clearTimeout(end); };
-  }, [shown]);
+    return () => { gone = true; cancelAnimationFrame(frame); clearTimeout(end); resized.disconnect(); };
+  }, [percent]);
 
   return (
-    <div className={`loading-overlay ${leaving ? 'slide-up' : ''}`} role="status" aria-label="Loading the room">
-      <div className="loading-container" aria-hidden="true">
-        <div className="loading-top-row">
-          <div className="loading-name"><span>Saad</span><span>Sifar.</span></div>
-          <div className="loading-computer-image">
-            <img src="/computers/computer-1.webp" alt="" />
-            <svg className="draw-svg" width="60" height="20" viewBox="0 0 150 50" fill="none">
-              <path d="M2 44.5C27.5 31 37.1632 3.00004 27 3.00004C17.5 0.500019 16 46.5 16 46.5C16 46.5 15.8647 25.5 28 25.5C40.1352 25.5 25.9092 45.8381 36.5 46.5C55.5 47.1576 66.5 26.5 55 24.5C43.9679 24.0587 42.2171 46.3381 57 47C78.5 47.9627 94 5.00001 83.5 3.00002C71.5 3.00003 67.7615 46.1175 81 47C96.5 48.0333 116 12.5 107 3.50002C96.5 -1.99999 88.5 45.5 103 47C106.125 47 111.5 46.5 118 34.5L118 34.5C120 23.5 128 24.5 128 24.5C137.5 25 136 35.5 136 35.5C135.5 43 131.599 47 125 47C116.5 46.5 118 34.5 118 34.5L118 34.5C118.667 30.6667 123.1 23.0755 129.5 24.6755C137.5 26.6755 139 30.5 146 24" stroke="#4B4B4B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
-        </div>
-        <div className="loading-bottom-row">
-          <div className="loading-text"><span>LOADING<span className="loading-dots">{dots}</span></span></div>
-          <div className="loading-percentage">{shown}%</div>
-        </div>
-      </div>
-      <div className="loading-footer" aria-hidden="true">
-        <div className="loading-footer-left"><GlobeIcon /><div className="loading-footer-left-text">{currentDetails.cityLong}, {currentDetails.country}</div></div>
-        <div className="loading-footer-center"><MiniClock /></div>
-        <div className="loading-footer-right">engineering • research • design</div>
-      </div>
-    </div>
+    <>
+      <link rel="preload" as="image" href={SKETCHES.wide.src} media={SIDE_BY_SIDE} />
+      <link rel="preload" as="image" href={SKETCHES.tall.src} media={`not all and ${SIDE_BY_SIDE}`} />
+      <canvas ref={canvas} className={`room-sketch ${leaving ? 'room-sketch-done' : ''}`} width="1" height="1" aria-hidden="true" />
+    </>
   );
 }

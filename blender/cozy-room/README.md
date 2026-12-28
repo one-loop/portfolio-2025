@@ -57,6 +57,8 @@ To swap one picture for another of the same shape, save it as `art_src/pictures/
 
 The mirror by the door is not a picture: its glass is exported as `mirror__S`, and `src/ComicRoom/Mirror.js` draws the room a second time from behind it whenever it is in view.
 
+The loading screen sketches the room before it arrives. After moving large things, capture the lines again with `sketch_capture.js` (instructions inside) and run `python3 sketch.py <folder with the two pictures>`.
+
 ## How the pieces fit
 
 - Everything belongs to a wall group (`N`, `E`, `S`, `W`, ceiling `C`) or `core`. A wall dissolves when the camera is outside it.
