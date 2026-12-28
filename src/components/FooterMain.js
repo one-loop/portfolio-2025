@@ -80,7 +80,7 @@ const FooterMain = () => {
                   <path d="M3.7875 15L3 14.2125L12.3375 4.875H6.825V3.75H14.25V11.175H13.125V5.6625L3.7875 15Z" fill="currentColor"/>
                 </svg>
               </Link>
-              <Link href="/sifar-resume.pdf" target="_blank" rel="nofollow noreferrer" className="footer-external-link">
+              <Link href="/sifar-resume.pdf" prefetch={false} target="_blank" rel="nofollow noreferrer" className="footer-external-link">
                 <span>Resume</span>
                 <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M3.7875 15L3 14.2125L12.3375 4.875H6.825V3.75H14.25V11.175H13.125V5.6625L3.7875 15Z" fill="currentColor"/>

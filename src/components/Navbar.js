@@ -177,7 +177,7 @@ const Navbar = () => {
             return (
               <Link
                 key={link.href}
-                onClick={() => setHamburgerOpen(false)}
+                onClick={(e) => { setHamburgerOpen(false); if (!e.metaKey && !e.ctrlKey && !e.shiftKey) { setActiveLink(link.href); moveGlow(e.currentTarget); } }}
                 href={link.href}
                 data-index={index}
                 className={`nav-link-item ${isActive ? 'active' : ''}`}
