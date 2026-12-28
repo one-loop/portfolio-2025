@@ -55,7 +55,7 @@ export const metadata = {
     default: 'Saad Sifar – Portfolio',
     template: '%s | Saad Sifar',
   },
-  description: 'Saad Sifar is a Software Engineer and CS student at NYU Abu Dhabi specializing in AI, machine learning, and full-stack engineering.',
+  description: 'Saad Sifar is an AI Researcher and CS student at NYU Abu Dhabi specializing in AI, machine learning, and full-stack engineering.',
   alternates: {
     canonical: 'https://saadsifar.com',
   },
@@ -84,7 +84,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'Saad Sifar – Portfolio',
-    description: 'Saad Sifar is a Software Engineer and CS student at NYU Abu Dhabi specializing in AI, machine learning, and full-stack engineering.',
+    description: 'Saad Sifar is an AI Researcher and CS student at NYU Abu Dhabi specializing in AI, machine learning, and full-stack engineering.',
     url: 'https://saadsifar.com',
     siteName: 'Saad Sifar Portfolio',
     images: [
@@ -101,7 +101,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Saad Sifar – Portfolio',
-    description: 'Saad Sifar is a Software Engineer and CS student at NYU Abu Dhabi specializing in AI, machine learning, and full-stack engineering.',
+    description: 'Saad Sifar is an AI Researcher and CS student at NYU Abu Dhabi specializing in AI, machine learning, and full-stack engineering.',
     images: ['/images/thumbnail-2.jpg'],
   },
 };
@@ -114,7 +114,7 @@ const jsonLd = {
       '@id': 'https://saadsifar.com/#website',
       'url': 'https://saadsifar.com',
       'name': 'Saad Sifar Portfolio',
-      'description': 'Official portfolio of Saad Sifar, Software Engineer and Computer Science student at NYU Abu Dhabi.',
+      'description': 'Official portfolio of Saad Sifar, AI Researcher and Computer Science student at NYU Abu Dhabi.',
       'publisher': {
         '@type': 'Person',
         'name': 'Saad Sifar',
@@ -156,7 +156,7 @@ const jsonLd = {
       '@id': 'https://saadsifar.com/#person',
       'name': 'Saad Sifar',
       'url': 'https://saadsifar.com',
-      'jobTitle': 'Software Engineer',
+      'jobTitle': 'AI Researcher',
       'affiliation': {
         '@type': 'EducationalOrganization',
         'name': 'New York University Abu Dhabi',

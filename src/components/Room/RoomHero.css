@@ -74,6 +74,13 @@
 .room-more { background: var(--paper); color: var(--ink); }
 .room-more:hover { background: #ffe3a8; color: var(--ink); }
 
+/* the cities, and the link to their photos, are small comic captions */
+.room-globe .room-row { gap: 8px; }
+.room-globe :is(.room-row > *, .room-more) { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 0; box-shadow: 3px 3px 0 rgba(23, 18, 43, .55); font-weight: 600; transition: background .15s, color .15s, transform .15s, box-shadow .15s; }
+.room-globe :is(.room-row > *, .room-more):hover { background: #ffe3a8; border-color: var(--ink); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 rgba(23, 18, 43, .55); }
+.room-globe .room-row > [aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--paper); transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(23, 18, 43, .55); }
+.room-globe .room-panel > .room-more { background: #ffd166; }
+
 /* the list of cities or projects sits beside the globe or corkboard when there is room */
 @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
   :is(.room-globe, .room-board) .room-panel { left: auto; right: 40px; bottom: auto; top: 108px; width: 300px; align-items: flex-end; transform: none; animation-name: room-slide; }
