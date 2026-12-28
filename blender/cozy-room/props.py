@@ -401,7 +401,7 @@ def hoop():
     """Mini basketball hoop that hangs over the top of a door. Origin on the door, rim centre at (0, -.135, 0)."""
     box((.40, .012, .28), (0, -.022, .115), mat('#f4f1ea', .04), .003); e = mat('#e0483e', 0)
     for x, z, w, h in ((0, .247, .37, .012), (0, -.012, .37, .012), (-.179, .1175, .012, .27), (.179, .1175, .012, .27), (0, .142, .15, .009), (0, .042, .15, .009), (-.0705, .092, .009, .109), (.0705, .092, .009, .109)): box((w, .002, h), (x, -.029, z), e, 0, oid=968)
-    for s in (-1, 1): box((.022, .008, .19), (s * .12, -.012, .33), mat(INK), 0); box((.022, .05, .008), (s * .12, .006, .425), mat(INK), 0)
+    for s in (-1, 1): box((.022, .008, .205), (s * .12, -.012, .3375), mat(INK), 0); box((.022, .05, .003), (s * .12, .006, .4405), mat(INK), 0)
     rim = mat('#f0672c', .04); C = Vector((0, -.135, 0)); tube([C + Vector((.094 * math.cos(a), .094 * math.sin(a), 0)) for a in [2 * pi * i / 24 for i in range(24)]], .0062, rim, 6, True); box((.09, .024, .012), (0, -.034, 0), rim, .002)
     for s in (-1, 1):
         for i in range(10): a = 2 * pi * i / 10; tube([C + Vector((q * math.cos(a + s * t), q * math.sin(a + s * t), z)) for q, t, z in ((.093, 0, -.004), (.076, .31, -.045), (.062, .63, -.085), (.054, .94, -.125))], .0023, mat('#ffffff', 0), 3, oid=969)

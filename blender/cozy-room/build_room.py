@@ -109,15 +109,15 @@ for i in range(2): box((.02, .86, .22), (bx + bw / 2 + .008, by - .46 + i * .92,
 box((bw + .06, .045, .755), (bx, Y1 - .046, .4775), mat(NAVY, .15), .02, seg=2)
 box((bw - .02, bl - .06, .20), (bx, by - .02, .44), mat('#e9d6b4', .12), .045, seg=2)
 ground = ((6, 6, .1), (0, 0, -.05), (0, 0, 0))
-drape(1.34, 1.18, (bx + .20, by - .36, .66), [((bw, bl, .20), (bx, by, .44), (0, 0, 0)), ((bw + .07, bl, .32), (bx, by, .19), (0, 0, 0)), ((.92, .39, .67), (-.80, -.32, .335), (0, 0, 0)), ground], pic('duvet'), (0, 0, .10), res=.05, seed=3, thick=.026, gap=.024, stiff=5, crumple=.10, name='duvet', boost=1.1)
-throw = drape(.80, .62, (bx + .10, by - .02, .76), [((bw + .06, bl, .30), (bx, by, .465), (0, 0, 0)), ground], mat('#5470b4', .22), (0, 0, -.3), res=.05, frames=45, seed=9, thick=.018, gap=.020, stiff=3, crumple=.12, name='throw'); settle(throw, [o for o in objs if o['grp'] == 'core'], .006, 6)
+duvet = drape(1.34, 1.18, (bx + .20, by - .36, .66), [((bw, bl, .20), (bx, by, .44), (0, 0, 0)), ((bw + .07, bl, .32), (bx, by, .19), (0, 0, 0)), ((.92, .37, .67), (-.80, -.271, .335), (0, 0, 0)), ground], pic('duvet'), (0, 0, .10), res=.05, seed=3, frames=70, thick=.026, gap=.024, stiff=1.5, crumple=.08, name='duvet', boost=1.1)
+throw = drape(.86, .60, (bx + .13, by - .02, .72), [ground], mat('#5470b4', .22), (0, 0, -.22), res=.04, frames=80, seed=9, thick=.016, gap=.014, crumple=.05, name='throw', on=(-1.30, .15, .10, 1.72), limp=True)
 for w, h, x, y, z, m, ro, s in ((.47, .36, -1.03, 1.645, .70, CREAM, (.95, .02, .05), 1), (.46, .35, -.54, 1.65, .70, YELLOW, (1.0, 0, -.06), 5), (.44, .32, -1.00, 1.435, .67, '#f0cf86', (.62, .03, -.12), 3), (.31, .30, -.55, 1.44, .68, '#4a66b0', (.75, .05, -.25), 8)): settle(pillow(w, h, .072, (x, y, z), mat(m, .14), ro, s, boost=.9), [o for o in objs if o['grp'] == 'core'], .002)      # each one leans on those before it
-CX, CY = -.515, .255; lie = rest(CX, CY, .30, .30, -.72); catz = lie[2] - .014
-with at(CX, CY, catz, *lie[3:], .94): cat(); hot['zzz'] = dict(c=tuple(lib._stack[-1] @ Vector((.12, 0, .21))))
+CX, CY = -.60, .27; lie = rest(CX, CY, .30, .30, -.72); catz = sum(top(CX + .035 * i, CY + .035 * j, 1.2) for i in range(-3, 4) for j in range(-3, 4)) / 49 - .012; before = list(objs)      # the bed gives way under the cat
+with at(CX, CY, catz, lie[3] * .5, lie[4] * .5, lie[5], .94): cat(); nestle([duvet, throw], [o for o in objs if o not in before]); hot['zzz'] = dict(c=tuple(lib._stack[-1] @ Vector((.12, 0, .21))))
 spot('cat', (CX - .21, CY - .22, catz - .02), (CX + .22, CY + .20, catz + .17))
-with at(*rest(-1.05, .40, .20, .295, .5, 25)): card(.19, .285, (0, 0, .004), pic('comic2'), (-pi / 2, 0, 0), depth=.006)
+with at(*rest(-1.07, .44, .20, .295, .5, 25)): card(.19, .285, (0, 0, .004), pic('comic2'), (-pi / 2, 0, 0), depth=.006)
 # cabinet at the foot of the bed
-cx, cy, cz = -.80, -.32, .64; box((.86, .34, cz), (cx, cy, cz / 2), mat(NAVY, .16), .008); box((.90, .37, .028), (cx, cy, cz + .012), wn('x'), .005)
+cx, cy, cz = -.80, -.272, .64; box((.86, .34, cz), (cx, cy, cz / 2), mat(NAVY, .16), .008); box((.90, .37, .028), (cx, cy, cz + .012), wn('x'), .005)
 for s in (-1, 1): box((.40, .014, .54), (cx + s * .21, cy - .172, .33), mat('#2d3568', .14), .006); cyl(.010, .010, .02, (cx + s * .04, cy - .186, .38), mat(BRASS), (pi / 2, 0, 0), 8)
 card(.13, .088, (cx + .30, cy - .181, .50), pic('hello'), (0, .08, 0), depth=.001, boost=1.4); card(.11, .11, (cx + .17, cy - .181, .27), pic('record2'), (0, -.2, 0), depth=.001); card(.10, .10, (cx + .31, cy - .181, .20), pic('stickers', (.68, .55, .98, .98)), (0, .15, 0), depth=.001, boost=1.4)
 ct = cz + .026; z = stack(-.745, cy + .02, ct, 2, 61, .92); card(.15, .225, (-.52, cy - .02, ct + .003), pic('comic3'), (-pi / 2, 0, .3), depth=.004, boost=1.3)
@@ -131,8 +131,8 @@ dx0, dx1, dy0, dy1, dz = -.22, 1.24, 1.17, 1.84, .74; dc, dm = (dx0 + dx1) / 2, 
 box((dx1 - dx0, dy1 - dy0, .035), (dc, dm, dz - .017), wd('x'), .006, boost=1.2); box((dx1 - dx0 - .06, .02, .11), (dc, dy0 + .04, dz - .09), wood('#b5652f', 'x'), .004); cyl(.011, .011, .025, (dc - .25, dy0 + .02, dz - .09), mat(INK), (pi / 2, 0, 0), 8)
 for x in (dx0 + .025, dx0 + .40, dx1 - .025): box((.03, dy1 - dy0 - .06, dz - .035), (x, dm, (dz - .035) / 2), wn('z'), .003)
 box((.36, .58, .022), (dx0 + .21, dm, .36), wn('x'), 0); stack(dx0 + .21, dy0 + .16, .371, 7, 63, .95); stack(dx0 + .22, dy0 + .42, .371, 5, 64)
-with at(.30, .99, 0): wastebin()
-for i, (x, y) in enumerate(((.47, .92), (.03, 1.05), (.44, .74), (.30, .72))): crumple(.036, (x, y, .034), 40 + i, (WHITE, '#f3e6bd', WHITE, '#cfd9f6')[i])
+with at(dx0 + .21, dm - .29, 0): wastebin()      # half under the shelf
+for i, (x, y) in enumerate(((.47, .92), (.21, 1.03), (.44, .74), (.30, .72))): crumple(.036, (x, y, .034), 40 + i, (WHITE, '#f3e6bd', WHITE, '#cfd9f6')[i])
 for i, (c, h) in enumerate((('#d07a68', .34), ('#b8635c', .30), (WHITE, .24))): box((.075, .24, h), (.30 + i * .085, 1.48, h / 2), mat(c), .004)
 # Macintosh, turned slightly to the room
 MX, MY, MS = .52, 1.42, 1.20
@@ -283,8 +283,8 @@ with group('S'):
         P(.40, .31, 2.26, 'city_ny', tilt=.015)
 with group('S'):
     with at(DX, Y0, 0, 0, 0, pi):      # door to the hallway with a mini hoop, and a car print above
-        box((.66, .04, 1.98), (0, -.015, .99), mat('#c9a27a', .12), .006)
-        for h, z in ((.60, .44), (.92, 1.36)):
+        box((.66, .04, 2.004), (0, -.015, 1.002), mat('#c9a27a', .12), .006)
+        for h, z in ((.60, .44), (.945, 1.3725)):
             for q in (-1, 1): box((.235, .010, h), (q * .148, -.037, z), mat('#b98d68', .12), .008); box((.185, .010, h - .05), (q * .148, -.042, z), mat('#cfa980', .12), .006)
         for q in (-1, 1): box((.06, .055, 2.04), (q * .360, -.020, 1.02), wn('z'), .004)
         box((.78, .055, .065), (0, -.020, 2.04), wn('x'), .004); box((.035, .006, .13), (.272, -.038, .98), mat(BRASS), .002); cyl(.010, .010, .05, (.272, -.06, 1.0), mat(BRASS), (pi / 2, 0, 0), 8); ball(.026, (.272, -.088, 1.0), mat(BRASS), seg=12)
@@ -303,7 +303,9 @@ black = mat('#1b1c30', 0); fx = PX - .10      # cables: console, over the edge o
 cord([(fx + .02, PY + .052, .815), (fx - .02, PY + .055, .812), (kf - .022, PY + .06, .775), (kf - .026, PY + .05, .45), (kf - .030, PY + .06, .08), (kf - .10, PY + .07, .012), (.82, .37, .014), (.62, .28, .024), (.53, .02, .024), (.60, -.18, .024), (.44, -.36, .024), (.40, -.50, .026), (.432, -.592, .042)], .0042, black, 5)
 cord([(fx + .02, PY + .105, .815), (fx - .02, PY + .11, .812), (kf - .022, PY + .125, .775), (kf - .024, PY + .13, .42), (kf - .032, PY + .12, .06), (kf - .12, PY + .12, .010), (.78, .44, .009), (.48, .36, .018), (.24, .20, .024), (.30, -.10, .024), (.12, -.30, .024), (.20, -.52, .024), (.128, -.770, .042)], .0042, black, 5)
 card(.18, .27, (.66, -.30, .022), pic('comic3'), (-pi / 2, 0, -.5), depth=.005, boost=1.3)
-with at(.055, .04, .020, .06, 0, 1.25, .86): backpack()
+before = list(objs)
+with at(.12, .10, .024, -.26, 0, pi / 2 + .12, .86): backpack()
+lean([o for o in objs if o not in before], (-1, 0, 0), .015)      # against the bed
 # stool with books
 sx, sy = .86, .05
 for i in range(4): a = pi / 4 + i * pi / 2; tube([(sx + .10 * math.cos(a), sy + .10 * math.sin(a), .50), (sx + .18 * math.cos(a), sy + .18 * math.sin(a), 0)], .014, dk('z'), 6)

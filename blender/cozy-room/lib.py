@@ -241,12 +241,22 @@ def pillow(w, h, t, loc, m, rot=(0, 0, 0), seed=0, **k):
                 q = [V[i][j], V[i + 1][j], V[i + 1][j + 1], V[i][j + 1]]; bm.faces.new(q if s > 0 else q[::-1])
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); return add(bm, m, local=L(loc, rot), **k)
 
-def drape(w, h, loc, colliders, m, rot=(0, 0, 0), res=.03, frames=55, seed=0, thick=.012, stiff=6, img=False, crumple=.03, gap=.008, **k):
-    """Run a real cloth simulation over box colliders [(size, loc, rot)] and keep the result. The cloth is thickened inwards, so gap should be about as large as thick."""
+def drape(w, h, loc, colliders, m, rot=(0, 0, 0), res=.03, frames=55, seed=0, thick=.012, stiff=6, img=False, crumple=.03, gap=.008, on=None, limp=False, **k):
+    """Run a real cloth simulation over box colliders [(size, loc, rot)] and keep the result. on=(x0, x1, y0, y1) adds everything already standing there, for one cloth on top of another. The cloth is thickened inwards, so gap should be about as large as thick."""
     sc = bpy.context.scene; tmp = []; W = _stack[-1]
     for size, l, r in colliders:
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=size, verts=bm.verts); bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(.02, min(size) * .3), segments=2, affect='EDGES', profile=.5)
         bm.transform(W @ L(l, r)); me = bpy.data.meshes.new('col'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('col', me); sc.collection.objects.link(o); o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = gap; o.collision.cloth_friction = 25; tmp.append(o)
+    if on:      # a solid with the shape of whatever is there: far safer to land on than thin cloth
+        x0, x1, y0, y1 = on; a, b = int((x1 - x0) / .02), int((y1 - y0) / .02); g = [[Vector((x0 + (x1 - x0) * i / a, y0 + (y1 - y0) * j / b, 0)) for j in range(b + 1)] for i in range(a + 1)]
+        for r in g:
+            for p in r: p.z = top(p.x, p.y, 1.2)
+        bm = bmesh.new(); hi = [[bm.verts.new(W @ p) for p in r] for r in g]; lo = [[bm.verts.new(W @ Vector((p.x, p.y, -.1))) for p in r] for r in g]
+        for i in range(a):
+            for j in range(b): bm.faces.new([hi[i][j], hi[i + 1][j], hi[i + 1][j + 1], hi[i][j + 1]]); bm.faces.new([lo[i][j], lo[i][j + 1], lo[i + 1][j + 1], lo[i + 1][j]])
+        rim = [(i, 0) for i in range(a)] + [(a, j) for j in range(b)] + [(i, b) for i in range(a, 0, -1)] + [(0, j) for j in range(b, 0, -1)]
+        for (i, j), (k_, l) in zip(rim, rim[1:] + rim[:1]): bm.faces.new([lo[i][j], lo[k_][l], hi[k_][l], hi[i][j]])
+        me = bpy.data.meshes.new('col'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('col', me); sc.collection.objects.link(o); o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = gap; o.collision.cloth_friction = 15; tmp.append(o)
     nu, nv = int(w / res), int(h / res); bm = bmesh.new(); uv = [bm.loops.layers.uv.new(n) for n in ('atlas', 'img')][1]; V = []
     for i in range(nu + 1):
         row = []
@@ -259,6 +269,7 @@ def drape(w, h, loc, colliders, m, rot=(0, 0, 0), res=.03, frames=55, seed=0, th
             for lp, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))): lp[uv].uv = (a / nu, b / nv)
     bm.transform(W @ L(loc, rot)); me = bpy.data.meshes.new('cloth'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('cloth', me); sc.collection.objects.link(o)
     c = o.modifiers.new('cl', 'CLOTH'); s = c.settings; s.quality = 6; s.mass = .3; s.tension_stiffness = s.compression_stiffness = 12; s.shear_stiffness = 5; s.bending_stiffness = stiff * .1; s.air_damping = 2
+    if limp: s.mass = .6; s.air_damping = 1; s.tension_stiffness = s.compression_stiffness = 8; s.shear_stiffness = 2; s.bending_stiffness = .02
     c.collision_settings.distance_min = .008; c.collision_settings.collision_quality = 3; c.collision_settings.use_self_collision = True; c.collision_settings.self_distance_min = .006; c.point_cache.frame_end = frames
     sc.frame_start = 1; sc.frame_end = frames
     for f in range(1, frames + 1): sc.frame_set(f)
@@ -350,3 +361,32 @@ def tidy_leaves(lo, hi, deepest=.06):
         if bad: objs.remove(o); bpy.data.objects.remove(o); gone += 1
         elif any((v.co - b).length > .001 for v, b in zip(o.data.vertices, before)): bent += 1
     print('@@ leaves bent', bent, 'removed', gone, 'of', len(plants))
+
+def nestle(cloths, below, spread=.07, sink=.010):
+    """Presses soft cloth into the shape of the thing lying on it, so it carries the thing instead of touching it in one point. below is that thing, already in place."""
+    pts = [p.co.copy() for o in below for p in o.data.vertices]; tree = [_solid(o)[0] for o in below]; lo = min(p.z for p in pts); x0, x1, y0, y1 = min(p.x for p in pts), max(p.x for p in pts), min(p.y for p in pts), max(p.y for p in pts)
+    under = lambda x, y: min([h[0].z for h in (t.ray_cast(Vector((x, y, lo - 1)), Vector((0, 0, 1))) for t in tree) if h[0] is not None], default=None)
+    for o in cloths:
+        for v in o.data.vertices:
+            p = v.co
+            if not (x0 - spread < p.x < x1 + spread and y0 - spread < p.y < y1 + spread) or p.z < lo - .10: continue
+            best, near = None, spread
+            for i in range(12):
+                for q in (0, .33, .66, 1):
+                    r = spread * q; z = under(p.x + r * math.cos(i * pi / 6), p.y + r * math.sin(i * pi / 6))
+                    if z is not None and r < near: best, near = z, r
+                if near == 0: break
+            if best is None: continue
+            k = 1 - near / spread; k = k * k * (3 - 2 * k); goal = min(best, lo + .035) + sink
+            p.z += (goal - p.z) * k if p.z > goal else min(goal - p.z, .015) * k if near == 0 and p.z > goal - .05 else 0
+        o.data.update(); _tree.pop(o.name, None)
+def lean(things, along, sink=.012, far=1.):
+    """Slides things in a direction until they touch what is there, and a little further when it is soft."""
+    d = Vector(along).normalized(); solid = [o for o in objs if o not in things and not o.get('proxy')]; gap = far
+    for t in things:
+        for v in t.data.vertices:
+            for o in solid:
+                h = _solid(o)[0].ray_cast(v.co, d, gap)
+                if h[0] is not None: gap = min(gap, h[3])
+    for t in things: t.data.transform(Matrix.Translation(d * (gap + sink))); _tree.pop(t.name, None)
+    return gap

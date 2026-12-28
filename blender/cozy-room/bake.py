@@ -41,6 +41,9 @@ if STAGE in ('all', 'prep'):
     for k in set(sets): trees[k] = bvhtree.BVHTree.FromPolygons(V, [P[i] for i in np.nonzero(~np.isin(grp, [names.index(n) for n in k]))[0]])
     for p in me.polygons:
         i = p.index; n = p.normal; c = p.center; g = names[grp[i]]; tri = len(p.vertices) == 3; pts = [c] + ([c.lerp(V[v], .85) for v in p.vertices] if p.area > .0006 else [])
+        if p.area > .004:      # large faces can be covered except for a narrow strip along an edge, like the bed frame around the mattress
+            for a, b in p.edge_keys:
+                for j in range(m := max(1, int((V[a] - V[b]).length / .07))): q = V[a].lerp(V[b], (j + .5) / m); pts.append(q + (c - q).normalized() * min(.008, (c - q).length * .5))
         for cam, k in zip(cams, sets):
             side = (cam - c).dot(n)
             if g in k or (side <= 0 and not tri): continue        # triangles are mostly leaves, which are seen from both sides
