@@ -178,9 +178,9 @@ def tub(x, y):
     for a, b in zip(R_, R_[1:]):
         for i in range(4): j = (i + 1) % 4; bm.faces.new([a[i], a[j], b[j], b[i]])
     bm.faces.new(R_[0][::-1]); bm.faces.new(R_[-1]); add(bm, mat('#7884b2'), smooth=False)
-def camera():
+def camera(hang=False):
     box((.135, .050, .080), (0, 0, .040), mat('#2a2b44', .08), .006); box((.135, .052, .020), (0, 0, .070), mat('#c9cede', .06), .004); box((.045, .045, .022), (0, 0, .090), mat('#c9cede', .06), .005); cyl(.034, .032, .050, (0, -.045, .040), mat(INK), (pi / 2, 0, 0), 16); cyl(.026, .026, .004, (0, -.071, .040), mat('#5f7fd0', 0), (pi / 2, 0, 0), 14); cyl(.010, .010, .010, (.045, 0, .085), mat(RED), seg=8)
-    tube([(-.068, 0, .06), (-.11, -.03, .02), (-.10, -.12, .006), (.02, -.15, .006), (.12, -.10, .006), (.10, -.02, .03), (.068, 0, .06)], .0055, mat(ORANGE), 5)
+    tube([(-.068, 0, .06), (-.092, -.040, .030), (-.086, -.092, -.016), (-.050, -.104, -.070), (.010, -.106, -.094), (.060, -.104, -.066), (.090, -.092, -.012), (.094, -.040, .032), (.068, 0, .06)] if hang else [(-.068, 0, .06), (-.11, -.03, .02), (-.10, -.12, .006), (.02, -.15, .006), (.12, -.10, .006), (.10, -.02, .03), (.068, 0, .06)], .0055, mat(ORANGE), 5)
 def blob(parts, voxel=.007, keep=.32):
     """Melts balls and tubes into one soft body. parts: (centre, radii) or a list of (point, radius)."""
     bm = bmesh.new()
@@ -239,7 +239,7 @@ def cat():
     face = Vector((-.72, 0, -.69))
     for s in (-1, 1):
         decal(tree, [(.146, s * .040, .106), (.146, s * .060, .101), (.140, s * .078, .096)], .033, face, pk, .0010, across=6, boost=3, **q)
-        decal(tree, [(.134, s * .027, .114), (.135, s * .040, .109), (.140, s * .053, .102)], .0125, face, mat('#16030c', 0), .0024, across=5, boost=3, **q)
+        decal(tree, [Vector((.138, s * .041, .110)) + Vector((0, 1, 0)) * u * .0175 + Vector((-.69, 0, .72)) * (.0165 * abs(u) ** 2.2 - .009) for u in (-1, -.75, -.4, 0, .4, .75, 1)], .0082, face, mat('#16030c', 0), .0024, across=5, boost=3, **q)
         decal(tree, [(.12, s * .042, .134), (.12, s * .043, .146), (.12, s * .044, .159)], .022, (-1, 0, -.12), mat('#f0694a', .02), .0026, across=6, boost=3, **q)
     ball(.0125, (.186, 0, .052), mat('#ff8f9c', .02), (.9, 1.15, .75), seg=12, boost=3, oid=972)      # tongue, and no nose
 def lowtop(kind, side=1):
@@ -468,8 +468,9 @@ def hoop():
     for x, z, w, h in ((0, .247, .37, .012), (0, -.012, .37, .012), (-.179, .1175, .012, .27), (.179, .1175, .012, .27), (0, .142, .15, .009), (0, .042, .15, .009), (-.0705, .092, .009, .109), (.0705, .092, .009, .109)): box((w, .002, h), (x, -.029, z), e, 0, oid=968)
     for s in (-1, 1): box((.022, .008, .205), (s * .12, -.012, .3375), mat(INK), 0); box((.022, .05, .003), (s * .12, .006, .4405), mat(INK), 0)
     rim = mat('#f0672c', .04); C = Vector((0, -.135, 0)); tube([C + Vector((.094 * math.cos(a), .094 * math.sin(a), 0)) for a in [2 * pi * i / 24 for i in range(24)]], .0062, rim, 6, True); box((.09, .024, .012), (0, -.034, 0), rim, .002)
-    for s in (-1, 1):
-        for i in range(10): a = 2 * pi * i / 10; tube([C + Vector((q * math.cos(a + s * t), q * math.sin(a + s * t), z)) for q, t, z in ((.093, 0, -.004), (.076, .31, -.045), (.062, .63, -.085), (.054, .94, -.125))], .0023, mat('#ffffff', 0), 3, oid=969)
+    with part('net', C):
+        for s in (-1, 1):
+            for i in range(10): a = 2 * pi * i / 10; tube([C + Vector((q * math.cos(a + s * t), q * math.sin(a + s * t), z)) for q, t, z in ((.093, 0, -.004), (.076, .31, -.045), (.062, .63, -.085), (.054, .94, -.125))], .0023, mat('#ffffff', 0), 3, oid=969)
 def basketball(r=.062):
     ball(r, (0, 0, 0), mat('#ef7a32', .08), seg=22, oid=972); k = r * 1.004; cs = [(math.cos(a), math.sin(a)) for a in [2 * pi * i / 28 for i in range(28)]]
     for f in (lambda x, y: (x, y, 0), lambda x, y: (x, 0, y)): tube([Vector(f(x, y)) * k for x, y in cs], .0016, mat(INK, 0), 4, True, oid=973)

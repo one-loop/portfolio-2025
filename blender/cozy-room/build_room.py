@@ -94,7 +94,9 @@ with group('N'):
     hb = Vector((.68, 1.60, 2.44)); [tube([hb + Vector((.09 * math.cos(a), .09 * math.sin(a), 0)), hb + Vector((0, 0, .33))], .003, mat(INK), 4) for a in (0, 2.1, 4.2)]; box((.02, .32, .02), (hb.x, 1.75, hb.z + .32), mat(INK), 0)
     lathe([(0, -.09), (.07, -.07), (.10, 0), (.085, 0), (0, -.02)], hb, wn('x'), seg=12); bush(hb.x, hb.y, hb.z - .02, 24, .24, 1.1, 15, fl=PINK); [vine(hb + Vector((.09 * math.cos(a), .09 * math.sin(a), 0)), l, 70 + i, (.03 * math.cos(a), -.03), .024, .05, PINK) for i, (a, l) in enumerate(((3.4, .26), (4.3, .42), (5.1, .36), (5.9, .30)))]
     # lit corner: the corkboard of projects, small pictures and the brass wall lamp
-    P(.125, .815, 2.06, 'comic1', tilt=-.04); [card(.125, .15, (.955 + i * .150, Y1 - .006, 2.065 - .012 * i), pic('polaroids', (k / 4 + .004, .01, (k + 1) / 4 - .004, .99)), (0, (-.05, .06, -.03)[i], 0), depth=.0015, boost=1.3) for i, k in enumerate((1, 3, 0))]; P(.095, .83, 1.27, 'notes', tilt=.05, tape=False)
+    P(.125, .815, 2.06, 'comic1', tilt=-.04); [card(.125, .15, (.955 + i * .150, Y1 - .006, 2.065 - .012 * i), pic('polaroids', (k / 4 + .004, .01, (k + 1) / 4 - .004, .99)), (0, (-.05, .06, -.03, .045)[i], 0), depth=.0015, boost=1.3) for i, k in enumerate((1, 3, 0, 2))]; P(.095, .83, 1.27, 'notes', tilt=.05, tape=False)
+    for i, c in enumerate((RED, YELLOW, TEAL, '#e0607e')):      # a pin holds each of them
+        q = (.955 + i * .150 + (-.05, .06, -.03, .045)[i] * .066, 2.065 - .012 * i + .064); cyl(.0022, .0022, .012, (q[0], Y1 - .012, q[1]), mat('#d9dce8', 0), (pi / 2, 0, 0), 6); cyl(.0040, .0062, .009, (q[0], Y1 - .0165, q[1]), mat(c, 0), (pi / 2, 0, 0), 10, boost=2); ball(.0066, (q[0], Y1 - .0215, q[1]), mat(c, 0), (1, .55, 1), seg=10, boost=2)
     BX_, BZ_ = 1.165, 1.655; P(.25, 1.225, 1.145, 'car_911', tilt=-.02)
     with at(BX_, Y1 - .001, BZ_):
         for n_, (x_, z_, w_, h_) in corkboard().items(): spot('card_' + n_, (BX_ + x_ - w_ / 2, Y1 - .035, BZ_ + z_ - h_ / 2), (BX_ + x_ + w_ / 2, Y1 - .005, BZ_ + z_ + h_ / 2))
@@ -106,16 +108,18 @@ with group('N'):
 bx, by, bw, bl = -.78, .86, .96, 1.92
 box((bw, bl, .30), (bx, by, .19), wn('y'), .01)
 for i in range(2): box((.02, .86, .22), (bx + bw / 2 + .008, by - .46 + i * .92, .20), wd('y'), .008); cyl(.014, .014, .03, (bx + bw / 2 + .03, by - .46 + i * .92, .21), mat(INK), (0, pi / 2, 0), 8)
-box((bw + .06, .045, .755), (bx, Y1 - .046, .4775), mat(NAVY, .15), .02, seg=2)
+headboard = box((bw + .06, .045, .755), (bx, Y1 - .046, .4775), mat(NAVY, .15), .02, seg=2)
 box((bw - .02, bl - .06, .20), (bx, by - .02, .44), mat('#e9d6b4', .12), .045, seg=2)
 ground = ((6, 6, .1), (0, 0, -.05), (0, 0, 0))
 duvet = drape(1.34, 1.18, (bx + .20, by - .36, .66), [((bw, bl, .20), (bx, by, .44), (0, 0, 0)), ((bw + .07, bl, .32), (bx, by, .19), (0, 0, 0)), ((.92, .37, .67), (-.80, -.271, .335), (0, 0, 0)), ground], pic('duvet'), (0, 0, .10), res=.05, seed=3, frames=70, thick=.026, gap=.024, stiff=1.5, crumple=.08, name='duvet', boost=1.1)
 throw = drape(.86, .60, (bx + .13, by - .02, .72), [ground], mat('#5470b4', .22), (0, 0, -.22), res=.04, frames=80, seed=9, thick=.016, gap=.014, crumple=.05, name='throw', on=(-1.30, .15, .10, 1.72), limp=True)
-for w, h, x, y, z, m, ro, s in ((.47, .36, -1.03, 1.645, .70, CREAM, (.95, .02, .05), 1), (.46, .35, -.54, 1.65, .70, YELLOW, (1.0, 0, -.06), 5), (.44, .32, -1.00, 1.435, .67, '#f0cf86', (.62, .03, -.12), 3), (.31, .30, -.55, 1.44, .68, '#4a66b0', (.75, .05, -.25), 8)): settle(pillow(w, h, .072, (x, y, z), mat(m, .14), ro, s, boost=.9), [o for o in objs if o['grp'] == 'core'], .002)      # each one leans on those before it
+for w, h, x, y, z, m, ro, s in ((.47, .36, -1.03, 1.655, .645, CREAM, (.98, .02, .05), 1), (.46, .35, -.54, 1.66, .645, YELLOW, (1.02, 0, -.06), 5), (.44, .32, -1.00, 1.475, .600, '#f0cf86', (.58, .03, -.12), 3), (.31, .30, -.55, 1.470, .605, '#4a66b0', (.66, .05, -.25), 8)):      # sunk into the mattress and into each other, which nobody sees; only what would come out below or behind is pushed back
+    settle(pillow(w, h, .080, (x, y, z), mat(m, .14), ro, s, boost=.9), [headboard], .002)
 CX, CY = -.60, .27; lie = rest(CX, CY, .30, .30, -.72); catz = sum(top(CX + .035 * i, CY + .035 * j, 1.2) for i in range(-3, 4) for j in range(-3, 4)) / 49 - .012; before = list(objs)      # the bed gives way under the cat
 with at(CX, CY, catz, lie[3] * .5, lie[4] * .5, lie[5], .94): cat(); nestle([duvet, throw], [o for o in objs if o not in before]); hot['zzz'] = dict(c=tuple(lib._stack[-1] @ Vector((.12, 0, .21))))
 spot('cat', (CX - .21, CY - .22, catz - .02), (CX + .22, CY + .20, catz + .17))
-with at(*rest(-1.07, .44, .20, .295, .5, 25)): card(.19, .285, (0, 0, .004), pic('comic2'), (-pi / 2, 0, 0), depth=.006)
+lying = min(((x, y, rz) for x in [-1.16 + .01 * i for i in range(16)] for y in [.10 + .02 * i for i in range(30)] for rz in (.1, .2, .35, .5, -.15, -.3) if rest(x, y, .20, .295, rz, 9)[2] < .5435), key=lambda q: (q[0] + 1.08) ** 2 + (q[1] - .42) ** 2 + .01 * abs(q[2] - .35)); print('comic at', lying)      # flat on the sheet, clear of the duvet
+with at(lying[0], lying[1], .541, 0, 0, lying[2]): card(.19, .285, (0, 0, .004), pic('comic2'), (-pi / 2, 0, 0), depth=.006)
 # cabinet at the foot of the bed
 cx, cy, cz = -.80, -.272, .64; box((.86, .34, cz), (cx, cy, cz / 2), mat(NAVY, .16), .008); box((.90, .37, .028), (cx, cy, cz + .012), wn('x'), .005)
 for s in (-1, 1): box((.40, .014, .54), (cx + s * .21, cy - .172, .33), mat('#2d3568', .14), .006); cyl(.010, .010, .02, (cx + s * .04, cy - .186, .38), mat(BRASS), (pi / 2, 0, 0), 8)
@@ -155,10 +159,8 @@ mug(.265, 1.375, dz, TEAL); hot['steam'] = dict(c=(.265, 1.375, dz + .07))
 with at(.055, 1.245, dz): breadboard()
 spot('circuit', (-.12, 1.20, dz), (.19, 1.30, dz + .06))
 with at(.02, 1.445, dz + .002, 0, 0, .10, .92): card(.33, .22, (0, 0, .004), pic('sketch'), (-pi / 2, 0, 0), depth=.008, boost=1.3); box((.34, .23, .004), (0, 0, .001), mat(INK), 0); cyl(.005, .005, .15, (.08, -.03, .014), mat(YELLOW), (pi / 2, 0, .9), 6)
-with at(1.12, 1.27, dz, 0, 0, -.35, .9): camera()
+with at(1.10, 1.20, dz + .036, -pi / 2 - .13, 0, -.45, .95): headphones()
 lathe([(0, 0), (.030, 0), (.030, .085), (.026, .085), (.026, .01), (0, .01)], (.80, 1.72, dz), mat(TEAL), seg=12); [tube([(.80, 1.72, dz + .02), (.80 + .028 * math.cos(i * 1.3), 1.72 + .028 * math.sin(i * 1.3), dz + .15 + .01 * i)], .0035, mat(c), 4) for i, c in enumerate((RED, YELLOW, INK, ORANGE))]
-tube([(dx1 - .02, dy0 + .02, dz - .10), (dx1 - .02, dy0 - .05, dz - .10), (dx1 - .02, dy0 - .06, dz - .08)], .006, mat(INK), 5)
-with at(dx1 - .02, dy0 - .035, dz - .275, 0, 0, 0, .95): headphones()
 # chair: bent-wood seat and back on an office base
 with at(.80, .74, 0, 0, 0, .42):
     b = mat(INK, .1); wdc = wood('#dc9550', 'x')
@@ -194,7 +196,7 @@ with group('W'):
         for i, (n_, t_) in enumerate((('city_paris', .012), ('city_istanbul', -.02), ('city_sf', .015), ('city_ad', -.01))): P(.40, -.35 - i * .43, 2.62 - .02 * (i % 2), n_, tilt=t_)
         P(.38, -.35, 1.95, 'smash', tilt=-.02); P(.38, -.78, 1.93, 'game_ring', tilt=.015); P(.36, -.35, 1.34, 'goal', tilt=.02)
         framed(.15, .20, -.74, 1.42, 'subway', INK, -.012); P(.14, -.72, 1.12, 'dunes', tilt=-.05)
-        spot('polaroids', (.885, Y1 - .03, 1.965), (1.325, Y1 + .02, 2.155), (1.085, Y1 - .84, 2.05), (1.105, Y1, 2.045))
+        spot('polaroids', (.885, Y1 - .03, 1.945), (1.475, Y1 + .02, 2.155), (1.12, Y1 - .84, 2.05), (1.165, Y1, 2.040))
         spot('cities', (X0, -1.88, 2.30), (X0 + .03, -.14, 2.94), (.62, -1.02, 2.10), (X0, -1.0, 2.34))
     # ladder shelf
     ly = -1.315
@@ -251,7 +253,10 @@ with group('E'):
             if i == 0: books(0, 0, 0, .42, .25, .13, 430); stack(.58, 0, 0, 5, 431, .8); q = pot(.79, 0, 0, .05, .08); bush(.79, 0, q, 12, .17, .8, 432, w=.24)
             if i == 0:
                 with at(1.175, -.004, 0, 0, 0, 0, 1.08): f1car()
-            if i == 1: stack(.13, 0, 0, 4, 433, .8); q = pot(.36, 0, 0, .05, .08, ORANGE); bush(.36, 0, q, 12, .18, .8, 434); books(.50, 0, 0, .36, .24, .13, 435); books(.98, 0, 0, .22, .22, .13, 436)
+            if i == 1:
+                q = stack(.13, 0, 0, 4, 433, .8)
+                with at(.13, .012, q, 0, 0, .14, .86): camera(True)
+            if i == 1: q = pot(.36, 0, 0, .05, .08, ORANGE); bush(.36, 0, q, 12, .18, .8, 434); books(.50, 0, 0, .36, .24, .13, 435); books(.98, 0, 0, .22, .22, .13, 436)
             if i == 2: books(0, 0, 0, .50, .27, .13, 437); q = pot(.64, 0, 0, .055, .09); bush(.64, 0, q, 14, .2, .8, 438); books(.78, 0, 0, .40, .25, .13, 439)
     for i, (y, z, l, f) in enumerate(((1.38, 1.80, .42, None), (.98, 2.17, .62, PINK), (1.08, 2.17, .85, PINK), (.90, 2.17, .40, None), (1.24, 1.45, .34, None), (.34, 2.10, .55, None), (1.30, 2.10, .40, None))): vine((X1 - .165, y, z), l, 440 + i, (-.045, 0), size=.072, fl=f)
     for y, z in ((1.50, 1.98), (.62, 1.98), (1.20, 1.26)):    # paper lanterns under the shelves
@@ -344,11 +349,13 @@ for i in (0, 1):
 drape(.46, .40, (BX + .13, BY + .12, .66), [((.29, .29, .47), (BX, BY, .235), (0, 0, .4)), ((.29, .29, .47), (BX, BY, .235), (0, 0, 1.18)), ((.20, .20, .10), (BX, BY, .50), (0, 0, 0)), ground], mat('#6a45c8', .2, (6, 6, 2)), (0, 0, .5), res=.036, frames=36, seed=21, thick=.012, stiff=1, crumple=.08, name='shirt')
 tube([(BX - .175, BY + .06, .475), (BX - .205, BY + .072, .503), (BX - .243, BY + .087, .496), (BX - .262, BY + .094, .44), (BX - .264, BY + .098, .34), (BX - .268, BY + .11, .29), (BX - .294, BY + .14, .272)], [.016, .018, .020, .024, .026, .028, .018], mat('#f4f1ea', .1), 8)      # sock
 # paper planes on threads
-for x, y, z, rz, s in ((-.62, .28, 2.34, .7, 1.), (-.70, -.45, 2.50, .1, .75), (.60, -.98, 2.36, 1.6, .8)):
-    with group('C'), sway(lambda p: .10):
-        tube([(x, y, zt(x)), (x, y, z)], .0015, mat('#cfd4ee', 0), 3); bm = bmesh.new(); v = [bm.verts.new(q) for q in ((0, -.13, .02), (-.075, .09, .035), (-.012, .09, .035), (0, .09, 0), (.012, .09, .035), (.075, .09, .035))]
-        for f in ((0, 2, 1), (0, 3, 2), (0, 4, 3), (0, 5, 4)): bm.faces.new([v[i] for i in f])
-        add(bm, mat('#ffffff', .04), local=Matrix.Translation((x, y, z)) @ Euler((.12, .2, rz)).to_matrix().to_4x4() @ Matrix.Scale(s, 4), keep=True, smooth=False)
+for i, (x, y, z, tilt, s) in enumerate(((-.62, .28, 2.34, (.55, .25, .7), 1.25), (-.70, -.45, 2.50, (.60, -.22, .15), 1.05), (.60, -.98, 2.36, (.15, -.60, 1.6), 1.1))):      # banked so their wings show from the front; the website swings them when somebody pulls
+    with group('C'):
+        with part(f'string{i}', (x, y, zt(x))): tube([(x, y, zt(x)), (x, y, z)], .0015, mat('#cfd4ee', 0), 3)
+        with part(f'plane{i}', (x, y, z)):
+            bm = bmesh.new(); v = [bm.verts.new(q) for q in ((0, -.13, .02), (-.075, .09, .035), (-.012, .09, .035), (0, .09, 0), (.012, .09, .035), (.075, .09, .035))]
+            for f in ((0, 2, 1), (0, 3, 2), (0, 4, 3), (0, 5, 4)): bm.faces.new([v[k] for k in f])
+            add(bm, mat('#ffffff', .04), local=Matrix.Translation((x, y, z)) @ Euler(tilt).to_matrix().to_4x4() @ Matrix.Scale(s, 4), keep=True, smooth=False)
 
 # ============================================================ fairy lights
 def garland(a, b, sags, depth, n, grp):

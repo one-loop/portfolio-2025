@@ -167,7 +167,7 @@ export default function Portfolio2027() {
         <section id="touch" className="ub-section">
           <h2><span>05</span>Things to touch</h2>
           <p>
-            A room you can only look at gets old quickly, so a lot of it does something. The Macintosh scrolls through code and has icons that open the other pages. The globe has a pin for each city in my photo gallery. The corkboard has a card for each of my projects. The TV has four small games, and the hoop on the door takes some aiming. You can put on a record, pet the cat, kick the ball, change the time of day, and turn the lamps and the air conditioner on and off by clicking them. If you wait at the window, a train goes by, and sometimes a pigeon stops on the sill.
+            A room you can only look at gets old quickly, so a lot of it does something. The Macintosh scrolls through code and has icons that open the other pages. The globe has a pin for each city in my photo gallery. The corkboard has a card for each of my projects. The TV has four small games, and the hoop on the door takes some aiming. The paper planes under the roof swing around if you pull on them. You can put on a record, pet the cat, kick the ball, change the time of day, and turn the lamps and the air conditioner on and off by clicking them. If you wait at the window, a train goes by, and sometimes a pigeon stops on the sill.
           </p>
           <figure className="ub-fig">
             <div className="pf-things">
@@ -186,7 +186,7 @@ export default function Portfolio2027() {
         <section id="speed" className="ub-section">
           <h2><span>06</span>Keeping it fast</h2>
           <p>
-            The whole room is about 83,000 triangles in 36 pieces, roughly the same as the version I exported in 2023, which had about 81,000. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 6 MB on a computer. Phones get smaller textures and need less than half that.
+            The whole room is about 91,000 triangles in 43 pieces, not much more than the version I exported in 2023, which had about 81,000. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 6 MB on a computer. Phones get smaller textures and need less than half that.
           </p>
           <p>
             In the browser, the room only does work when it has to. If nothing moves, it doesn’t draw at 60 frames a second. If your computer can’t keep up while you turn the room, it lowers the resolution a little, which is hard to notice under all that ink.

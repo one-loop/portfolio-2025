@@ -49,6 +49,17 @@ if STAGE in ('all', 'prep'):
             if g in k or (side <= 0 and not tri): continue        # triangles are mostly leaves, which are seen from both sides
             o_ = n * (.003 if side > 0 else -.003)
             if any(trees[k].ray_cast(q + o_, (cam - q).normalized(), (cam - q).length)[0] is None for q in pts): hidden[i] = False; break
+    # Where two shapes meet, a face can show only a sliver, which the points above miss. So everything next to a visible face gets a closer look.
+    around = {}; [around.setdefault(v, []).append(i) for i, f in enumerate(P) for v in f]; fresh = np.nonzero(~hidden)[0]; saved = 0
+    for _ in range(4):
+        near = {j for i in fresh for v in P[i] for j in around[v] if hidden[j]}; fresh = []
+        for i in near:
+            p = me.polygons[i]; n = p.normal; c = p.center; g = names[grp[i]]; vs = [V[v] for v in P[i]]; pts = [c.lerp(q, t) for q in vs + [(a + b) / 2 for a, b in zip(vs, vs[1:] + vs[:1])] for t in (.5, .96)]
+            for cam, k in zip(cams, sets):
+                if g in k or (cam - c).dot(n) <= 0: continue
+                if any(trees[k].ray_cast(q + n * .0006, (cam - q).normalized(), (cam - q).length)[0] is None for q in pts): hidden[i] = False; fresh.append(i); break
+        saved += len(fresh)
+    log('slivers kept', saved)
     hidden[moving] = False
     log('hidden faces %.0f%%' % (hidden.mean() * 100))
     me.uv_layers.active = me.uv_layers['atlas']; me.use_paint_mask = False
@@ -66,6 +77,17 @@ if STAGE in ('all', 'prep'):
         return out
     ua = uvarea(uv.reshape(-1, 2)); norm = np.where(hidden, (warea[hidden].sum() / ua[hidden].sum()) ** .5, (warea[~hidden].sum() / ua[~hidden].sum()) ** .5)
     scale = (ids[1::2] * 4) * (np.where(hidden, .10, 1) * np.where(isart, .42, 1) * norm)[pid] * .1; uv = (uv.reshape(-1, 2) * scale[:, None]).astype('f').ravel(); me.uv_layers['atlas'].data.foreach_set('uv', uv)
+    # An island thinner than a pixel catches no colour at all and shows up as a black chip, so the thinnest ones are enlarged.
+    vid = np.empty(nl, 'i'); me.loops.foreach_get('vertex_index', vid); q = uv.reshape(-1, 2); lead = np.arange(npoly); seen = {}
+    def root(i):
+        while lead[i] != i: lead[i] = lead[lead[i]]; i = lead[i]
+        return i
+    for l, k in enumerate(zip(vid.tolist(), *np.round(q / max(1e-9, np.abs(q).max()) * 2e6).astype('i8').T.tolist())):
+        a, b = root(pid[l]), root(pid[seen.setdefault(k, l)]); lead[a] = b
+    isle = np.unique([root(i) for i in range(npoly)], return_inverse=True)[1].ravel(); m = isle.max() + 1; area = np.bincount(isle, uvarea(q), m); lo = np.full((m, 2), 1e9); hi = -lo; np.minimum.at(lo, isle[pid], q); np.maximum.at(hi, isle[pid], q)
+    long = np.maximum(np.linalg.norm(hi - lo, axis=1), 1e-9); vis = np.zeros(m, bool); vis[isle[~hidden]] = True; pxm = 10 * float(os.environ.get('PXM', 228)) * A / 4096      # uv is in decimetres here, times the boost
+    wide = 2 * area / long * pxm; grow = np.where(vis & (wide < 3.5), np.minimum(5, 3.5 / np.maximum(wide, 1e-6)), 1); uv = (lo[isle[pid]] + (q - lo[isle[pid]]) * grow[isle[pid]][:, None]).astype('f').ravel(); me.uv_layers['atlas'].data.foreach_set('uv', uv)
+    log('islands', m, 'enlarged', int((grow > 1).sum()))
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin=float(os.environ.get('MARGIN', .0002)), **({'rotate_method': 'CARDINAL', 'shape_method': 'CONVEX'} if bpy.app.version >= (3, 6, 0) else {})); bpy.ops.object.mode_set(mode='OBJECT')
     me.uv_layers['atlas'].data.foreach_get('uv', uv); q = uv.reshape(-1, 2); ua = uvarea(q)
     log('packed, coverage %.0f%% (visible %.0f%%)' % (ua.sum() * 100, ua[~hidden].sum() * 100), 'bounds', q.min(0), q.max(0), 'px/m %.0f' % (np.median((ua[~hidden] / np.maximum(warea[~hidden], 1e-12)) ** .5 / (ids[1::2] * 4)[st][~hidden]) * A))

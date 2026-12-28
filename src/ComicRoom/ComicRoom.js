@@ -8,6 +8,8 @@ import Globe from './Globe';
 import Polaroids, { loadPhoto, shortPlace } from './Polaroids';
 import Floaters from './Floaters';
 import Mirror from './Mirror';
+import Net from './Net';
+import PaperPlanes from './PaperPlanes';
 import Hoops from './games/Hoops';
 import Pigeon from './Pigeon';
 import MacScreen from './MacScreen';
@@ -144,6 +146,7 @@ export default class ComicRoom {
   }
 
   detach() {
+    if (this.pull) { this.planes.release(); this.pull = null; }
     this.renderer.setAnimationLoop(null);
     this.resizeObserver?.disconnect();
     this.visibility?.disconnect();
@@ -245,6 +248,9 @@ export default class ComicRoom {
     this.ballHome = this.parts.ball?.[0].position.clone();
     const lying = this.parts.hoopball?.[0].position.toArray();
     if (lying) { this.hoops = new Hoops(info.rim.c, lying, lying[1]); this.hoops.steady = this.reduceMotion; }
+    if (this.parts.net) this.net = new Net(this.parts.net);
+    const [height, slope, from, to] = info.walls.C;
+    this.planes = new PaperPlanes(this.parts, (x) => height + slope * (THREE.MathUtils.clamp(x, from, to) - from));
     this.scene.updateMatrixWorld(true);
     this.setClock();
     this.flipSwitch();
@@ -480,7 +486,20 @@ export default class ComicRoom {
   listen() {
     const c = this.canvas;
     const at = (e) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    // A paper plane is taken before the camera controls hear of it.
     c.addEventListener('pointerdown', (e) => {
+      if (!this.loaded || this.flight || this.pull || e.button > 0) return;
+      const p = at(e), hit = this.look(p);
+      if (hit?.name !== 'plane') return;
+      this.pull = { id: e.pointerId, from: p, far: 0, sheet: new THREE.Plane().setFromNormalAndCoplanarPoint(this.camera.getWorldDirection(new THREE.Vector3()), this.planes.planes[hit.detail].at) };
+      this.controls.enabled = false;
+      this.planes.grab(hit.detail);
+      c.setPointerCapture(e.pointerId);
+      c.style.cursor = 'grabbing';
+      this.on.onHover?.(null);
+    }, { capture: true });
+    c.addEventListener('pointerdown', (e) => {
+      if (this.pull) return;
       this.press = { ...at(e), moved: 0, id: e.pointerId };
       if (this.focused === 'globe') { c.setPointerCapture(e.pointerId); this.globe.velocity = 0; }
       if (this.focused === 'hoop') c.setPointerCapture(e.pointerId);
@@ -491,6 +510,14 @@ export default class ComicRoom {
     });
     c.addEventListener('pointermove', (e) => {
       const p = at(e);
+      if (this.pull) {
+        if (this.pull.id !== e.pointerId) return;
+        this.pull.far = Math.max(this.pull.far, Math.hypot(p.x - this.pull.from.x, p.y - this.pull.from.y));
+        this.ray.setFromCamera(new THREE.Vector2((p.x / this.size.w) * 2 - 1, 1 - (p.y / this.size.h) * 2), this.camera);
+        const point = this.ray.ray.intersectPlane(this.pull.sheet, new THREE.Vector3());
+        if (point) this.planes.drag(point);
+        return;
+      }
       if (this.press && this.press.id === e.pointerId) {
         const dx = p.x - this.press.x, dy = p.y - this.press.y;
         this.press.moved += Math.abs(dx) + Math.abs(dy);
@@ -501,6 +528,16 @@ export default class ComicRoom {
       if (e.pointerType !== 'touch') this.pointer = { ...p, inside: true, fresh: true };
     });
     const end = (e) => {
+      if (this.pull) {
+        if (this.pull.id !== e.pointerId) return;
+        this.planes.release(this.pull.far < 6);
+        this.on.onSound?.('flap');
+        this.pull = null;
+        this.controls.enabled = !this.focused && !this.flight;
+        c.style.cursor = '';
+        this.pointer.fresh = true;
+        return;
+      }
       const { press } = this;
       this.press = null;
       if (!press || e.type === 'pointercancel' || this.flight || !this.loaded) return;
@@ -533,16 +570,17 @@ export default class ComicRoom {
       const d = this.boxHit.distanceTo(ray.origin);
       if (d < near) { near = d; best = name; }
     }
+    if (this.focused !== 'hoop' && this.walls.C.fade.value > 0.5) { const plane = this.planes.hit(ray); if (plane && plane.distance < near) return { name: 'plane', detail: plane.index }; }
     return best && { name: best };
   }
 
   hover() {
-    if (!this.pointer.fresh || this.flight || this.press) return;
+    if (!this.pointer.fresh || this.flight || this.press || this.pull) return;
     this.pointer.fresh = false;
     const hit = this.pointer.inside ? this.look(this.pointer) : null;
     if (this.focused === 'mac') { const before = this.mac.hover; this.mac.point(hit?.uv || null); if (hit?.uv || before) this.wake(); }
     const live = hit && !(hit.name === 'screen' && !hit.detail);
-    this.canvas.style.cursor = (this.focused === 'globe' && hit) || (this.focused === 'hoop' && !live) ? 'grab' : hit?.name === 'screen' ? 'none' : live ? 'pointer' : this.focused ? '' : 'grab';
+    this.canvas.style.cursor = (this.focused === 'globe' && hit) || (this.focused === 'hoop' && !live) ? 'grab' : hit?.name === 'screen' ? 'none' : hit?.name === 'plane' ? 'grab' : live ? 'pointer' : this.focused ? '' : 'grab';
     this.on.onHover?.(live ? hit.name : null, hit?.detail, this.pointer);
   }
 
@@ -602,6 +640,8 @@ export default class ComicRoom {
     this.moveArm(eased);
     if (this.bounce) this.roll(eased);
     if (this.hoops && this.hoops.state !== 'home') this.playHoops(eased);
+    if (this.net?.moving) { const { at, rim, state } = this.hoops; this.net.update(eased, state === 'air' ? at.map((v, i) => v - rim[i]) : null); this.wake(); }
+    if (this.planes.update(eased, this.clock.value)) this.wake();
     if (this.sceneDirty || this.printDirty) this.render();
   }
 
@@ -653,6 +693,11 @@ export default class ComicRoom {
       this.wake();
     }
     this.on.onAim?.(this.flight ? null : hoops.path()?.map((p) => this.project(vec3(p))));
+    for (const what of news) {
+      const [x, , z] = hoops.v || [0, 0, 0];
+      if (what === 'in') this.net?.kick([x * 0.7, 0, z * 0.7], 1.5);
+      if (what === 'rim') this.net?.kick([x * 0.25, 0, z * 0.25], 0.8);
+    }
     for (const what of news) this.on.onHoop?.(what, hoops, this.project(vec3(this.info.rim.c)));
   }
 
