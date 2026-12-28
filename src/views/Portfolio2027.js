@@ -21,7 +21,6 @@ const SECTIONS = [
   { id: 'touch', label: 'Things to touch' },
   { id: 'speed', label: 'Keeping it fast' },
   { id: 'history', label: 'How it evolved' },
-  { id: 'next', label: 'What’s next' },
 ];
 
 const LIGHT_SHADER = `vec3 lamps = decode(texture(uLamps, vUv).rgb);
@@ -219,19 +218,6 @@ export default function Portfolio2027() {
           </figure>
           <p>
             Before all of this there was the <a href="https://saadsifar-old.vercel.app/" target="_blank" rel="noreferrer">2024 portfolio</a>, which is still up if you’re curious where I started.
-          </p>
-        </section>
-
-        <section id="next" className="ub-section">
-          <h2><span>08</span>What’s next</h2>
-          <p>There are a few things in the repo I’d still like to clean up:</p>
-          <ul className="ub-todo">
-            <li>The textures are small to download but get unpacked on the graphics card, where they take up well over 100 MB on a computer. Compressed GPU textures would shrink that a lot.</li>
-            <li>The old room’s code, models and videos are still in the repo, even though nothing on the home page uses them anymore.</li>
-            <li>The pins on the globe are a list I keep by hand. They should come from the photo gallery, so a new city shows up by itself.</li>
-          </ul>
-          <p>
-            If you want to dig into any of it, the code is on <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>.
           </p>
         </section>
 
