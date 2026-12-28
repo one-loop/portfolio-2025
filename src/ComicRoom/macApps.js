@@ -23,8 +23,8 @@ const APPS = {
     title: 'About Saad',
     draw(ui, state) {
       const page = state.page || 0, [heading, text] = STORY[page];
-      ui.picture('/images/profile.jpeg', L, 62, 124, 148, { top: 0.1 });
-      ui.text('Saad Sifar', L + 62, 218, { bold: true, centre: true });
+      ui.picture('/images/profile.jpeg', L, 62, 128, 128);
+      ui.text('Saad Sifar', L + 64, 198, { bold: true, centre: true });
       const y = ui.text(heading, L + 142, 60, { bold: true });
       ui.text(text, L + 142, y + 6, { width: WIDE - 142 });
       pager(ui, page, STORY.length, (n) => { state.page = n; });
@@ -43,9 +43,10 @@ const APPS = {
         return;
       }
       let y = 60;
-      if (open.picture) { ui.picture(open.picture, L, y, WIDE, 136, { top: open.top }); y += 144; }
-      y = ui.text(open.name, L, y, { bold: true });
-      ui.text(open.about, L, y + 2, { width: WIDE });
+      const x = open.upright ? L + 186 : L; // upright pictures have the text beside them, wide ones have it below
+      if (open.upright) ui.picture(open.picture, L, y, 172, 218, { top: true }); else if (open.picture) { ui.picture(open.picture, L, y, WIDE, 146); y += 152; }
+      y = ui.text(open.name, x, y, { bold: true, width: R - x });
+      ui.text(open.about, x, y + 2, { width: R - x });
       ui.button('list', 'Back', L, FOOT, 70, { say: 'Back to all projects', act: () => { state.open = null; } });
       ui.button('more', open.href.startsWith('/') ? 'Read more' : 'Play it', R, FOOT, 0, { href: open.href });
     },
@@ -70,8 +71,7 @@ const APPS = {
     draw(ui, state) {
       const photo = state.photos?.[state.page || 0];
       if (!state.photos && !state.failed) this.fetch(ui, state);
-      ui.frame(L, 60, WIDE, 200);
-      if (photo) ui.picture(photo.filename, L, 60, WIDE, 200, { load: loadPhoto });
+      if (photo) ui.picture(photo.filename, L, 58, WIDE, 204, { load: loadPhoto });
       ui.text(photo ? shortPlace(photo.location) : state.failed ? 'The photos did not load.' : 'Developing the photos…', L + WIDE / 2, 266, { bold: !!photo, centre: true });
       ui.button('next', state.failed ? 'Try again' : 'Next photo', L, FOOT, 0, { act: () => { if (state.photos && (state.page || 0) + 1 < state.photos.length) state.page = (state.page || 0) + 1; else this.fetch(ui, state); } });
       ui.button('more', 'Open the gallery', R, FOOT, 0, { href: '/photos' });

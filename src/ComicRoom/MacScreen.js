@@ -110,14 +110,20 @@ export default class MacScreen {
         this.words.push(lines.join(' '));
         return y + lines.length * LINE;
       },
-      /** A photo with a thin frame, blank until it has loaded. */
+      /** A whole photo with a thin frame, as large as fits in the space. */
       picture: (src, x, y, w, h, { load = loadSmall, top } = {}) => {
-        this.tools.frame(x, y, w, h);
-        const key = `${src} ${w}`;
-        if (this.pictures[key]) ctx.drawImage(this.pictures[key], x, y);
-        else if (this.pictures[key] === undefined) {
+        const key = `${src} ${w} ${h}`, photo = this.pictures[key];
+        if (photo) {
+          const l = x + Math.round((w - photo.width) / 2), t = top ? y : y + Math.round((h - photo.height) / 2);
+          this.tools.frame(l, t, photo.width, photo.height);
+          ctx.drawImage(photo, l, t);
+        } else if (this.pictures[key] === undefined) {
           this.pictures[key] = null;
-          load(src).then((image) => { this.pictures[key] = dither(image, w, h, { top }); this.refresh(); }).catch((e) => console.error(e));
+          load(src).then((image) => {
+            const scale = Math.min(w / image.width, h / image.height);
+            this.pictures[key] = dither(image, Math.round(image.width * scale), Math.round(image.height * scale));
+            this.refresh();
+          }).catch((e) => console.error(e));
         }
       },
       /** `x` is the left side, or the right side for the one that leads to the full page, which has a heavy edge like every default button on a Mac. */

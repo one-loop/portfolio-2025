@@ -53,13 +53,13 @@ export class Pen {
 }
 
 /** A photo in black and white dots, with the method Bill Atkinson came up with for the first Mac. */
-export function dither(image, w, h, { top = 0.4 } = {}) {
+export function dither(image, w, h) {
   const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const g = canvas.getContext('2d', { willReadFrequently: true }), scale = Math.max(w / image.width, h / image.height), sw = w / scale, sh = h / scale;
+  const g = canvas.getContext('2d', { willReadFrequently: true });
   g.fillStyle = '#fff';
   g.fillRect(0, 0, w, h);
   g.imageSmoothingQuality = 'high';
-  g.drawImage(image, (image.width - sw) / 2, (image.height - sh) * top, sw, sh, 0, 0, w, h);
+  g.drawImage(image, 0, 0, w, h);
   const picture = g.getImageData(0, 0, w, h), { data } = picture, grey = new Float32Array(w * h);
   for (let i = 0; i < grey.length; i += 1) grey[i] = data[i * 4] * 0.3 + data[i * 4 + 1] * 0.59 + data[i * 4 + 2] * 0.11;
   const sorted = Float32Array.from(grey).sort(), dark = sorted[Math.floor(grey.length * 0.03)], range = Math.max(40, sorted[Math.floor(grey.length * 0.97)] - dark);
