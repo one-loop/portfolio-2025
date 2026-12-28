@@ -489,7 +489,7 @@ export default class ComicRoom {
   // ------------------------------------------------------------ pointer
   listen() {
     const c = this.canvas;
-    const at = (e) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    const at = (e) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, touch: e.pointerType === 'touch' }; };
     // A paper plane is taken before the camera controls hear of it.
     c.addEventListener('pointerdown', (e) => {
       if (!this.loaded || this.flight || this.pull || e.button > 0) return;
@@ -548,11 +548,12 @@ export default class ComicRoom {
       const hit = press.moved > 8 ? null : this.look(at(e));
       if (this.focused === 'hoop' && !hit) this.shoot();
       if (hit) this.on.onPick?.(hit.name, hit.detail, at(e));
+      else if (e.pointerType === 'touch') this.on.onHover?.(null); // tapping beside things puts their notes away
     };
     c.addEventListener('pointerup', end);
     c.addEventListener('pointercancel', end);
     c.addEventListener('dblclick', (e) => { if (this.loaded && !this.focused && !this.flight && !this.look(at(e))) this.reset(); }); // back to the first view
-    c.addEventListener('pointerleave', () => { this.pointer.inside = false; this.pointer.fresh = true; });
+    c.addEventListener('pointerleave', (e) => { if (e.pointerType === 'touch') return; this.pointer.inside = false; this.pointer.fresh = true; });
   }
 
   /** What is under a point on the canvas? */

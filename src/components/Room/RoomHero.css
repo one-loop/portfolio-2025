@@ -75,6 +75,8 @@
 /* what a project on the corkboard is about, under its card */
 .room-note { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; }
 .room-note .room-caption { display: block; padding: 9px 12px 10px; white-space: normal; font-weight: 500; line-height: 1.4; animation: room-note .18s cubic-bezier(.22, 1, .36, 1); }
+button.room-caption { width: 100%; text-align: left; cursor: pointer; pointer-events: auto; }
+.room-note i { display: block; margin-top: 5px; font-style: normal; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .room-note b { display: block; margin-bottom: 2px; font-weight: 700; }
 @keyframes room-note { from { opacity: 0; transform: translateY(-6px); } }
 .room-more { background: var(--paper); color: var(--ink); }

@@ -60,6 +60,7 @@ export default function RoomHero() {
   const [focus, setFocus] = useState(null);
   const [hover, setHover] = useState(null);
   const [pointed, setPointed] = useState(null); // the corkboard card under the pointer
+  const [tapped, setTapped] = useState(0); // when it was tapped, on touch screens: a second tap opens the project
   const [listed, setListed] = useState(null); // or the one picked out in the list beside it
   const [pop, setPop] = useState(null);
   const [place, setPlace] = useState(-1);
@@ -226,11 +227,13 @@ export default function RoomHero() {
     hover: (name, detail, at) => {
       const text = !name ? null : name === 'clock' ? `${spokenTime()} in ${currentDetails.cityLong}` : name === 'pin' ? places[detail]?.name : name === 'screen' ? null : name === 'game' ? GAMES[game].action : name === 'ac' ? `${LABELS.ac}: ${cooling ? 'on' : 'off'}` : LABELS[name]; // cards have their own note
       setPointed(name === 'card' ? detail : null);
+      setTapped(0);
       setHover(text || null);
       if (text && tip.current && at) tip.current.style.transform = `translate(${at.x}px, ${at.y}px)`;
     },
     pick: (name, detail, at) => {
       if (name === 'screen') { if (detail) router.push(PAGES[detail]); return; }
+      if (name === 'card' && at?.touch && note !== detail) { setPointed(detail); setListed(null); setTapped(Date.now()); return; }
       if (name === 'card') { openCard(pinned.find((p) => p.key === detail)); return; }
       if (name === 'pigeon') { if (room().pigeon.scare()) { sound.current?.play('coo'); say('coo!', at); } return; }
       if (name === 'tuktuk') { sound.current?.play('horn'); say('toot toot!', at); return; }
@@ -375,7 +378,7 @@ export default function RoomHero() {
               <p>Things I have built. Pick a card to read about it.</p>
               <div className="room-row room-places">
                 {pinned.map((p) => {
-                  const describe = { onMouseEnter: () => setListed(p.key), onMouseLeave: () => setListed(null), onFocus: () => setListed(p.key), onBlur: () => setListed(null), 'aria-describedby': note === p.key ? 'room-note' : undefined };
+                  const describe = { onPointerEnter: (e) => { if (e.pointerType === 'mouse') setListed(p.key); }, onPointerLeave: () => setListed(null), onFocus: () => setListed(p.key), onBlur: () => setListed(null), 'aria-describedby': note === p.key ? 'room-note' : undefined };
                   return p.href.startsWith('/') ? <Link key={p.key} href={p.href} {...describe}>{p.name}</Link> : <a key={p.key} href={p.href} target="_blank" rel="noreferrer" {...describe}>{p.name}</a>;
                 })}
                 <Link className="room-more" href="/projects">All projects</Link>
@@ -384,7 +387,11 @@ export default function RoomHero() {
             {focus === 'cities' && (<><p>Cities I have photographed.</p><Link className="room-more" href="/photos">Open the gallery</Link></>)}
           </div>
           {focus === 'hoop' && <div ref={dots} className="room-aim" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>}
-          {noted && <div key={noted.key} ref={placeNote} id="room-note" className="room-note" role="tooltip"><div className="room-caption"><b>{noted.name}</b>{noted.about}</div></div>}
+          {noted && <div key={noted.key} ref={placeNote} id="room-note" className="room-note" role="tooltip">
+            {tapped && !listed
+              ? <button type="button" className="room-caption" onClick={() => { if (Date.now() - tapped > 400) openCard(noted); }}><b>{noted.name}</b>{noted.about}<i>Tap again to open</i></button> // not on the tap that brought it up
+              : <div className="room-caption"><b>{noted.name}</b>{noted.about}</div>}
+          </div>}
           {focus === 'globe' && place >= 0 && <div ref={pinLabel} className="room-pin" aria-hidden="true"><span className="room-caption">{places[place].name}, {places[place].country}</span></div>}
         </>
       )}
