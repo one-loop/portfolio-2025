@@ -29,6 +29,8 @@ python3 publish.py /tmp/bake
 
 `bake.py -- 1024 512 4 /tmp/bake` makes a rough version in a minute.
 
+To swap one picture for another of the same shape, save it as `art_src/pictures/<name>.webp` (names are in `art/atlas.json`) and run `python3 swap_art.py`. That needs no bake.
+
 ## How the pieces fit
 
 - Everything belongs to a wall group (`N`, `E`, `S`, `W`, ceiling `C`) or `core`. A wall dissolves when the camera is outside it.

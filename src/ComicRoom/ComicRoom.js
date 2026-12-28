@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { roomVertex, roomFragment, glowFragment, cityFragment, skyFragment, screenFragment, tvFragment, steamFragment, printVertex, printFragment, haloFragment } from './shaders';
 import Lighting from './lighting';
 import Globe from './Globe';
+import Polaroids, { loadPhoto, shortPlace } from './Polaroids';
 import MacScreen from './MacScreen';
 import TvScreen from './TvScreen';
 
@@ -182,6 +183,8 @@ export default class ComicRoom {
     this.shared = { ...common, uAlbedo: { value: albedo }, uArt: { value: art }, uBase: { value: baseLight }, uLamps: { value: lamps }, uExtra: { value: extra }, uComic: { value: 1 }, uGain: { value: new THREE.Vector3() } };
     const shader = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: roomVertex, fragmentShader, uniforms, defines, side: THREE.DoubleSide });
 
+    this.print3d = (picture, wall) => shader(roomFragment, { ...this.shared, uArt: { value: picture }, uFade: this.walls[wall].fade }, { BAKED: 1, ART: 1 });
+
     const meshes = [];
     gltf.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
     for (const mesh of meshes) {
@@ -242,6 +245,20 @@ export default class ComicRoom {
 
   moveHands() {
     for (const [name, turns] of [['hour', this.hours / 12], ['minute', this.hours % 1]]) this.parts[name]?.forEach((m) => { m.rotation.z = -turns * Math.PI * 2; m.updateMatrix(); m.updateMatrixWorld(true); });
+    this.wake();
+  }
+
+  /** Puts gallery photos on the polaroids: [{ filename, location }]. */
+  async hangPhotos(photos) {
+    const [images] = await Promise.all([Promise.all(photos.map((p) => loadPhoto(p.filename))), this.ready]);
+    if (this.disposed) return;
+    if (!this.polaroids) {
+      const wall = this.walls.N, art = wall.meshes.find((m) => m.name === 'N_art');
+      this.polaroids = new Polaroids(art, this.config.polaroids, (picture) => this.print3d(picture, 'N'));
+      wall.meshes.push(this.polaroids.mesh);
+    }
+    this.photos = photos.map((p) => shortPlace(p.location));
+    this.polaroids.draw(images, this.photos);
     this.wake();
   }
 
@@ -604,6 +621,7 @@ export default class ComicRoom {
     this.globe?.dispose();
     this.mac?.dispose();
     this.tv?.dispose();
+    this.polaroids?.dispose();
     this.textures?.forEach((t) => t.dispose());
     this.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
     this.printQuad.geometry.dispose();

@@ -23,9 +23,10 @@ const room = {
   camera: { fov: 42, target: [0, 1.4, 0], distance: 7.25, polar: 81, azimuth: 8, fitAspect: 0.86, min: 0.9, max: 9, polarLimits: [14, 91.5] },
   // Things you can touch, and the wall each hangs on. A spot is ignored while its wall is dissolved.
   spots: {
-    window: 'N', boombox: 'N', clock: 'N', neon: 'N', sconce: 'N', cities: 'W', hoop: 'S', skylight: 'C',
+    window: 'N', boombox: 'N', clock: 'N', neon: 'N', sconce: 'N', polaroids: 'N', cities: 'W', hoop: 'S', skylight: 'C',
     mac: 'core', globe: 'core', turntable: 'core', desklamp: 'core', salt: 'core', cat: 'core', ball: 'core', tv: 'core', ps2: 'core', floorlamp: 'core', hoopball: 'core',
   },
+  polaroids: { size: [3072, 3024], rect: [2124, 2660, 800, 240], order: [1, 3, 0] }, // where they are in the artwork (atlas.json), and which three hang on the wall, left to right
   start: { night: 0, lamps: 1, fairy: 1, bedside: 1, neon: 1, comic: 1, rain: 1, snow: 0 },
 };
 export default room;

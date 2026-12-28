@@ -17,7 +17,7 @@ const SIDE_BY_SIDE = '(min-width: 900px) and (min-aspect-ratio: 5/4)';
 const WEATHER = [['rain', 'Rain', Rain], ['snow', 'Snow', Snow], ['clear', 'Clear', Clear]];
 const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon' };
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
-const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', skylight: 'Look up', cities: 'See the posters', hoop: 'Shoot some hoops' };
+const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', skylight: 'Look up', cities: 'See the posters', polaroids: 'See my photos', hoop: 'Shoot some hoops' };
 const LABELS = { ...STOPS, ps2: STOPS.tv, game: 'Shoot', hoopball: 'Throw the ball', floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball' };
 
 const localTime = () => {
@@ -51,6 +51,8 @@ export default function RoomHero() {
   const [audible, setAudible] = useState(false);
   const [music, setMusic] = useState(false);
   const [beat, setBeat] = useState(false);
+  const [photos, setPhotos] = useState([]); // places on the polaroids
+  const [shuffling, setShuffling] = useState(false);
 
   const [debug, setDebug] = useState(false); // the lighting panel is a tool for me, so visitors do not get the button
   const [tuning, setTuning] = useState(false);
@@ -60,6 +62,19 @@ export default function RoomHero() {
 
   const room = () => kept.current;
   const act = useRef({});
+
+  /** Random gallery photos for the polaroids. If it fails, the ones already there stay. */
+  const shuffle = useCallback(async () => {
+    const r = kept.current;
+    setShuffling(true);
+    try {
+      const reply = await fetch('/api/polaroids', { cache: 'no-store' });
+      if (!reply.ok) throw new Error(`Photos: ${reply.status}`);
+      await r.hangPhotos(await reply.json());
+      if (kept.current === r) setPhotos(r.photos);
+    } catch (e) { console.warn(e); }
+    setShuffling(false);
+  }, [kept]);
 
   // ---------------------------------------------------------------- the room itself
   useEffect(() => {
@@ -86,6 +101,7 @@ export default function RoomHero() {
         kept.current.attach(stage.current, events);
         if (process.env.NODE_ENV === 'development') window.__room = kept.current;
         arrange();
+        if (kept.current.photos) setPhotos(kept.current.photos); else shuffle();
         const { goal } = kept.current;
         setNight(!!goal.night);
         setOn({ lamps: goal.lamps, fairy: goal.fairy, bedside: goal.bedside, neon: goal.neon });
@@ -110,7 +126,7 @@ export default function RoomHero() {
       r.play(false);
       if (r.lite) { r.dispose(); kept.current = null; } else r.detach(); // phones get their memory back
     };
-  }, [kept]);
+  }, [kept, shuffle]);
 
   // ---------------------------------------------------------------- lights, weather, sound
   const toggleLamp = (key) => { const next = on[key] ? 0 : 1; setOn({ ...on, [key]: next }); room()?.set({ [key]: next }); sound.current?.play('click'); };
@@ -243,6 +259,10 @@ export default function RoomHero() {
                 <button type="button" aria-pressed={audible && beat} onClick={toggleBeat}>Add a beat</button>
               </div>
             )}
+            {focus === 'polaroids' && (<>
+              <p aria-live="polite">{photos.length ? `Random photos from my gallery: ${photos.slice(0, -1).join(', ')} and ${photos[photos.length - 1]}.` : 'Photos from my trips.'}</p>
+              <div className="room-row"><button type="button" onClick={shuffle} aria-disabled={shuffling}>{shuffling ? 'Shuffling' : 'Shuffle'}</button><Link href="/photos">See the gallery</Link></div>
+            </>)}
             {focus === 'cities' && (<><p>Cities I have photographed.</p><Link className="room-more" href="/photos">Open the gallery</Link></>)}
           </div>
           {focus === 'globe' && place >= 0 && <div ref={pinLabel} className="room-pin" aria-hidden="true"><span className="room-caption">{places[place].name}, {places[place].country}</span></div>}

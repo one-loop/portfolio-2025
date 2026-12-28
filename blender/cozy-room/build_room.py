@@ -112,7 +112,7 @@ with at(-1.02, .52, top(-1.02, .52) + .005, 0, 0, .5): card(.19, .285, (0, 0, .0
 cx, cy, cz = -.80, -.32, .64; box((.86, .34, cz), (cx, cy, cz / 2), mat(NAVY, .16), .008); box((.90, .37, .028), (cx, cy, cz + .012), wn('x'), .005)
 for s in (-1, 1): box((.40, .014, .54), (cx + s * .21, cy - .172, .33), mat('#2d3568', .14), .006); cyl(.010, .010, .02, (cx + s * .04, cy - .186, .38), mat(BRASS), (pi / 2, 0, 0), 8)
 card(.13, .088, (cx + .30, cy - .181, .50), pic('hello'), (0, .08, 0), depth=.001, boost=1.4); card(.11, .11, (cx + .17, cy - .181, .27), pic('record2'), (0, -.2, 0), depth=.001); card(.10, .10, (cx + .31, cy - .181, .20), pic('stickers', (.68, .55, .98, .98)), (0, .15, 0), depth=.001, boost=1.4)
-ct = cz + .026; z = stack(-.82, cy + .02, ct, 2, 61, 1.1); mug(-.80, cy, z); card(.15, .225, (-.52, cy - .02, ct + .003), pic('comic1'), (-pi / 2, 0, .3), depth=.004, boost=1.3)
+ct = cz + .026; z = stack(-.82, cy + .02, ct, 2, 61, 1.1); mug(-.80, cy, z); card(.15, .225, (-.52, cy - .02, ct + .003), pic('comic3'), (-pi / 2, 0, .3), depth=.004, boost=1.3)
 salt = Vector((-1.10, cy, ct)); cyl(.06, .055, .03, salt + Vector((0, 0, .015)), wn('x'), seg=12); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.072)
 for v in bm.verts: v.co *= 1 + .22 * noise.noise(v.co * 22); v.co.z *= 1.35
 add(bm, glow('bedside', '#ff9a5c', 4), local=L(salt + Vector((0, 0, .115))), smooth=False, emit='bedside__core'); spot('salt', (-1.19, cy - .09, ct), (-1.01, cy + .09, ct + .22))
@@ -183,6 +183,7 @@ with group('W'):
         P = lambda *a, **k: poster(*a, y=-.002, **k)
         for i, (n_, t_) in enumerate((('city_paris', .012), ('city_istanbul', -.02), ('city_sf', .015), ('city_ad', -.01))): P(.40, -.35 - i * .43, 2.62 - .02 * (i % 2), n_, tilt=t_)
         P(.38, -.35, 1.95, 'smash', tilt=-.02); P(.38, -.78, 1.93, 'game_ring', tilt=.015); P(.36, -.35, 1.34, 'goal', tilt=.02); framed(.15, .20, -.74, 1.42, 'subway', INK); P(.14, -.72, 1.12, 'dunes', tilt=-.05)
+        spot('polaroids', (.97, Y1 - .03, 1.955), (1.42, Y1 + .02, 2.155), (1.17, Y1 - .84, 2.05), (1.195, Y1, 2.045))
         spot('cities', (X0, -1.88, 2.30), (X0 + .03, -.14, 2.94), (.62, -1.02, 2.10), (X0, -1.0, 2.34))
     # ladder shelf
     ly = -1.36
@@ -287,7 +288,7 @@ with at(.12, -.80, .018, 0, 0, -.25): gamepad('#aeb4cc')
 black = mat('#1b1c30', 0); fx = PX - .10      # cables: console, over the edge of the cabinet, across the floor
 cord([(fx + .02, PY + .052, .815), (fx - .02, PY + .055, .812), (kf - .022, PY + .06, .775), (kf - .026, PY + .05, .45), (kf - .030, PY + .06, .08), (kf - .10, PY + .07, .012), (.82, .37, .009), (.62, .28, .010), (.53, .02, .022), (.60, -.18, .024), (.44, -.36, .024), (.40, -.50, .026), (.432, -.592, .042)], .0042, black, 5)
 cord([(fx + .02, PY + .105, .815), (fx - .02, PY + .11, .812), (kf - .022, PY + .125, .775), (kf - .024, PY + .13, .42), (kf - .032, PY + .12, .06), (kf - .12, PY + .12, .010), (.78, .44, .009), (.48, .36, .009), (.24, .20, .020), (.30, -.10, .024), (.12, -.30, .024), (.20, -.52, .024), (.128, -.770, .042)], .0042, black, 5)
-card(.18, .27, (.66, -.30, .022), pic('comic1'), (-pi / 2, 0, -.5), depth=.005, boost=1.3)
+card(.18, .27, (.66, -.30, .022), pic('comic3'), (-pi / 2, 0, -.5), depth=.005, boost=1.3)
 with at(-.13, .06, 0, .06, 0, 1.25, .86): backpack()
 # stool with books
 sx, sy = .86, .05
