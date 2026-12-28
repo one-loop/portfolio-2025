@@ -64,5 +64,5 @@ def bread():
 A.update(pin_adventrip=adventrip(), pin_fieldnotes=fieldnotes(), pin_redlookit=redlookit(), pin_lotus=lotus(), pin_unlearning=unlearning(), pin_worldle=worldle(),
          pin_room=sticky('#ffe45c', [('this room!', 78, 46)], house), pin_agent=sticky('#ff9ec0', [('food bot', 76, 50)], bowl), pin_focus=sticky('#8fe0c8', [('VR + ADHD', 82, 44)], goggles), pin_paper=sticky('#a9cdfb', [('the paper', 76, 48)], checks), cork=cork(), breadboard=bread())
 # Fixed places in a strip below everything make_art.py packs, so adding a card never moves the posters: name -> x, y (from the top of the strip), width
-STRIP = 392
+STRIP = 912
 PLACE = {**{'pin_' + n: (4 + i * 408, 4, 400) for i, n in enumerate(('adventrip', 'fieldnotes', 'redlookit', 'lotus', 'unlearning', 'worldle'))}, 'pin_room': (2452, 4, 184), 'pin_agent': (2644, 4, 184), 'pin_focus': (2452, 196, 184), 'pin_paper': (2644, 196, 184), 'cork': (2836, 4, 228), 'breadboard': (4, 306, 240)}

@@ -21,7 +21,7 @@ B=/Applications/Blender.app/Contents/MacOS/Blender
 
 # only when the artwork changed (add NE_JSON=<natural earth ne_110m_admin_0_countries.geojson> to redraw the globe)
 python3 make_art.py /tmp/room-art
-# only the corkboard cards (art_src/pins.py) and the two cities. The rest of the atlas stays as it is
+# only the book spines (BOOKS in art_src/bits.py), the corkboard cards (art_src/pins.py) and the two cities. The rest of the atlas stays as it is
 python3 make_art.py /tmp/room-art pins
 
 $B -b --factory-startup --python build_room.py

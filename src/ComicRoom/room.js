@@ -30,7 +30,7 @@ const room = {
     mac: 'core', globe: 'core', turntable: 'core', desklamp: 'core', salt: 'core', cat: 'core', ball: 'core', tv: 'core', ps2: 'core', floorlamp: 'core', hoopball: 'core', dallah: 'core', circuit: 'core',
   },
   pigeonDepth: -1.963, // between the window frame and the glass
-  polaroids: { size: [3072, 3416], rect: [2124, 2660, 800, 240], order: [1, 3, 0] }, // where they are in the artwork (atlas.json), and which three hang on the wall, left to right
+  polaroids: { size: [3072, 3936], rect: [2124, 2660, 800, 240], order: [1, 3, 0] }, // where they are in the artwork (atlas.json), and which three hang on the wall, left to right
   start: { night: 0, day: 0, lamps: 1, fairy: 1, bedside: 1, neon: 1, comic: 1, rain: 1, snow: 0 },
 };
 export default room;

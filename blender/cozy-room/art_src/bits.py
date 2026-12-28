@@ -25,14 +25,27 @@ def duvet():
     for i in range(7):
         for j in range(7): x, y = 46 + i * 92 + (j % 2) * 46, 46 + j * 92; a.poly(burst(x, y, 15, 5, 4, rn.uniform(0, 1)), '#f4d68a') if (i + j) % 2 else a.circle(x, y, 6, '#8fa8e8')
     a.rect(0, 560, 640, 80, '#f4d68a'); a.rect(0, 572, 640, 14, '#e2603c'); return a
-def spines():
-    """32 book spines, 48px each. Rows: spine art, plain cover colour (440-475), page edges (476-512)."""
-    a = Art(1536, 512, '#222', 0, .05); rn = random.Random(17); pal = ['#c8323f', '#e8dcc0', '#2b8a96', '#1f3a6a', '#eab04a', '#7b4a62', '#e2783c', '#24305e', '#5b8a5a', '#f0e6d2', '#8a2f4c', '#3f7ab8', '#17141f', '#d9a0a8']
-    T = ['ELDEN', 'DUNE', 'NEUROMANCER', 'NYC', 'ATLAS', 'LISBOA', 'SQL', 'C++', 'PYTHON', 'KYOTO', 'NIGHT', 'ROMA', 'ALGORITHMS', 'MOTHS', 'LEAP', 'VOL. 7', 'VOL. 8', 'VOL. 9', 'FRANCAIS', 'STARS', 'THE SEA', 'MAPS', 'CODE', 'OCEAN', 'BIRDS', 'PARIS', 'CERAMICS', 'GRAPHS', 'LOOP', 'HEROES', 'TRAINS', 'FILM']
-    for i in range(32):
-        x = i * 48; c = pal[(i * 5 + 3) % len(pal)]; dark = c in ('#e8dcc0', '#eab04a', '#f0e6d2', '#d9a0a8', '#5b8a5a'); ink = '#1b1838' if dark else rn.choice(['#f6e7c0', '#fff', '#f2c14a']); a.rect(x, 0, 48, 476, c); a.rect(x, 0, 5, 476, '#fff', opacity=.18); a.rect(x + 42, 0, 6, 476, '#000', opacity=.22); y = rn.choice([26, 40, 56])
-        [a.rect(x, yy, 48, hh, ink, opacity=.9) for yy, hh in rn.choice([((y, 7), (y + 14, 3)), ((y, 24),), ((y, 4), (400, 4), (410, 9)), ((388, 26), (y, 3))])]; k = min(34, 340 / (len(T[i]) * .52)); a.raw(f'<text x="0" y="0" transform="translate({x + 24 - k * .36:.1f},235) rotate(90)" font-family="{rn.choice(["DIN Condensed", "Futura", "Bodoni 72", "Impact"])}" font-weight="bold" font-size="{k:.0f}" fill="{ink}" text-anchor="middle">{T[i]}</text>')
-        rn.random() < .4 and a.circle(x + 24, 432, 10, ink); a.rect(x, 440, 48, 36, c); a.rect(x, 476, 48, 36, '#efe3c6'); [a.rect(x, 478 + q * 5, 48, 1.6, '#c9b88f') for q in range(7)]
+CREAMY, INKY = '#f0e6d2', '#17141f'
+BOOKS = [      # title, cover, lettering. A few of the shelf's own first, then books Saad has read
+    ('Algorithms', '#24305e', '#f2c14a'), ('Python', '#3f7ab8', '#ffe08a'), ('SQL', '#8a2f4c', '#fff'), ('NYC', '#eab04a', INKY), ('Kyoto', '#d9a0a8', '#7a1f34'), ('Neuromancer', '#2b8a96', '#fff'), ('Film', INKY, '#f6e7c0'),
+    ('Atomic Habits', CREAMY, '#b8862c'), ('The Hunger Games', INKY, '#e8b23a'), ('Harry Potter', '#7e1b2c', '#f2c14a'), ('When Breath Becomes Air', '#cfe0ea', '#24405e'), ('The Way of Kings', '#2a5a86', '#f6d58a'), ('Influence', '#d8342c', '#fff'), ('The Psychology of Money', '#efe9dc', '#1f6a4c'), ('Born a Crime', '#e8a23c', '#5a1f1c'),
+    ('Daring Greatly', '#c8323f', '#fff'), ('The Magic of Thinking Big', '#1f4a9a', '#ffd84a'), ("Can't Hurt Me", '#1b1b22', '#f0f0f0'), ('The Book Thief', '#5a4a44', '#f0dcc0'), ('Why We Sleep', '#1c2a5a', '#cfd8ff'), ('Sisters', '#f2c93a', '#c8323f'), ('Ghosts', '#3a3f86', '#ffb04a'), ('Smile', '#4ab8d8', '#fff36a'), ('A Man Called Ove', '#6aa0b8', '#fff'),
+    ('El Deafo', '#4a9ad8', '#fff04a'), ("Man's Search for Meaning", '#e8e0cc', '#7a2f1c'), ('Maus', '#1c1a1a', '#e0303c'), ('1984', '#c8242c', INKY), ('Of Mice and Men', '#c89a52', '#3a2412'), ('Siddhartha', '#e2783c', '#fff3dc'), ('The Stranger', '#f0ece2', INKY), ('The Perks of Being a Wallflower', '#b8cc3a', '#2a3a14'),
+    ('The Twits', '#5b8a5a', '#fff36a'), ('Animal Farm', '#d86a78', '#2a1218'), ('Matilda', '#ffd23f', '#c8323f'), ('The Dip', '#2f9a8a', '#fff'), ('The Richest Man in Babylon', '#8a5a24', '#ffe08a'), ('We Were Liars', '#3a86a8', '#fff'), ('I Am Legend', '#2a1a1e', '#e2583c'), ('Deep Work', '#f0d04a', '#1b1838'), ('Kafka on the Shore', '#c8323f', '#f6e7c0'), ('Anything You Want', '#f4f0e6', '#e0642c'),
+    ('The Art of War', '#9a1c24', '#f2c14a'), ('The Alchemist', '#e8943a', '#4a1c3a'), ('Persepolis', '#d8342c', '#fff'), ('How to Win Friends and Influence People', '#b8242c', '#fff3dc'), ('The Little Prince', '#e4eef4', '#2a4a8a'), ('Freakonomics', '#f08a2c', '#1f4a2a'), ('The Kite Runner', '#c87a3a', '#fff3dc'), ('The Great Gatsby', '#16285e', '#f2c14a'), ('Life of Pi', '#2a7ab0', '#ffb84a'),
+    ('A Thousand Splendid Suns', '#a83a2c', '#ffd88a'), ('Wonder', '#6ab8e0', '#14304a'), ("My Grandmother Asked Me to Tell You She's Sorry", '#7b4a8a', '#fff'), ('Murder on the Orient Express', '#1f3a4a', '#e8b23a'), ('Trash', '#7a8a3a', '#fff'), ('All the Light We Cannot See', '#1f4f7a', '#f6e7c0'), ('To Kill a Mockingbird', '#5a2f24', '#a8cc6a'), ("The Hitchhiker's Guide to the Galaxy", '#14204a', '#6af08a'),
+    ('Chainsaw Man', '#f0642c', INKY), ('The 7 Habits of Highly Effective People', '#e8e4da', '#1f3a7a'), ('A Short History of Nearly Everything', '#24687a', '#fff'), ('Dune', '#d87a2c', '#2a1420'), ('Awaken the Giant Within', '#1c1c2c', '#ffc83a')]
+def spines(part=0):
+    """32 of the 64 book spines, 48px each. Rows: spine art, plain cover colour (440-475), page edges (476-512)."""
+    a = Art(1536, 512, '#222', 0, .05); rn = random.Random(17 + part); room = 304      # px a title may be long
+    for i, (t, c, ink) in enumerate(BOOKS[part * 32:part * 32 + 32]):
+        x = i * 48; t = t.upper(); a.rect(x, 0, 48, 476, c); a.rect(x, 0, 5, 476, '#fff', opacity=.18); a.rect(x + 42, 0, 6, 476, '#000', opacity=.22); y = rn.choice([22, 34, 46])
+        [a.rect(x, yy, 48, hh, ink, opacity=.9) for yy, hh in rn.choice([((y, 7), (y + 14, 3)), ((y, 20),), ((y, 4), (402, 4), (412, 9)), ((396, 20), (y, 3))])]
+        font, wide = rn.choice([('DIN Condensed', .43), ('Futura', .70), ('Bodoni 72', .66), ('Impact', .56)] if len(t) < 14 else [('DIN Condensed', .43), ('Impact', .56)]); w = t.split(); lines = [t]
+        if len(t) > 19: j = min(range(1, len(w)), key=lambda j: max(len(' '.join(w[:j])), len(' '.join(w[j:])))); lines = [' '.join(w[:j]), ' '.join(w[j:])]
+        k = min(34 if len(lines) == 1 else 21, room / (max(map(len, lines)) * wide)); step = k * .98
+        for q, l in enumerate(lines): off = ((len(lines) - 1) / 2 - q) * step - k * .36; a.raw(f'<text x="0" y="0" transform="translate({x + 24 + off:.1f},232) rotate(90)" font-family="{font}" font-weight="bold" font-size="{k:.1f}" fill="{ink}" text-anchor="middle">{l}</text>')
+        rn.random() < .3 and a.circle(x + 24, 432, 7, ink); a.rect(x, 440, 48, 36, c); a.rect(x, 476, 48, 36, '#efe3c6'); [a.rect(x, 478 + q * 5, 48, 1.6, '#c9b88f') for q in range(7)]
     return a
 def pennant():
     a = Art(840, 320, '#57068c', 3, .12); a.rect(0, 0, 70, 320, '#fff'); a.dots('#7a1fc0', 20, lambda u, v: .5 - u * .4, box=(70, 0, 770, 320)); a.text(330, 226, 'NYU', 176, '#fff', 'Rockwell', font_weight='bold', letter_spacing=4, stroke='#2a0348', stroke_width=12, paint_order='stroke'); return a
@@ -64,4 +77,4 @@ def small(k):
     return a
 def cassette():
     a = Art(480, 640, '#ecd9b0', 3); a.dots('#e8b98a', 16, lambda u, v: v * .7); a.rect(60, 170, 360, 236, '#17141f', 22); a.rect(84, 192, 312, 140, '#e2543c', 10); a.rect(84, 206, 312, 26, '#fff3dc'); a.rect(136, 246, 208, 66, '#17141f', 33); [(a.circle(x, 279, 27, '#fff3dc'), a.circle(x, 279, 12, '#17141f')) for x in (172, 308)]; a.path('M130,406 l20,-46 h180 l20,46z', '#3a3550'); a.text(240, 226, 'rainy day mix', 24, '#17141f', 'Marker Felt'); a.text(240, 520, 'SIDE A', 86, '#17141f', 'Futura', font_weight='bold', letter_spacing=6); return a
-A.update(hello=hello(), comic0=comic(0), comic1=comic(1), comic2=comic(2), sketch=sketch(), rug=rug(), duvet=duvet(), spines=spines(), pennant=pennant(), polaroids=polaroids(), stickers=stickers(), record0=record(0), record1=record(1), record2=record(2), leafprint=small(0), subway=small(1), dunes=small(2), notes=small(3), cassette=cassette())
+A.update(hello=hello(), comic0=comic(0), comic1=comic(1), comic2=comic(2), sketch=sketch(), rug=rug(), duvet=duvet(), spines=spines(), spines2=spines(1), pennant=pennant(), polaroids=polaroids(), stickers=stickers(), record0=record(0), record1=record(1), record2=record(2), leafprint=small(0), subway=small(1), dunes=small(2), notes=small(3), cassette=cassette())

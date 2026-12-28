@@ -8,8 +8,11 @@ TERRA, RED, TEAL, PINK, YELLOW, ORANGE, BLUE, PURPLE = '#c4603f', '#c8323f', '#2
 wd = lambda a: wood(OAK, a); wn = lambda a: wood(WALNUT, a); dk = lambda a: wood(DARK, a)
 
 # ============================================================ books: one textured box each (12 triangles)
-def book(t, d, h, i, **k):
-    """Upright book, spine towards -y, standing at the current origin."""
+_pile, _deal = [], random.Random(5)
+def book(t, d, h, _, **k):
+    """Upright book, spine towards -y, standing at the current origin. Titles are dealt like cards: all 64 before any comes back."""
+    if not _pile: _pile.extend(_deal.sample(range(64), 64))
+    i = _pile.pop()
     bm = bmesh.new(); uv = [bm.loops.layers.uv.new(n) for n in ('atlas', 'img')][1]; bmesh.ops.create_cube(bm, size=1)
     for v in bm.verts: v.co = Vector((v.co.x * t, v.co.y * d, (v.co.z + .5) * h))
     u0 = (i % 32) / 32
@@ -18,7 +21,7 @@ def book(t, d, h, i, **k):
         for lp in f.loops:
             c = lp.vert.co; a = c.x / t + .5
             v = (.145 + .855 * c.z / h) if spine else (.035 if pages else .10); lp[uv].uv = (u0 + (a * .96 + .02) / 32 if spine else u0 + (.2 + .6 * a) / 32, v)
-    return add(bm, pic('spines'), smooth=False, **k)
+    return add(bm, pic('spines' if i < 32 else 'spines2'), smooth=False, **k)
 def books(x, y, z, width, maxh=.24, d=.15, seed=0, fill=1.):
     r = random.Random(seed); u = 0
     while u < width * fill - .015:
@@ -213,24 +216,24 @@ def fade(name, c1, c2, a, b):
 def cat():
     """Ginger tabby flat out on its belly, head towards +x, tail swept round to -y. One soft bean: the head is just its front end."""
     from mathutils.bvhtree import BVHTree
-    fur = fade('fur', '#cc4c14', '#fb9428', (-.17, 0, 0), (.13, 0, .08)); st, cr, pk = mat('#c23a10', .03), mat('#fff0d2', .02), mat('#ef6a50', .03)
-    tail = smoothpath([(-.120, 0, .050), (-.185, .006, .040), (-.256, -.012, .031), (-.312, -.062, .028), (-.330, -.134, .028), (-.302, -.202, .028), (-.246, -.246, .028)], 6); tr = [.034 - .006 * min(1, i / 10) for i in range(len(tail))]
-    body = blob([((-.066, 0, .072), (.098, .099, .073)), ((.000, 0, .070), (.104, .094, .071)), ((.062, 0, .066), (.090, .090, .066)), ((.112, 0, .060), (.080, .088, .058)), ((.146, 0, .046), (.056, .070, .043)),
-        [((-.075, -.070, .034), .036), ((-.062, -.112, .026), .027)], [((-.075, .070, .034), .036), ((-.068, .112, .026), .027)],
+    fur = fade('fur', '#cc4c14', '#fb9428', (-.24, 0, 0), (.13, 0, .08)); st, cr, pk = mat('#c23a10', .03), mat('#fff0d2', .02), mat('#ef6a50', .03)
+    tail = smoothpath([(-.195, 0, .050), (-.254, .002, .039), (-.308, -.022, .031), (-.341, -.070, .028), (-.343, -.128, .027), (-.314, -.180, .026)], 6); tr = [.033 - .008 * min(1, i / 10) for i in range(len(tail))]
+    body = blob([((-.142, 0, .070), (.094, .093, .071)), ((-.080, 0, .071), (.100, .095, .072)), ((-.006, 0, .069), (.104, .091, .070)), ((.062, 0, .066), (.090, .089, .066)), ((.112, 0, .060), (.080, .088, .058)), ((.146, 0, .046), (.056, .070, .043)),
+        [((-.150, -.066, .034), .036), ((-.134, -.108, .026), .027)], [((-.150, .066, .034), .036), ((-.142, .108, .026), .027)],
         [((.070, -.062, .034), .034), ((.112, -.100, .026), .027), ((.136, -.112, .026), .026)], [((.070, .062, .034), .034), ((.118, .098, .026), .027), ((.148, .106, .026), .026)], [(p, r) for p, r in zip(tail, tr)],
-        *[[((.062, s * .053 + u, .102), .014), ((.063, s * .057 + u * .74, .134), .0125), ((.064, s * .060 + u * .22, .163), .0105)] for s in (-1, 1) for u in (-.034, -.017, 0, .017, .034)]], voxel=.0055, keep=.22)      # the ears melt into the head
+        *[[((.094, s * .037 + u, .098), .014), ((.093, s * .039 + u * .74, .128), .0125), ((.091, s * .041 + u * .22, .156), .0105)] for s in (-1, 1) for u in (-.028, -.014, 0, .014, .028)]], voxel=.0055, keep=.22)      # the ears melt into the head
     tree = BVHTree.FromBMesh(body); q = dict(oid=970); down = (0, 0, -1)
-    with breathe(lambda p: .04 + max(0, p.z - .03) / .13 * math.exp(-((p.x + .02) / .12) ** 2)):
+    with breathe(lambda p: .04 + max(0, p.z - .03) / .13 * math.exp(-((p.x + .06) / .15) ** 2)):
         add(body, fur, name='cat', boost=1.7, **q)
-        for x, y0, y1 in ((-.112, .060, -.060), (-.062, .070, -.070), (-.012, .064, -.064)): decal(tree, [(x + .020 * math.sin(pi * t), y0 + (y1 - y0) * t, 0) for t in [i / 6 for i in range(7)]], .027, down, st, across=6, boost=1.4, **q)
+        for x, y0, y1 in ((-.170, .060, -.060), (-.102, .068, -.068), (-.034, .062, -.062)): decal(tree, [(x + .020 * math.sin(pi * t), y0 + (y1 - y0) * t, 0) for t in [i / 6 for i in range(7)]], .027, down, st, across=6, boost=1.4, **q)
         for i in range(7, len(tail) - 3, 5):      # tail rings
             p, t = tail[i], (tail[i + 1] - tail[i - 1]).normalized(); n = Vector((-t.y, t.x, 0)); decal(tree, [p + n * tr[i] * .88 * u - t * .006 * (1 - u * u) for u in (-1, -.6, 0, .6, 1)], .017, down, st, .0013, boost=2, **q)
-    for x, y, r in ((-.054, -.121, .0228), (-.061, .121, .0228), (.147, -.117, .0220), (.160, .109, .0220)): ball(r, (x, y, .0232), cr, (1.04, 1.04, .98), seg=16, **q)
+    for x, y, r in ((-.125, -.117, .0228), (-.134, .117, .0228), (.147, -.117, .0220), (.160, .109, .0220)): ball(r, (x, y, .0232), cr, (1.04, 1.04, .98), seg=16, **q)
     face = Vector((-.70, 0, -.71))
     for s in (-1, 1):
         decal(tree, [(.163, s * .040, .09), (.163, s * .060, .085), (.157, s * .078, .08)], .034, face, pk, .0010, across=6, boost=3, **q)
         decal(tree, [(.149, s * .028, .1), (.150, s * .041, .095), (.156, s * .054, .088)], .0125, face, mat('#16030c', 0), .0024, across=5, boost=3, **q)
-        decal(tree, [(.09, s * .057, .126), (.09, s * .0585, .137), (.09, s * .060, .149)], .024, (-1, 0, -.12), mat('#f0694a', .02), .0026, across=6, boost=3, **q)
+        decal(tree, [(.12, s * .039, .119), (.12, s * .040, .131), (.12, s * .041, .144)], .022, (-1, 0, -.12), mat('#f0694a', .02), .0026, across=6, boost=3, **q)
     ball(.0125, (.196, 0, .034), mat('#ff8f9c', .02), (.9, 1.15, .75), seg=12, boost=3, oid=972)      # tongue, and no nose
 def dallah():
     """Brass coffee pot with a beak, .21 m tall, spout towards +x, and two small cups."""
