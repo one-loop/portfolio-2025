@@ -45,13 +45,14 @@ with group('C'):
 SKY = (0, (Y0 + Y1) / 2 + KC, (ZL + ZR) / 2); spot('skylight', (-.46, SKY[1] - .64, SKY[2] - .14), (.46, SKY[1] + .64, SKY[2] + .16), (0, -1.32, .92), (0, SKY[1] - .02, SKY[2]))
 
 # ============================================================ window
-fr = mat('#26274a', .1); wc, ww = (WX0 + WX1) / 2, WX1 - WX0
+fr = mat('#f4f1e8', .03); wc, ww = (WX0 + WX1) / 2, WX1 - WX0; MU = .45      # white frame: a plain pane on each side, a grid of eight between them
 with group('N'):
-    for x, w, dd in ((WX0 + .03, .06, .07), (WX1 - .03, .06, .07), (WX0 + .45, .06, .07), (.10, .035, .05), (WX0 + .45 + .43, .03, .05)): box((w, dd, WZ1 - WZ0), (x, Y1 + .02, (WZ0 + WZ1) / 2), fr, .004)
-    for z, h in ((WZ0 + .025, .05), (WZ1 - .025, .05)): box((ww, .07, h), (wc, Y1 + .02, z), fr, .004)
-    for z in (WZ0 + .31, WZ0 + .62, WZ0 + .92): box((ww - .45, .045, .03), (wc + .225, Y1 + .02, z), fr, .003)
-    box((ww + .14, .17, .04), (wc, Y1 - .055, WZ0 - .02), wd('x'), .006); box((ww + .14, .035, .08), (wc, Y1 - .005, WZ1 + .04), wd('x'), .005)
-    for x in (WX0 - .035, WX1 + .035): box((.07, .03, WZ1 - WZ0), (x, Y1 - .005, (WZ0 + WZ1) / 2), wd('z'), .005)
+    for x, w, dd in ((WX0 + .03, .06, .066), (WX1 - .03, .06, .066), (WX0 + MU, .06, .062), (WX1 - MU, .06, .062), (wc, .035, .05)): box((w, dd, WZ1 - WZ0), (x, Y1 + .02, (WZ0 + WZ1) / 2), fr, .004, boost=1.2)
+    for z, h in ((WZ0 + .025, .05), (WZ1 - .025, .05)): box((ww, .07, h), (wc, Y1 + .02, z), fr, .004, boost=1.2)
+    for i in (1, 2, 3): box((ww - 2 * MU, .045, .03), (wc, Y1 + .02, WZ0 + .05 + i * (WZ1 - WZ0 - .10) / 4), fr, .003, boost=1.2)
+    box((ww + .14, .17, .04), (wc, Y1 - .055, WZ0 - .02), fr, .006, boost=1.2); box((ww + .14, .035, .08), (wc, Y1 - .005, WZ1 + .04), fr, .005, boost=1.2)
+    for x in (WX0 - .035, WX1 + .035): box((.07, .03, WZ1 - WZ0), (x, Y1 - .005, (WZ0 + WZ1) / 2), fr, .005, boost=1.2)
+    with at(wc, Y1 - .046, WZ1 + .035): blind(ww + .02, .235)
     card(ww + .02, WZ1 - WZ0 + .02, (wc, Y1 + T - .008, (WZ0 + WZ1) / 2), glow('city', '#8f6fc0', 1.1), emit='city__N', depth=.002)
     spot('window', (WX0, Y1 - .1, WZ0), (WX1, Y1 + .1, WZ1), (-.12, .10, 1.60), (-.20, 1.9, 1.56))
     # sill plants, the left one climbs the frame
@@ -92,7 +93,7 @@ with group('N'):
     lathe([(0, -.09), (.07, -.07), (.10, 0), (.085, 0), (0, -.02)], hb, wn('x'), seg=12); bush(hb.x, hb.y, hb.z - .02, 24, .24, 1.1, 15, fl=PINK); [vine(hb + Vector((.09 * math.cos(a), .09 * math.sin(a), 0)), l, 70 + i, (.03 * math.cos(a), -.03), .024, .05, PINK) for i, (a, l) in enumerate(((3.4, .26), (4.3, .42), (5.1, .36), (5.9, .30)))]
     # lit corner: the corkboard of projects, small pictures and the brass wall lamp
     P(.125, .815, 2.06, 'comic1', tilt=-.04); [card(.125, .15, (.955 + i * .150, Y1 - .006, 2.065 - .012 * i), pic('polaroids', (k / 4 + .004, .01, (k + 1) / 4 - .004, .99)), (0, (-.05, .06, -.03)[i], 0), depth=.0015, boost=1.3) for i, k in enumerate((1, 3, 0))]; P(.095, .83, 1.27, 'notes', tilt=.05, tape=False)
-    BX_, BZ_ = 1.165, 1.655
+    BX_, BZ_ = 1.165, 1.655; P(.25, 1.225, 1.145, 'car_911', tilt=-.02)
     with at(BX_, Y1 - .001, BZ_):
         for n_, (x_, z_, w_, h_) in corkboard().items(): spot('card_' + n_, (BX_ + x_ - w_ / 2, Y1 - .035, BZ_ + z_ - h_ / 2), (BX_ + x_ + w_ / 2, Y1 - .005, BZ_ + z_ + h_ / 2))
     spot('board', (BX_ - .21, Y1 - .04, BZ_ - .30), (BX_ + .21, Y1, BZ_ + .30), (BX_ - .215, Y1 - .98, BZ_ + .05), (BX_, Y1, BZ_ + .025))
@@ -109,9 +110,9 @@ ground = ((6, 6, .1), (0, 0, -.05), (0, 0, 0))
 drape(1.34, 1.18, (bx + .20, by - .36, .64), [((bw, bl, .20), (bx, by, .44), (0, 0, 0)), ((bw + .05, bl, .32), (bx, by, .19), (0, 0, 0)), ground], pic('duvet'), (0, 0, .10), res=.05, seed=3, thick=.035, stiff=5, crumple=.10, name='duvet', boost=1.1)
 drape(.80, .62, (bx + .10, by + .10, .74), [((bw, bl, .28), (bx, by, .47), (0, 0, 0)), ground], mat('#5470b4', .22), (0, 0, -.3), res=.05, frames=45, seed=9, thick=.022, stiff=3, crumple=.12, name='throw')
 for w, h, x, y, z, m, ro, s in ((.52, .38, -1.02, 1.52, .66, CREAM, (.55, .05, .12), 1), (.50, .36, -.60, 1.56, .68, YELLOW, (.70, 0, -.12), 5), (.46, .34, -.98, 1.28, .63, '#f0cf86', (.30, .05, -.2), 3), (.32, .32, -.52, 1.33, .67, '#4a66b0', (.55, .1, -.4), 8), (.30, .26, -.40, 1.60, .70, CREAM, (.8, 0, -.5), 11)): pillow(w, h, .085, (x, y, z), mat(m, .14), ro, s, boost=.9)
-CX, CY = -.515, .255; catz = max(top(CX + x, CY + y, 1.4) for x, y in ((-.15, .13), (-.08, .02), (0, 0), (.02, .1), (.1, -.09)))
+CX, CY = -.515, .255; catz = max(top(CX + x, CY + y, 1.4) for x, y in ((-.12, .11), (-.08, .02), (0, 0), (.02, .1), (.1, -.09), (-.12, -.08), (.02, -.15), (.13, .02)))
 with at(CX, CY, catz - .002, 0, 0, -.72, .94): cat(); hot['zzz'] = dict(c=tuple(lib._stack[-1] @ Vector((.12, 0, .21))))
-spot('cat', (CX - .37, CY - .20, catz - .02), (CX + .22, CY + .25, catz + .17))
+spot('cat', (CX - .21, CY - .22, catz - .02), (CX + .22, CY + .20, catz + .17))
 with at(-1.02, .52, top(-1.02, .52) + .005, 0, 0, .5): card(.19, .285, (0, 0, .004), pic('comic2'), (-pi / 2, 0, 0), depth=.006)
 # cabinet at the foot of the bed
 cx, cy, cz = -.80, -.32, .64; box((.86, .34, cz), (cx, cy, cz / 2), mat(NAVY, .16), .008); box((.90, .37, .028), (cx, cy, cz + .012), wn('x'), .005)
@@ -119,7 +120,6 @@ for s in (-1, 1): box((.40, .014, .54), (cx + s * .21, cy - .172, .33), mat('#2d
 card(.13, .088, (cx + .30, cy - .181, .50), pic('hello'), (0, .08, 0), depth=.001, boost=1.4); card(.11, .11, (cx + .17, cy - .181, .27), pic('record2'), (0, -.2, 0), depth=.001); card(.10, .10, (cx + .31, cy - .181, .20), pic('stickers', (.68, .55, .98, .98)), (0, .15, 0), depth=.001, boost=1.4)
 ct = cz + .026; z = stack(-.745, cy + .02, ct, 2, 61, .92); card(.15, .225, (-.52, cy - .02, ct + .003), pic('comic3'), (-pi / 2, 0, .3), depth=.004, boost=1.3)
 with at(-.965, cy + .035, ct, 0, 0, -.35, .98): dallah()
-spot('dallah', (-1.035, cy - .06, ct), (-.85, cy + .10, ct + .21))
 salt = Vector((-1.135, cy - .02, ct)); cyl(.06, .055, .03, salt + Vector((0, 0, .015)), wn('x'), seg=12); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.072)
 for v in bm.verts: v.co *= 1 + .22 * noise.noise(v.co * 22); v.co.z *= 1.35
 add(bm, glow('bedside', '#ff9a5c', 4), local=L(salt + Vector((0, 0, .115))), smooth=False, emit='bedside__core'); spot('salt', (-1.215, cy - .10, ct), (-1.055, cy + .07, ct + .22))
@@ -190,7 +190,7 @@ with group('W'):
     with at(X0, 0, 0, 0, 0, pi / 2):      # travel posters, sport and games between the shelves
         P = lambda *a, **k: poster(*a, y=-.002, **k)
         for i, (n_, t_) in enumerate((('city_paris', .012), ('city_istanbul', -.02), ('city_sf', .015), ('city_ad', -.01))): P(.40, -.35 - i * .43, 2.62 - .02 * (i % 2), n_, tilt=t_)
-        P(.38, -.35, 1.95, 'smash', tilt=-.02); P(.38, -.78, 1.93, 'game_ring', tilt=.015); P(.36, -.35, 1.34, 'goal', tilt=.02); P(.34, -1.225, 2.085, 'car_911', tilt=-.015)
+        P(.38, -.35, 1.95, 'smash', tilt=-.02); P(.38, -.78, 1.93, 'game_ring', tilt=.015); P(.36, -.35, 1.34, 'goal', tilt=.02)
         framed(.15, .20, -.74, 1.42, 'subway', INK); P(.14, -.72, 1.12, 'dunes', tilt=-.05)
         spot('polaroids', (.885, Y1 - .03, 1.965), (1.325, Y1 + .02, 2.155), (1.085, Y1 - .84, 2.05), (1.105, Y1, 2.045))
         spot('cities', (X0, -1.88, 2.30), (X0 + .03, -.14, 2.94), (.62, -1.02, 2.10), (X0, -1.0, 2.34))
@@ -246,7 +246,9 @@ with group('E'):
         box((.17, b - a, .024), (X1 - .085, (a + b) / 2, z), wd('y'), .003)
         with at(X1 - .085, b - .02, z + .012, 0, 0, -pi / 2):
             w = b - a
-            if i == 0: books(0, .01, 0, .42, .25, .13, 430); stack(.58, 0, 0, 5, 431, .8); q = pot(.82, 0, 0, .05, .08); bush(.82, 0, q, 12, .19, .8, 432); framed(.13, .17, 1.05, .10, 'comic1', INK, -.02, boost=2)
+            if i == 0: books(0, .01, 0, .42, .25, .13, 430); stack(.58, 0, 0, 5, 431, .8); q = pot(.79, 0, 0, .05, .08); bush(.79, 0, q, 12, .17, .8, 432, w=.24)
+            if i == 0:
+                with at(1.175, -.004, 0, 0, 0, 0, 1.08): f1car()
             if i == 1: stack(.13, 0, 0, 4, 433, .8); q = pot(.36, 0, 0, .05, .08, ORANGE); bush(.36, 0, q, 12, .18, .8, 434); books(.50, .01, 0, .36, .24, .13, 435); books(.98, .01, 0, .22, .22, .13, 436)
             if i == 2: books(0, .01, 0, .50, .27, .13, 437); q = pot(.64, 0, 0, .055, .09); bush(.64, 0, q, 14, .2, .8, 438); books(.78, .01, 0, .40, .25, .13, 439)
     for i, (y, z, l, f) in enumerate(((1.38, 1.80, .42, None), (.98, 2.17, .62, PINK), (1.08, 2.17, .85, PINK), (.90, 2.17, .40, None), (1.24, 1.45, .34, None), (.34, 2.10, .55, None), (1.30, 2.10, .40, None))): vine((X1 - .165, y, z), l, 440 + i, (-.045, 0), size=.072, fl=f)
@@ -283,10 +285,10 @@ with group('S'):
         for h, z in ((.60, .44), (.92, 1.36)):
             for q in (-1, 1): box((.235, .010, h), (q * .148, -.037, z), mat('#b98d68', .12), .008); box((.185, .010, h - .05), (q * .148, -.042, z), mat('#cfa980', .12), .006)
         for q in (-1, 1): box((.06, .055, 2.04), (q * .360, -.020, 1.02), wn('z'), .004)
-        box((.78, .055, .065), (0, -.020, 2.04), wn('x'), .004); box((.035, .006, .13), (-.272, -.038, .98), mat(BRASS), .002); cyl(.010, .010, .05, (-.272, -.06, 1.0), mat(BRASS), (pi / 2, 0, 0), 8); ball(.026, (-.272, -.088, 1.0), mat(BRASS), seg=12)
-        for z in (.30, 1.05, 1.80): box((.012, .008, .08), (.327, -.040, z), mat(BRASS), 0)
+        box((.78, .055, .065), (0, -.020, 2.04), wn('x'), .004); box((.035, .006, .13), (.272, -.038, .98), mat(BRASS), .002); cyl(.010, .010, .05, (.272, -.06, 1.0), mat(BRASS), (pi / 2, 0, 0), 8); ball(.026, (.272, -.088, 1.0), mat(BRASS), seg=12)
+        for z in (.30, 1.05, 1.80): box((.012, .008, .08), (-.327, -.040, z), mat(BRASS), 0)
         with at(0, -.035, 1.565): hoop()
-        poster(.33, .02, 2.40, 'car_skyline', y=-.002, tilt=-.015); poster(.105, .16, .98, 'hello', y=-.048, tilt=.06, tape=False)
+        poster(.33, .02, 2.40, 'car_skyline', y=-.002, tilt=-.015); poster(.105, -.15, .98, 'hello', y=-.048, tilt=.06, tape=False)
 RIM = Vector((DX, Y0 + .17, 1.565)); hot['rim'] = dict(c=tuple(RIM)); spot('hoop', (DX - .21, Y0 + .03, 1.42), (DX + .21, Y0 + .28, 1.84), (.12, .62, 1.38), (DX, Y0, 1.22))
 
 # ============================================================ floor
@@ -312,6 +314,8 @@ with part('ball', (.62, -1.38, .115)):
 spot('ball', (.50, -1.50, 0), (.74, -1.26, .24))
 for s, (x, y, rz) in zip((-1, 1), ((.10, -1.64, .5), (.27, -1.57, .95))):
     with at(x, y, 0, 0, 0, rz, 1.05): sneaker('#d8303f', INK, s)
+for i, (k, x, y, a, s) in enumerate((('samba', -1.335, -1.565, .06, 1), ('samba', -1.325, -1.452, -.05, -1), ('force', -1.325, -1.300, .08, 1), ('force', -1.285, -1.175, -.10, -1))):      # under the ladder shelf
+    with at(x + .05, y, 0, 0, 0, pi / 2 + a, .98): lowtop(k, s)
 spot('sneakers', (-.04, -1.80, 0), (.42, -1.42, .2))
 with at(.82, -.62, .05, pi / 2 + .2, 0, .8): shuttle()
 with at(.02, -1.30, .038, pi / 2 + .2, 0, 2.2): shuttle(TEAL)
@@ -319,6 +323,10 @@ cyl(.034, .034, .38, (1.10, -1.42, .034), mat(TEAL), (pi / 2, 0, .5), 12); cyl(.
 # corner lamp, mini basketball, laundry
 LX, LY = 1.30, -1.74
 with at(LX, LY, 0): lh = floorlamp()
+with group('S'):
+    with at(LX, Y0, 1.10, 0, 0, pi): mirror(.36, 1.06)      # behind the lamp
+    with at(.17, Y0, 1.16, 0, 0, pi, 1.15): switch()      # for the fairy lights, on the handle side of the door
+spot('fairyswitch', (.10, Y0, 1.07), (.24, Y0 + .04, 1.25))
 spot('floorlamp', (LX - .19, LY - .19, lh - .24), (LX + .19, LY + .19, lh + .16))
 with part('hoopball', (.99, -1.68, .063)):
     with at(.99, -1.68, .063, .5, .3, .4): basketball()
@@ -372,6 +380,7 @@ bpy.context.scene['walls'] = json.dumps({'N': [0, 1, Y1], 'E': [1, 0, X1], 'S': 
 bpy.context.scene['spots'] = json.dumps({'spots': hot, 'pivots': lib.pivots, 'window': [WX0, WX1, WZ0, WZ1]})
 for k, v in emissive.items():
     for o in v: o['emit'] = k
+flat = [o.name for o in objs if any(p.area < 1e-11 for p in o.data.polygons)]; assert not flat, f'faces without area, which crash the packing of the bake: {flat}'
 tris = {}
 for o in objs: tris[o['grp']] = tris.get(o['grp'], 0) + sum(len(p.vertices) - 2 for p in o.data.polygons)
 big = {}

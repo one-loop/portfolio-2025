@@ -42,6 +42,8 @@ export default class ComicRoom {
     this.dprCap = MAX_DPR;
     this.slow = 0;
     this.spin = 0; // speed of the record
+    this.arm = 0; // where its arm is: 0 on the rest, 1 on the record
+    this.played = 0; // seconds since the arm came down
     this.focused = null;
 
     this.renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, stencil: false, alpha: true, powerPreference: 'high-performance' });
@@ -239,6 +241,7 @@ export default class ComicRoom {
     this.hoopHome = this.parts.hoopball?.[0].position.clone();
     this.scene.updateMatrixWorld(true);
     this.setClock();
+    this.flipSwitch();
     if (this.reduceMotion) [0.12, 0.42, 0.68].forEach((still) => this.snore({ still }));
     this.syncLights();
     this.renderer.compile(this.scene, this.camera);
@@ -246,7 +249,13 @@ export default class ComicRoom {
 
   // ------------------------------------------------------------ what the page can ask for
   /** Changes lights, weather or time of day: set({ night: 1, rain: 0 }) */
-  set(next) { Object.assign(this.goal, next); this.wake(); }
+  set(next) { Object.assign(this.goal, next); this.flipSwitch(); this.wake(); }
+
+  /** The switch by the door follows the fairy lights, whatever turned them on or off. */
+  flipSwitch() { this.turn('rocker', 'x', this.goal.fairy > 0.5 ? 0.17 : -0.17); }
+
+  /** Turns a moving piece around one of its axes. */
+  turn(name, axis, angle) { this.parts[name]?.forEach((m) => { m.rotation[axis] = angle; m.updateMatrix(); m.updateMatrixWorld(true); }); }
 
   /** 'day', 'dusk' or 'night'. The afternoon has its own light and view, fetched the first time. Resolves to false if that fails. */
   async setTime(name) {
@@ -277,7 +286,7 @@ export default class ComicRoom {
   setClock(hours = 10.2) { this.hours = hours; this.moveHands(); }
 
   moveHands() {
-    for (const [name, turns] of [['hour', this.hours / 12], ['minute', this.hours % 1]]) this.parts[name]?.forEach((m) => { m.rotation.z = -turns * Math.PI * 2; m.updateMatrix(); m.updateMatrixWorld(true); });
+    for (const [name, turns] of [['hour', this.hours / 12], ['minute', this.hours % 1]]) this.turn(name, 'z', -turns * Math.PI * 2);
     this.wake();
   }
 
@@ -570,6 +579,7 @@ export default class ComicRoom {
       if (this.now.comic > 0 && frame !== this.print.uniforms.uFrame.value) { this.print.uniforms.uFrame.value = frame; this.printDirty = true; }
     }
     if (this.tv.active && this.tv.update(dt)) this.wake();
+    this.moveArm(eased);
     if (this.bounce) this.roll(eased);
     if (this.shot) this.throwBall(eased);
     if (this.sceneDirty || this.printDirty) this.render();
@@ -588,6 +598,18 @@ export default class ComicRoom {
     this.pigeon.update(dt, this.time, this.now.night < 0.5 && !this.blocks('N'), this.focused === 'window' && this.camera.aspect > 1.2 ? 0.83 : 0.42); // clear of the buttons in the close-up, and of the Macintosh from further away
     this.spin += ((this.spinGoal || 0) - this.spin) * Math.min(1, dt * 1.6);
     if (this.spin > 0.01) this.parts.vinyl?.forEach((m) => { m.rotation.y -= this.spin * dt * 3.49; m.updateMatrix(); m.updateMatrixWorld(true); });
+  }
+
+  /** The arm of the record player: over to the edge of the record, slowly inwards while it plays, and back to its rest. */
+  moveArm(dt) {
+    const goal = this.spinGoal ? 1 : 0, from = this.arm;
+    if (this.arm !== goal) this.arm = this.reduceMotion ? goal : THREE.MathUtils.clamp(this.arm + Math.sign(goal - this.arm) * dt / 1.2, 0, 1);
+    if (this.arm === 0) this.played = 0; else if (goal) this.played += dt;
+    if (this.arm === from && !(goal && !this.reduceMotion)) return;
+    const over = this.arm * this.arm * (3 - 2 * this.arm);
+    this.parts.arm?.forEach((m) => { this.armHeight ??= m.position.y; m.position.y = this.armHeight + Math.sin(Math.PI * this.arm) * 0.008; });
+    this.turn('arm', 'y', -over * (0.32 + 0.24 * Math.min(1, this.played / 200)));
+    if (this.arm !== from) this.wake();
   }
 
   /** The football: three bounces on the spot. */

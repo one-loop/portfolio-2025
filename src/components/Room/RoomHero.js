@@ -17,11 +17,10 @@ const PAGES = { About: '/about', Projects: '/projects', Experience: '/experience
 const SIDE_BY_SIDE = '(min-width: 900px) and (min-aspect-ratio: 5/4)';
 const WEATHER = [['rain', 'Rain', Rain], ['snow', 'Snow', Snow], ['clear', 'Clear', Clear]];
 const TIMES = [['day', 'Afternoon', Sun], ['dusk', 'Dusk', Sunset], ['night', 'Late night', Moon]];
-const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon' };
+const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
 const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', board: 'See my projects', skylight: 'Look up', cities: 'See the posters', polaroids: 'See my photos', hoop: 'Shoot some hoops' };
-const LABELS = { ...STOPS, ps2: STOPS.tv, game: 'Shoot', hoopball: 'Throw the ball', floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', dallah: 'Dallah, an Arabic coffee pot', pigeon: 'Say hi' };
-const RHYTHMS = ['blink... blink...', 'nice and slow', 'morse code?'];
+const LABELS = { ...STOPS, ps2: STOPS.tv, game: 'Shoot', hoopball: 'Throw the ball', floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi' };
 const timeOf = (goal) => (goal.day ? 'day' : goal.night ? 'night' : 'dusk');
 
 const localTime = () => {
@@ -183,8 +182,7 @@ export default function RoomHero() {
       if (name === 'card') { openCard(pinned.find((p) => p.key === detail)); return; }
       if (name === 'pigeon') { if (room().pigeon.scare()) { sound.current?.play('coo'); say('coo!', at); } return; }
       if (name === 'tuktuk') { sound.current?.play('horn'); say('toot toot!', at); return; }
-      if (name === 'dallah') { say('gahwa?', at); return; }
-      if (name === 'circuit') { sound.current?.play('click'); const r = room().tinker(); say(r === true ? 'on' : r === false ? 'off' : RHYTHMS[r], at); return; }
+      if (name === 'circuit') { sound.current?.play('click'); room().tinker(); return; }
       if (name === 'pin') { if (detail !== 'ball') visit(detail); return; }
       if (LAMPS[name]) { toggleLamp(LAMPS[name]); return; }
       if (name === 'cat') { room().pet(); sound.current?.play('purr'); say('purrrr', at); return; }

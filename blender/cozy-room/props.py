@@ -150,7 +150,9 @@ def turntable():
         for i, lp in enumerate(f.loops): lp[uv].uv = (.5 + .5 * math.cos(2 * pi * i / 24), .5 + .5 * math.sin(2 * pi * i / 24))
         add(bm, pic('record0'), keep=True); cyl(.003, .003, .012, (-.045, 0, .120), mat(WHITE), seg=6)
         box((.05, .012, .0008), (.045, 0, .1156), mat('#8a88c0', 0), 0, oid=NO_INK)
-    cyl(.022, .022, .03, (.165, .115, .110), mat('#aeb4cc'), seg=12); tube([(.165, .115, .130), (.165, -.02, .128), (.125, -.095, .122)], .005, mat('#d9dce8'), 6); box((.022, .034, .012), (.115, -.108, .121), mat(INK), .002, (0, 0, -.5)); [cyl(.010, .010, .012, (.175, -.10 - i * .03, .104), mat(BRASS), seg=8) for i in range(2)]
+    cyl(.022, .022, .03, (.165, .115, .110), mat('#aeb4cc'), seg=12); [cyl(.010, .010, .012, (.175, -.10 - i * .03, .104), mat(BRASS), seg=8) for i in range(2)]; box((.016, .010, .020), (.149, -.020, .108), mat('#aeb4cc'), .002)      # arm base, buttons, arm rest
+    with part('arm', (.165, .115, .124)):      # the website swings it over the record
+        cyl(.013, .013, .016, (.165, .115, .131), mat('#d9dce8'), seg=12); tube([(.171, .150, .133), (.165, .115, .133), (.165, -.02, .130), (.125, -.095, .124)], .005, mat('#d9dce8'), 6); cyl(.012, .012, .024, (.1705, .148, .133), mat('#8088a0'), (pi / 2, 0, -.15), 12); box((.022, .034, .010), (.115, -.108, .1235), mat(INK), .002, (0, 0, -.5))
 def speaker(h=.34, c=WALNUT):
     box((.20, .19, h), (0, 0, h / 2), wood(c, 'z'), .006); box((.18, .006, h - .02), (0, -.095, h / 2), mat(INK), 0)
     for r, z in ((.070, h * .34), (.034, h * .76)): lathe([(r, 0), (r * .92, .006), (r * .80, .003), (r * .30, -.014 * r / .07), (r * .26, .002), (0, .006)], (0, -.098, z), mat('#565c86'), (pi / 2, 0, 0), 16)
@@ -189,13 +191,13 @@ def smoothpath(pts, n=6):
     P = [Vector(p) for p in pts]; P = [P[0]] + P + [P[-1]]; out = []
     for a, b, c, d in zip(P, P[1:], P[2:], P[3:]): out += [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for t in [i / n for i in range(n)]]
     return out + [P[-1]]
-def decal(tree, path, width, look, m, lift=.0016, across=4, **k):
+def decal(tree, path, width, look, m, lift=.0016, across=4, taper=None, **k):
     """A painted stroke with round ends, laid onto a surface along the direction look."""
     path = smoothpath(path, 7); look = Vector(look).normalized(); n = len(path); L_ = [0]
     for a, b in zip(path, path[1:]): L_.append(L_[-1] + (b - a).length)
     bm = bmesh.new(); rows = []
     for i, p in enumerate(path):
-        t = (path[min(n - 1, i + 1)] - path[max(0, i - 1)]).normalized(); side = t.cross(look).normalized(); e = min(L_[i], L_[-1] - L_[i]) / (width / 2); w = width / 2 * math.sqrt(max(.02, 1 - (1 - min(1, e)) ** 2)); row = []
+        t = (path[min(n - 1, i + 1)] - path[max(0, i - 1)]).normalized(); side = t.cross(look).normalized(); e = min(L_[i], L_[-1] - L_[i]) / (width / 2); w = width / 2 * (taper(i / (n - 1)) if taper else math.sqrt(max(.02, 1 - (1 - min(1, e)) ** 2))); row = []
         for j in range(across + 1):
             q = p + side * w * (2 * j / across - 1); hit = tree.ray_cast(q - look * .3, look)
             row.append(bm.verts.new(hit[0] + hit[1] * lift) if hit[0] else None)
@@ -214,27 +216,92 @@ def fade(name, c1, c2, a, b):
         r = N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color = hexc(c1); r.color_ramp.elements[1].color = hexc(c2); L_.new(g.outputs['Position'], s.inputs[0]); L_.new(s.outputs[0], t.inputs[0]); L_.new(t.outputs['Value'], r.inputs[0]); _paint(nt, r.outputs[0], bs, .06, (5, 5, 5)); _mats[('f', name)] = m
     return _mats[('f', name)]
 def cat():
-    """Ginger tabby flat out on its belly, head towards +x, tail swept round to -y. One soft bean: the head is just its front end."""
+    """Ginger tabby asleep in a ball: round back, chin on the tail, which comes round the -y side to the front. Face towards +x."""
     from mathutils.bvhtree import BVHTree
-    fur = fade('fur', '#cc4c14', '#fb9428', (-.24, 0, 0), (.13, 0, .08)); st, cr, pk = mat('#c23a10', .03), mat('#fff0d2', .02), mat('#ef6a50', .03)
-    tail = smoothpath([(-.195, 0, .050), (-.254, .002, .039), (-.308, -.022, .031), (-.341, -.070, .028), (-.343, -.128, .027), (-.314, -.180, .026)], 6); tr = [.033 - .008 * min(1, i / 10) for i in range(len(tail))]
-    body = blob([((-.142, 0, .070), (.094, .093, .071)), ((-.080, 0, .071), (.100, .095, .072)), ((-.006, 0, .069), (.104, .091, .070)), ((.062, 0, .066), (.090, .089, .066)), ((.112, 0, .060), (.080, .088, .058)), ((.146, 0, .046), (.056, .070, .043)),
-        [((-.150, -.066, .034), .036), ((-.134, -.108, .026), .027)], [((-.150, .066, .034), .036), ((-.142, .108, .026), .027)],
-        [((.070, -.062, .034), .034), ((.112, -.100, .026), .027), ((.136, -.112, .026), .026)], [((.070, .062, .034), .034), ((.118, .098, .026), .027), ((.148, .106, .026), .026)], [(p, r) for p, r in zip(tail, tr)],
-        *[[((.094, s * .037 + u, .098), .014), ((.093, s * .039 + u * .74, .128), .0125), ((.091, s * .041 + u * .22, .156), .0105)] for s in (-1, 1) for u in (-.028, -.014, 0, .014, .028)]], voxel=.0055, keep=.22)      # the ears melt into the head
-    tree = BVHTree.FromBMesh(body); q = dict(oid=970); down = (0, 0, -1)
-    with breathe(lambda p: .04 + max(0, p.z - .03) / .13 * math.exp(-((p.x + .06) / .15) ** 2)):
+    fur = fade('fur', '#cc4c14', '#fb9428', (-.17, 0, 0), (.13, 0, .09)); st, cr, pk = mat('#c23a10', .03), mat('#fff0d2', .02), mat('#ef6a50', .03); q = dict(oid=970); down = (0, 0, -1)
+    body = blob([((-.050, .004, .078), (.128, .132, .084)), ((-.012, -.080, .060), (.096, .078, .064)), ((-.010, .080, .058), (.086, .068, .062)), ((.050, 0, .070), (.080, .092, .068)), ((.096, 0, .070), (.080, .092, .064)), ((.128, 0, .056), (.058, .074, .045)),
+        *[[((.082, s * .040 + u, .112), .014), ((.081, s * .043 + u * .74, .142), .0125), ((.079, s * .045 + u * .22, .170), .0105)] for s in (-1, 1) for u in (-.028, -.014, 0, .014, .028)]], voxel=.0055, keep=.17)      # the ears melt into the head
+    path = smoothpath([(-.130, -.070, .046), (-.104, -.130, .038), (-.034, -.166, .033), (.052, -.160, .030), (.124, -.122, .029), (.170, -.064, .028), (.186, .006, .027), (.174, .062, .027)], 5); tr = [.034 - .007 * min(1, i / 12) for i in range(len(path))]
+    tail = blob([[(p, r) for p, r in zip(path, tr)]], voxel=.0055, keep=.18); tree, tt = BVHTree.FromBMesh(body), BVHTree.FromBMesh(tail)
+    with breathe(lambda p: .04 + max(0, p.z - .03) / .13 * math.exp(-((p.x + .06) / .12) ** 2)):
         add(body, fur, name='cat', boost=1.7, **q)
-        for x, y0, y1 in ((-.170, .060, -.060), (-.102, .068, -.068), (-.034, .062, -.062)): decal(tree, [(x + .020 * math.sin(pi * t), y0 + (y1 - y0) * t, 0) for t in [i / 6 for i in range(7)]], .027, down, st, across=6, boost=1.4, **q)
-        for i in range(7, len(tail) - 3, 5):      # tail rings
-            p, t = tail[i], (tail[i + 1] - tail[i - 1]).normalized(); n = Vector((-t.y, t.x, 0)); decal(tree, [p + n * tr[i] * .88 * u - t * .006 * (1 - u * u) for u in (-1, -.6, 0, .6, 1)], .017, down, st, .0013, boost=2, **q)
-    for x, y, r in ((-.125, -.117, .0228), (-.134, .117, .0228), (.147, -.117, .0220), (.160, .109, .0220)): ball(r, (x, y, .0232), cr, (1.04, 1.04, .98), seg=16, **q)
-    face = Vector((-.70, 0, -.71))
+        for x, y0, y1 in ((-.132, .064, -.064), (-.080, .086, -.086), (-.026, .078, -.078)): decal(tree, [(x + .022 * math.sin(pi * t), y0 + (y1 - y0) * t, 0) for t in [i / 6 for i in range(7)]], .026, down, st, across=6, boost=1.4, **q)
+    add(tail, fur, name='cat', boost=1.5, oid=971)
+    for i in range(6, len(path) - 3, 5):      # tail rings
+        p, t = path[i], (path[i + 1] - path[i - 1]).normalized(); n = Vector((-t.y, t.x, 0)); decal(tt, [p + n * tr[i] * .88 * u - t * .006 * (1 - u * u) for u in (-1, -.6, 0, .6, 1)], .017, down, st, .0013, boost=2, oid=971)
+    for x, y in ((.138, .092), (.088, -.112)): ball(.0235, (x, y, .0235), cr, (1.15, 1.04, .98), seg=16, boost=1.4, oid=973 if y > 0 else 974)      # one front and one back paw peek out
+    face = Vector((-.72, 0, -.69))
     for s in (-1, 1):
-        decal(tree, [(.163, s * .040, .09), (.163, s * .060, .085), (.157, s * .078, .08)], .034, face, pk, .0010, across=6, boost=3, **q)
-        decal(tree, [(.149, s * .028, .1), (.150, s * .041, .095), (.156, s * .054, .088)], .0125, face, mat('#16030c', 0), .0024, across=5, boost=3, **q)
-        decal(tree, [(.12, s * .039, .119), (.12, s * .040, .131), (.12, s * .041, .144)], .022, (-1, 0, -.12), mat('#f0694a', .02), .0026, across=6, boost=3, **q)
-    ball(.0125, (.196, 0, .034), mat('#ff8f9c', .02), (.9, 1.15, .75), seg=12, boost=3, oid=972)      # tongue, and no nose
+        decal(tree, [(.146, s * .040, .106), (.146, s * .060, .101), (.140, s * .078, .096)], .033, face, pk, .0010, across=6, boost=3, **q)
+        decal(tree, [(.134, s * .027, .114), (.135, s * .040, .109), (.140, s * .053, .102)], .0125, face, mat('#16030c', 0), .0024, across=5, boost=3, **q)
+        decal(tree, [(.12, s * .042, .134), (.12, s * .043, .146), (.12, s * .044, .159)], .022, (-1, 0, -.12), mat('#f0694a', .02), .0026, across=6, boost=3, **q)
+    ball(.0125, (.186, 0, .052), mat('#ff8f9c', .02), (.9, 1.15, .75), seg=12, boost=3, oid=972)      # tongue, and no nose
+def lowtop(kind, side=1):
+    """A low trainer, toe towards -y, sole on z = 0, 28 cm long. kind: 'samba' (black, white stripes, gum sole) or 'force' (all white, thick sole)."""
+    from mathutils.bvhtree import BVHTree
+    force = kind == 'force'; N = 16; up = .034 if force else .020; fat = 1.06 if force else .95; c = mat('#f7f5ef', .04) if force else mat('#1d1c26', .08); mark = mat('#b9c0d2', .03) if force else mat('#fbf8f0', .02); lace = mat('#ffffff', 0); id_ = dict(oid=987 if force else 988)
+    prof = [(-.141, .024, .024), (-.130, .040, .038), (-.104, .049, .048), (-.064, .049, .058), (-.022, .045, .076), (.022, .041, .088), (.066, .040, .087), (.104, .038, .094), (.126, .025, .082)]      # y, half width, height above the sole
+    bend = lambda y: side * .007 * math.sin(max(0, -y) * 12)
+    ring = lambda y, w, h: [(fat * w * math.copysign(abs(math.cos(a)) ** .7, math.cos(a)) * (1 - .34 * max(0, math.sin(a)) * min(1, h / .08)) + bend(y), y, up - .004 + h * max(0, math.sin(a)) ** .62) for a in [pi * 2 * i / N for i in range(N)]]
+    bm = bmesh.new(); V = [[bm.verts.new(p) for p in ring(*q)] for q in prof]
+    for a, b in zip(V, V[1:]):
+        for i in range(N): j = (i + 1) % N; bm.faces.new([a[i], a[j], b[j], b[i]])
+    bm.faces.new(V[0][::-1]); bm.faces.new(V[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); tree = BVHTree.FromBMesh(bm); add(bm, c, boost=1.6, **id_)
+    out = [(p[1] * fat * 1.09, p[0] * 1.035) for p in prof]; o2 = out + [(-x, y) for x, y in out[::-1]]
+    def slab(z0, z1, m, k): loft([[(x * k + bend(y), y * (1 + (k - 1) * .4), z) for x, y in o2] for z in (z0, z1)], m, smooth=False, boost=1.3)
+    if force: slab(0, .010, mat('#e6e8ee', .03), .97); slab(.010, up, mat('#fbfaf6', .03), 1.0)
+    else: slab(0, up, mat('#b8763a', .08), 1.0)
+    ball(1, (0, .070, up + .083), mat('#2b2a3a' if not force else '#d5dae6', .05), (.0265 * fat, .044, .012), seg=14, boost=1.2); tube([(.0285 * fat * math.cos(a), .070 + .047 * math.sin(a), up + .087 + .005 * math.sin(a)) for a in [2 * pi * i / 16 for i in range(16)]], .0052, c, 6, True)      # opening
+    box((.036, .036, .007), (0, .014, up + .090), c if force else mat('#fbf8f0', .03), .003, (.62, 0, 0), boost=1.3)      # tongue
+    down = (0, 0, -1)
+    if force: [ball(.0024, (x + bend(-.095), y, tree.ray_cast(Vector((x, y, .3)), Vector(down))[0].z), mat('#aab2c6', 0), (1, 1, .4), seg=6, oid=NO_INK) for x in (-.014, 0, .014) for y in (-.105, -.092)]
+    else: decal(tree, [(bend(-.12), -.122, 0), (bend(-.09), -.092, 0), (bend(-.06), -.066, 0)], .046, down, mat('#c9c0ae', .08), .0014, across=6, boost=2)      # suede toe
+    for i in range(5): t = i / 4; y = -.052 + .058 * t; decal(tree, [(-.017 - .003 * t, y, 0), (0, y - .002, 0), (.017 + .003 * t, y, 0)], .0062, down, lace, .0036, across=2, boost=2, oid=NO_INK)
+    for s in (-1, 1):
+        look = (-s, 0, 0)
+        if force: decal(tree, [(0, -.052, up + .036), (0, -.044, up + .020), (0, -.018, up + .015), (0, .030, up + .031), (0, .088, up + .056)], .024, look, mark, .0016, across=4, boost=2.4, taper=lambda t: .10 + .95 * math.sin(pi * min(1, t * 1.02) ** .62))      # the swoosh
+        else: [decal(tree, [(0, y0, up + .008), (0, y0 + .017, up + .056)], .0085, look, mark, .0014, across=3, boost=2.4) for y0 in (-.036, -.017, .002)]      # three stripes
+    decal(tree, [(-.012, .2, up + .050), (.012, .2, up + .050)], .026, (0, -1, 0), mark if force else mat('#fbf8f0', .02), .0014, across=4, boost=2)
+def f1car():
+    """Formula 1 car on a plinth, scale 1:20, 27 cm long, nose towards +x. Red, so it stands out from the blue wall."""
+    body, dk_, yel, wh = mat('#e3222f', .04), mat('#15151f', .06), mat('#ffc72c', .03), mat('#f8f5ee', .02)
+    box((.310, .120, .014), (0, 0, .007), wood(WALNUT, 'x'), .003); box((.050, .012, .0012), (.100, -.0605, .007), mat(BRASS), 0, (pi / 2, 0, 0))
+    with at(0, 0, .014):
+        oval = lambda x, w, z0, z1, n=12: [(x, w * math.copysign(abs(math.cos(a)) ** .8, math.cos(a)), (z0 + z1) / 2 + (z1 - z0) / 2 * math.copysign(abs(math.sin(a)) ** .8, math.sin(a))) for a in [2 * pi * i / n + pi / n for i in range(n)]]
+        prism([(-.108, -.030), (-.108, .030), (-.080, .040), (.030, .040), (.052, .022), (.052, -.022), (.030, -.040), (-.080, -.040)], .004, (0, 0, .0105), dk_, (-pi / 2, 0, 0), boost=1.3)      # floor
+        loft([oval(.128, .0055, .013, .020), oval(.100, .0095, .013, .027), oval(.060, .0135, .011, .035), oval(.030, .0165, .010, .040), oval(.008, .0175, .010, .041)], body, boost=2.5)      # nose
+        loft([oval(.1285, .0060, .0125, .0205), oval(.112, .0088, .0125, .0250)], yel, boost=2.5)
+        loft([oval(-.014, .0165, .010, .041), oval(-.024, .0150, .010, .058), oval(-.050, .0125, .010, .054), oval(-.085, .0080, .012, .040), oval(-.114, .0050, .014, .028)], body, boost=2.5)      # engine cover
+        box((.024, .031, .026), (-.003, 0, .024), body, .003, boost=2); box((.017, .020, .002), (.000, 0, .0378), dk_, 0)      # cockpit
+        ball(.0088, (-.004, 0, .0450), yel, seg=12, boost=2.5); box((.007, .0145, .0040), (.0028, 0, .0458), dk_, .001, boost=2); box((.006, .012, .008), (-.0215, 0, .0560), dk_, .001)      # helmet and air intake
+        tube([(.020, 0, .040), (.017, 0, .0535), (.010, .0105, .0550), (-.006, .0150, .0545), (-.020, .0135, .0510)], .0018, dk_, 6); tube([(.017, 0, .0535), (.010, -.0105, .0550), (-.006, -.0150, .0545), (-.020, -.0135, .0510)], .0018, dk_, 6)      # halo
+        prism([(-.040, .052), (-.100, .036), (-.106, .050), (-.066, .056)], .0016, (0, -.0008, 0), body, boost=1.6)
+        for s in (-1, 1):
+            loft([[(x, s * y, z) for y, z in ((.012, .013), (o, .013), (o, z1), (.012, z1 + .003))] for x, o, z1 in ((.022, .030, .029), (.010, .037, .033), (-.030, .035, .031), (-.066, .024, .023), (-.090, .015, .018))], body, boost=2)      # side pods
+            box((.0015, .018, .012), (.0222, s * .023, .022), dk_, 0); box((.040, .0008, .0050), (-.010, s * .0368, .0245), wh, 0, (0, 0, s * -.035), boost=2); box((.030, .0008, .0060), (-.064, s * .0112, .037), yel, 0, (0, .35, s * .16), boost=2)
+            for x, r, w in ((.086, .0180, .0150), (-.094, .0185, .0200)):
+                y = s * (.050 - w / 2); cyl(r, r, w, (x, y, r), mat('#1a1a22', .05), (pi / 2, 0, 0), 22, .0022, boost=1.6); cyl(r * .60, r * .60, .0012, (x, y + s * w / 2, r), mat('#50566a', .04), (pi / 2, 0, 0), 16, boost=2); tube([(x + r * .74 * math.cos(a), y + s * (w / 2 + .0004), r + r * .74 * math.sin(a)) for a in [2 * pi * i / 20 for i in range(20)]], .0009, wh, 4, True, oid=NO_INK, boost=2); cyl(.0032, .0032, .003, (x, y + s * w / 2, r), mat(BRASS), (pi / 2, 0, 0), 8)
+                for dx, z0, z1 in ((.014, .030, .026), (-.012, .030, .026), (.012, .016, .012), (-.012, .016, .012)): tube([(x + dx, s * .009, z0), (x, s * (.050 - w), z1)], .0011, dk_, 4)
+            box((.034, .0016, .017), (.128, s * .0480, .0130), body, 0, boost=1.6); box((.030, .0016, .030), (-.127, s * .0360, .0490), body, 0, boost=1.6); box((.020, .0004, .008), (-.127, s * .0370, .0540), wh, 0, boost=2)      # wing ends
+            box((.004, .0040, .0055), (.024, s * .0245, .0430), body, .001); tube([(.018, s * .015, .037), (.024, s * .0240, .042)], .0008, dk_, 4)      # mirrors
+        for x, z, w, r, m in ((.134, .0070, .020, .05, dk_), (.123, .0105, .012, -.18, body), (.115, .0145, .010, -.32, yel)): box((w, .096, .0018), (x, 0, z), m, 0, (0, -r, 0), boost=1.6)
+        for x, z, w, r, m in ((-.122, .0560, .020, .22, body), (-.134, .0625, .012, .55, yel), (-.124, .0330, .014, .15, dk_)): box((w, .072, .0020), (x, 0, z), m, 0, (0, r, 0), boost=1.6)
+        box((.006, .003, .036), (-.120, 0, .038), dk_, 0); box((.003, .006, .006), (-.117, 0, .020), wh, 0)
+def mirror(w=.38, h=1.12):
+    """Arched wall mirror in a thin brass frame, facing -y. What it shows was rendered from the room itself, see the README."""
+    r = w / 2; arch = lambda k: [(-r - k, -h / 2 - k), (r + k, -h / 2 - k)] + [((r + k) * math.cos(a), h / 2 - r + (r + k) * math.sin(a)) for a in [pi * i / 16 for i in range(17)]]
+    prism([(-r, -h / 2), (r, -h / 2), (r, 0), (-r, 0)], .008, (0, -.014, 0), pic('mirror0'), img=True, boost=1.3, oid=989); prism([(-r, 0), (r, 0)] + arch(0)[2:], .008, (0, -.014, 0), pic('mirror1'), img=True, boost=1.3, oid=989); prism(arch(.010), .010, (0, -.0105, 0), mat(BRASS, .08), oid=990); tube([(x, -.014, z) for x, z in arch(.008)], .0085, mat(BRASS, .08), 6, True, oid=990)
+def switch():
+    """Light switch, facing -y. The rocker is a part of its own."""
+    box((.080, .007, .120), (0, -.0035, 0), mat('#f6f1e4', .03), .003, boost=2.5); box((.044, .003, .072), (0, -.0078, 0), mat('#cfc8b8', .03), .001, boost=2)
+    with part('rocker', (0, -.0075, 0)): box((.037, .009, .064), (0, -.0105, 0), mat('#fffdf6', .02), .002, boost=2.5); ball(.0035, (0, -.0152, .021), mat('#ff9a4a', 0), (1, .4, 1), seg=8, boost=3)
+def blind(w, drop, n=7):
+    """Slatted wooden shutter, let down a little way from its rail. Top edge at the origin, facing -y."""
+    m = wood('#c98746', 'x'); box((w, .050, .042), (0, 0, -.021), wood('#b5702f', 'x'), .005, boost=1.2)
+    for i in range(n): box((w - .02, .038, .0045), (0, 0, -.052 - (drop - .075) * i / (n - 1)), m, 0, (.50, 0, 0), boost=1.1, oid=991 + i % 2)
+    box((w - .02, .036, .016), (0, 0, -drop), wood('#b5702f', 'x'), .004)
+    for x in (-w * .36, 0, w * .36): [tube([(x, y, -.040), (x, y, -drop)], .0016, mat('#f3ead4', 0), 4, oid=NO_INK) for y in (-.019, .019)]
+    for x, l in ((w / 2 - .055, .30), (w / 2 - .075, .24)): tube([(x, -.027, -.03), (x, -.027, -drop - l)], .0020, mat('#f3ead4', 0), 4); cyl(.005, .008, .028, (x, -.027, -drop - l - .012), wood('#b5702f', 'z'), seg=8)
 def dallah():
     """Brass coffee pot with a beak, .21 m tall, spout towards +x, and two small cups."""
     b = mat('#e0a63f', .10); hi = mat('#a86c26', .08)
