@@ -112,7 +112,7 @@ export default function Portfolio2027() {
             <figcaption><span>Figure 2.</span> The original room and the one it became, from the same side. The posters in the 2023 version are left blank here.</figcaption>
           </figure>
           <p>
-            To bring it to this site, I gave Claude, Anthropic’s AI model, a picture of my room and asked it to build on it. It rebuilt the room in the same layout, added detail, gave it the comic look and made it light enough to run in a browser. I decided what to add and change, and kept sending it back until it felt right. Claude wrote the Blender scripts, the shaders and most of the code around them.
+            To bring it to this site, I gave Claude Opus 5.6, Anthropic’s AI model, my room model and asked it to build on it. It rebuilt the room in the same layout, added detail, gave it the comic look and made it light enough to run in a browser. I decided what to add and change, and kept sending it back until it felt right. Claude wrote the Blender scripts, the shaders and most of the code around them.
           </p>
         </section>
 
