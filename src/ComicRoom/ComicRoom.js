@@ -594,6 +594,14 @@ export default class ComicRoom {
     return { x: (v.x * 0.5 + 0.5) * this.size.w, y: (0.5 - v.y * 0.5) * this.size.h, front: v.z < 1 };
   }
 
+  /** The edges of a card on the corkboard, in CSS pixels. */
+  cardEdges(name) {
+    const box = this.cards?.find((card) => card.name === name)?.box;
+    if (!box) return null;
+    const a = this.project(new THREE.Vector3(box.min.x, box.max.y, box.max.z)), b = this.project(new THREE.Vector3(box.max.x, box.min.y, box.max.z));
+    return { left: a.x, top: a.y, right: b.x, bottom: b.y };
+  }
+
   marker(name) {
     const s = this.spots?.[name];
     if (!s) return null;

@@ -71,6 +71,12 @@
 .room-pin { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; }
 .room-pin .room-caption { transform: translate(-50%, -150%); }
 .room-pin[data-hidden='true'] { opacity: 0; }
+
+/* what a project on the corkboard is about, under its card */
+.room-note { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; }
+.room-note .room-caption { display: block; padding: 9px 12px 10px; white-space: normal; font-weight: 500; line-height: 1.4; animation: room-note .18s cubic-bezier(.22, 1, .36, 1); }
+.room-note b { display: block; margin-bottom: 2px; font-weight: 700; }
+@keyframes room-note { from { opacity: 0; transform: translateY(-6px); } }
 .room-more { background: var(--paper); color: var(--ink); }
 .room-more:hover { background: #ffe3a8; color: var(--ink); }
 
@@ -152,7 +158,7 @@
 @media (prefers-reduced-motion: reduce) {
   .room-sketch, .room-markers:not([hidden]) { animation: none; }
   .room-marker-dot::after { animation: none; opacity: .6; transform: scale(.9); }
-  .room-intro, .room-panel, .room-pop { animation: none; transition: none; }
+  .room-intro, .room-panel, .room-pop, .room-note .room-caption { animation: none; transition: none; }
   .room-pop { transform: translate(-50%, -120%); }
 }
 

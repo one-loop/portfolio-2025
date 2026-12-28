@@ -45,6 +45,7 @@ export default function RoomHero() {
   const stage = useRef(null);
   const tip = useRef(null);
   const pinLabel = useRef(null);
+  const noteBox = useRef(null);
   const markers = useRef({});
   const back = useRef(null);
   const controls = useRef(null);
@@ -58,6 +59,8 @@ export default function RoomHero() {
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState(null);
   const [hover, setHover] = useState(null);
+  const [pointed, setPointed] = useState(null); // the corkboard card under the pointer
+  const [listed, setListed] = useState(null); // or the one picked out in the list beside it
   const [pop, setPop] = useState(null);
   const [place, setPlace] = useState(-1);
   const [on, setOn] = useState({ lamps: 1, fairy: 1, bedside: 1, neon: 1 });
@@ -190,6 +193,20 @@ export default function RoomHero() {
   const play = (name) => { room()?.tv.choose(name); setGame(name); setTimeout(() => controls.current?.focus({ preventScroll: true })); }; // so the space bar plays the game instead of picking it again
   useEffect(() => { if (focus === 'mac') Object.values(PAGES).forEach((page) => router.prefetch(page)); }, [focus, router]); // its icons are not links, so nothing else fetches their pages early
   const openCard = (card) => { if (!card) return; if (card.href.startsWith('/')) router.push(card.href); else window.open(card.href, '_blank', 'noopener,noreferrer'); };
+  const note = listed || pointed;
+  const noted = focus === 'board' && pinned.find((p) => p.key === note);
+  const placeNote = (el) => { // under its card, overlapping it a little when there is no room below, or above it when even that is too low
+    noteBox.current = el;
+    const r = room(), card = el && r?.cardEdges(note);
+    if (!card) return;
+    const { w, h } = r.size, width = Math.min(Math.max(card.right - card.left, 270), 300, w - 24);
+    el.style.width = `${width}px`;
+    const x = Math.min(Math.max((card.left + card.right - width) / 2, 12), w - width - 12);
+    const panel = el.parentElement.querySelector('.room-panel'), beside = panel.offsetTop < card.top; // on narrow screens the panel is at the bottom
+    const tall = el.offsetHeight, y = Math.min(card.bottom + 8, (beside ? h : panel.offsetTop) - 12 - tall);
+    el.style.transform = `translate(${x}px, ${y < card.bottom - (card.bottom - card.top) / 3 ? card.top - tall - 12 : y}px)`;
+  };
+  useEffect(() => { setPointed(null); setListed(null); }, [focus]);
   const say = (text, at) => { setPop({ text, at, key: Date.now() }); };
 
   act.current = {
@@ -207,7 +224,8 @@ export default function RoomHero() {
       say(what === 'in' ? { rim: 'it dropped in!', board: 'off the board!' }[touched] || 'swish!' : { rim: 'off the rim', board: 'so close' }[touched] || 'airball', at);
     },
     hover: (name, detail, at) => {
-      const text = !name ? null : name === 'clock' ? `${spokenTime()} in ${currentDetails.cityLong}` : name === 'pin' ? places[detail]?.name : name === 'screen' ? null : name === 'game' ? GAMES[game].action : name === 'ac' ? `${LABELS.ac}: ${cooling ? 'on' : 'off'}` : name === 'card' ? pinned.find((p) => p.key === detail)?.name : LABELS[name];
+      const text = !name ? null : name === 'clock' ? `${spokenTime()} in ${currentDetails.cityLong}` : name === 'pin' ? places[detail]?.name : name === 'screen' ? null : name === 'game' ? GAMES[game].action : name === 'ac' ? `${LABELS.ac}: ${cooling ? 'on' : 'off'}` : LABELS[name]; // cards have their own note
+      setPointed(name === 'card' ? detail : null);
       setHover(text || null);
       if (text && tip.current && at) tip.current.style.transform = `translate(${at.x}px, ${at.y}px)`;
     },
@@ -241,6 +259,7 @@ export default function RoomHero() {
         pinLabel.current.style.transform = `translate(${p.x}px, ${p.y}px)`;
         pinLabel.current.dataset.hidden = !visible;
       }
+      if (noteBox.current) placeNote(noteBox.current);
     },
   };
 
@@ -355,13 +374,17 @@ export default function RoomHero() {
             {focus === 'board' && (<>
               <p>Things I have built. Pick a card to read about it.</p>
               <div className="room-row room-places">
-                {pinned.map((p) => (p.href.startsWith('/') ? <Link key={p.key} href={p.href}>{p.name}</Link> : <a key={p.key} href={p.href} target="_blank" rel="noreferrer">{p.name}</a>))}
+                {pinned.map((p) => {
+                  const describe = { onMouseEnter: () => setListed(p.key), onMouseLeave: () => setListed(null), onFocus: () => setListed(p.key), onBlur: () => setListed(null), 'aria-describedby': note === p.key ? 'room-note' : undefined };
+                  return p.href.startsWith('/') ? <Link key={p.key} href={p.href} {...describe}>{p.name}</Link> : <a key={p.key} href={p.href} target="_blank" rel="noreferrer" {...describe}>{p.name}</a>;
+                })}
                 <Link className="room-more" href="/projects">All projects</Link>
               </div>
             </>)}
             {focus === 'cities' && (<><p>Cities I have photographed.</p><Link className="room-more" href="/photos">Open the gallery</Link></>)}
           </div>
           {focus === 'hoop' && <div ref={dots} className="room-aim" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>}
+          {noted && <div key={noted.key} ref={placeNote} id="room-note" className="room-note" role="tooltip"><div className="room-caption"><b>{noted.name}</b>{noted.about}</div></div>}
           {focus === 'globe' && place >= 0 && <div ref={pinLabel} className="room-pin" aria-hidden="true"><span className="room-caption">{places[place].name}, {places[place].country}</span></div>}
         </>
       )}
