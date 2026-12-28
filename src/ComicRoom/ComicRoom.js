@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { roomVertex, roomFragment, glowFragment, cityFragment, skyFragment, screenFragment, tvFragment, steamFragment, cutoutFragment, printVertex, printFragment, haloFragment } from './shaders';
+import { roomVertex, roomFragment, glowFragment, cityFragment, skyFragment, screenFragment, mirrorFragment, tvFragment, steamFragment, cutoutFragment, printVertex, printFragment, haloFragment } from './shaders';
 import Lighting from './lighting';
 import Globe from './Globe';
 import Polaroids, { loadPhoto, shortPlace } from './Polaroids';
 import Floaters from './Floaters';
+import Mirror from './Mirror';
 import Hoops from './games/Hoops';
 import Pigeon from './Pigeon';
 import MacScreen from './MacScreen';
@@ -214,6 +215,9 @@ export default class ComicRoom {
       } else if (kind === 'tv') {
         mesh.material = shader(tvFragment, { ...glowing, uSeed: { value: 0.86 }, uScreen: { value: this.tv.texture } });
         this.television = mesh;
+      } else if (kind === 'mirror') {
+        this.mirror = new Mirror(mesh, { lite: this.lite });
+        mesh.material = shader(mirrorFragment, { ...glowing, ...this.mirror.uniforms });
       } else if (kind === 'screen') {
         mesh.material = shader(screenFragment, { ...glowing, uSeed: { value: 0.81 }, uScreen: { value: this.mac.texture } });
         this.screen = mesh;
@@ -704,6 +708,7 @@ export default class ComicRoom {
       this.camera.updateMatrixWorld();
       this.floaters.face(this.camera);
       this.print.uniforms.uFocus.value = Math.max(this.focused ? 0.5 : 2.5, this.camera.position.distanceTo(this.controls.target));
+      this.mirror?.render(renderer, this.scene, this.camera, this.walls);
       renderer.setRenderTarget(this.buffer);
       renderer.render(this.scene, this.camera);
       for (const [material, target] of [[this.halo, this.haloRaw], [this.haloSoft, this.haloBuffer]]) {
@@ -726,6 +731,7 @@ export default class ComicRoom {
     this.globe?.dispose();
     this.mac?.dispose();
     this.tv?.dispose();
+    this.mirror?.dispose();
     this.polaroids?.dispose();
     this.floaters?.dispose();
     this.pigeon?.dispose();

@@ -55,7 +55,7 @@ HPC_HOST=jubail HPC_SSH="-S $HOME/.ssh/jubail.sock" hpc/bake.sh /tmp/bake && pyt
 
 To swap one picture for another of the same shape, save it as `art_src/pictures/<name>.webp` (names are in `art/atlas.json`) and run `python3 swap_art.py`. That needs no bake.
 
-The mirror by the door shows `art_src/mirror.png`, a render of the room seen from behind that wall (`render.py -- 1.112 out.png "1.45,-3.2,1.40,-.15,1.9,1.05,47"`), cropped to 340 × 1000, flipped and cooled down because the lamp in front of it colours it again. To replace it, run `make_art.py <temp folder> pins` and then `swap_art.py`.
+The mirror by the door is not a picture: its glass is exported as `mirror__S`, and `src/ComicRoom/Mirror.js` draws the room a second time from behind it whenever it is in view.
 
 ## How the pieces fit
 

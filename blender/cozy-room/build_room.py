@@ -262,14 +262,14 @@ with at(kc - .045, .0, .80, 0, 0, -pi / 2, .92): turntable()
 hot['notes'] = dict(c=(kc - .06, .02, .98))
 spot('turntable', (kc - .23, -.20, .80), (kc + .14, .20, .95), (.60, -.46, 1.42), (kc - .02, .04, .90))
 with at(kc + .02, -.32, .80, 0, 0, -pi / 2 - .1, .84): speaker()
-# television turned to the bed, with the console and both controllers plugged in
-VX, VY, VA = 1.185, .735, math.radians(-60); PX, PY = kf + .115, .365
+# television turned to the middle of the room, with the console and both controllers plugged in
+VX, VY, VA = 1.258, .715, math.radians(-36); PX, PY = kf + .115, .365
 with at(VX, VY, .80, 0, 0, VA, .96):
     tv(); box((.135, .19, .015), (.03, .068, .4145), mat('#2f4fb0', .05), .001, (0, 0, 1.3)); box((.135, .19, .015), (.035, .070, .4300), mat('#e0584c', .05), .001, (0, 0, 1.75))
-    vq = lib._stack[-1]; av = [vq @ Vector((.050 + i * .021, -.024, .212 - .158)) for i in range(3)]; vc, vf = vq @ Vector((.0, 0, .235)), vq @ Vector((.02, -1.02, .37)); spot('tv', (VX - .10, VY - .21, .80), (X1 - .02, VY + .29, 1.23), tuple(vf), tuple(vc))
+    vq = lib._stack[-1]; av = [vq @ Vector((.050 + i * .021, -.024, .212 - .158)) for i in range(3)]; vc, vf = vq @ Vector((.0, 0, .235)), vq @ Vector((.02, -1.02, .37)); spot('tv', (VX - .18, VY - .14, .80), (X1 - .02, VY + .34, 1.23), tuple(vf), tuple(vc))
 with at(PX, PY, .80, 0, 0, -pi / 2 + .06): ps2()
 spot('ps2', (PX - .10, PY - .16, .80), (PX + .10, PY + .16, .89))
-for i, q in enumerate(av): cord([q, q + Vector((-.030, -.018, -.004)), (kf + .035 - .008 * i, .585 + .008 * i, .806), (kf + .07, .545, .806), (PX + .02, PY + .165 + .004 * i, .815), (PX + .07, PY + .145, .83)], .0026, mat((YELLOW, WHITE, RED)[i], 0))
+for i, q in enumerate(av): cord([q, q + Vector((-.030, -.018, -.004)), (VX + .010 - .010 * i, .615 - .006 * i, .806), (PX + .03 + .004 * i, .560, .806), (PX + .02, PY + .165 + .004 * i, .815), (PX + .07, PY + .145, .83)], .0026, mat((YELLOW, WHITE, RED)[i], 0))
 
 # ============================================================ south wall: wardrobe, jackets, door
 with group('S'):
@@ -278,8 +278,10 @@ with group('S'):
         box((.78, .36, 2.05), (q0, -.185, 1.025), dk('z'), .008); [box((.365, .016, 1.90), (q0 + s * .19, -.372, 1.05), wood('#3a4478', 'z'), .006) for s in (-1, 1)]; [cyl(.007, .007, .14, (q0 + s * .03, -.395, 1.05), mat(BRASS), seg=8) for s in (-1, 1)]
         box((.40, .28, .20), (q0 - .14, -.18, 2.16), mat('#7b4a62'), .01); stack(q0 + .24, -.18, 2.055, 4, 500)
         with at(q0 - .19, -.383, 0): P(.25, 0, 1.48, 'city_colombo', tilt=.02)
-        box((.62, .025, .07), (.31, -.012, 1.70), wd('x'), .004)
-        for i, (x, c, l) in enumerate(((.115, '#b8463f', .78), (.515, '#1f6b5e', .70))): cyl(.008, .008, .05, (x, -.045, 1.70), mat(INK), (pi / 2, 0, 0), 6); prism([(-.05, 0), (-.15, -.07), (-.19, -.46), (-.13, -.47), (-.115, -.22), (-.13, -l), (.13, -l), (.115, -.22), (.13, -.47), (.19, -.46), (.15, -.07), (.05, 0)], .06, (x, -.10 - .012 * i, 1.70), mat(c, .24, (8, 8, 1.5)), bevel=.012)
+        box((.62, .025, .07), (.328, -.012, 1.70), wd('x'), .004)
+        for x in (.125, .530): cyl(.008, .008, .05, (x, -.045, 1.70), mat(INK), (pi / 2, 0, 0), 8); ball(.011, (x, -.072, 1.70), mat(INK), seg=8)
+        with at(.125, 0, 1.70): varsity()
+        with at(.530, 0, 1.70): hoodie()
         P(.40, .31, 2.26, 'city_ny', tilt=.015)
 with group('S'):
     with at(DX, Y0, 0, 0, 0, pi):      # door to the hallway with a mini hoop, and a car print above
@@ -325,12 +327,12 @@ with at(.82, -.62, .055, pi / 2 + .2, 0, .8): shuttle()
 with at(.02, -1.33, .056, pi / 2 + .2, 0, 2.2): shuttle(TEAL)
 cyl(.034, .034, .38, (1.10, -1.42, .034), mat(TEAL), (pi / 2, 0, .5), 12); cyl(.036, .036, .03, (1.10 + .19 * math.sin(.5), -1.42 - .19 * math.cos(.5), .034), mat(WHITE), (pi / 2, 0, .5), 12)
 # corner lamp, mini basketball, laundry
-LX, LY = 1.30, -1.74
+LX, LY = 1.362, -1.812
 with at(LX, LY, 0): lh = floorlamp()
 with group('S'):
-    with at(LX, Y0, 1.10, 0, 0, pi): mirror(.36, 1.06)      # behind the lamp
-    with at(.17, Y0, 1.16, 0, 0, pi, 1.15): switch()      # for the fairy lights, on the handle side of the door
-spot('fairyswitch', (.10, Y0, 1.07), (.24, Y0 + .04, 1.25))
+    with at(1.250, Y0, 1.10, 0, 0, pi): mirror(.36, 1.06)      # between the door and the lamp
+    with at(.205, Y0, 1.16, 0, 0, pi, 1.15): switch()      # for the fairy lights, on the handle side of the door
+spot('fairyswitch', (.140, Y0, 1.07), (.268, Y0 + .04, 1.25))
 spot('floorlamp', (LX - .19, LY - .19, lh - .24), (LX + .19, LY + .19, lh + .16))
 with part('hoopball', (.99, -1.68, .063)):
     with at(.99, -1.68, .063, .5, .3, .4): basketball()

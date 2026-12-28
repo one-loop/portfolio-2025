@@ -153,7 +153,7 @@ export default function Portfolio2027() {
         <section id="printing" className="ub-section">
           <h2><span>04</span>Printing each frame</h2>
           <p>
-            The comic look isn’t painted onto the room. It’s added to every frame, after the 3D part is done. The first pass saves more than color: it also keeps the depth, the direction each surface faces, and a number for every object. The second pass reads those and draws over them, the way an artist inks a pencil sketch.
+            The comic look isn’t painted onto the room. It’s added to every frame, after the 3D part is done. The first pass saves more than color: it also keeps the depth, the direction each surface faces, and a number for every object. The second pass reads those and draws over them, the way an artist inks a pencil sketch. The mirror by the door works the same way: when it’s in view, the room is drawn once more from behind the glass, so the reflection always matches the room.
           </p>
           <figure className="ub-fig">
             <PrintSteps />
@@ -186,7 +186,7 @@ export default function Portfolio2027() {
         <section id="speed" className="ub-section">
           <h2><span>06</span>Keeping it fast</h2>
           <p>
-            The whole room is about 76,000 triangles in 35 pieces. The version I exported in 2023 had about 81,000. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 6 MB on a computer. Phones get smaller textures and need less than half that.
+            The whole room is about 83,000 triangles in 36 pieces, roughly the same as the version I exported in 2023, which had about 81,000. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 6 MB on a computer. Phones get smaller textures and need less than half that.
           </p>
           <p>
             In the browser, the room only does work when it has to. If nothing moves, it doesn’t draw at 60 frames a second. If your computer can’t keep up while you turn the room, it lowers the resolution a little, which is hard to notice under all that ink.

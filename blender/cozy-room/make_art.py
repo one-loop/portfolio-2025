@@ -12,8 +12,6 @@ def pin_strip(atlas, rects, top):
     for n, (x, y, w) in pins.PLACE.items(): a = pins.A[n]; k = w / a.w; hh = round(a.h * k); rects[n] = [x, top + y, w, hh]; h += f'<div style="position:absolute;left:{x - 4}px;top:{y - 4}px;width:{w + 8}px;height:{hh + 8}px;overflow:hidden"><div style="position:absolute;left:4px;top:4px;transform:scale({k});transform-origin:0 0">{a.svg().replace("<svg ", "<svg overflow=visible ", 1)}</div></div>'
     im = Image.new('RGB', (atlas.width, top + pins.STRIP)); im.paste(atlas.crop((0, 0, atlas.width, top)), (0, 0)); im.paste(shot('pins', atlas.width, pins.STRIP, h).convert('RGB'), (0, top)); rects['spines2'] = [4, top + 396, 1536, 512]
     for n in ('spines', 'spines2'): x, y, w, hh = rects[n]; im.paste(shot(n, w, hh, bits.A[n].svg()).convert('RGB'), (x, y))      # on their own, or the paper filter of another picture frays them
-    seen = Image.open(f'{src}/mirror.png').convert('RGB'); w, hh = seen.width, seen.height // 2      # what the wall mirror shows, in two halves
-    for i in (0, 1): x, y, half = 1560 + i * (w + 24), top + 396, seen.crop((0, (1 - i) * hh, w, (2 - i) * hh)); im.paste(half.resize((w + 8, hh + 8)), (x - 4, y - 4)); im.paste(half, (x, y)); rects[f'mirror{i}'] = [x, y, w, hh]
     im.save(f'{out}/atlas.png'); json.dump({'size': list(im.size), 'rects': rects, 'top': top}, open(f'{out}/atlas.json', 'w'), indent=0)
 def cities():
     for f, c in (('city', city.A), ('city_day', city.DAY)): shot(f, 1536, 1920, ''.join(f'<div style="position:absolute;top:{i * 640}px;width:1536px;height:640px;overflow:hidden">{c[k].svg()}</div>' for i, k in enumerate(('city_sky', 'city_far', 'city_near')))).save(f'{out}/{f}.png')

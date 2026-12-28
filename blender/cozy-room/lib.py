@@ -380,6 +380,20 @@ def nestle(cloths, below, spread=.07, sink=.010):
             k = 1 - near / spread; k = k * k * (3 - 2 * k); goal = min(best, lo + .035) + sink
             p.z += (goal - p.z) * k if p.z > goal else min(goal - p.z, .015) * k if near == 0 and p.z > goal - .05 else 0
         o.data.update(); _tree.pop(o.name, None)
+from mathutils.geometry import tessellate_polygon
+def onto(outline, things, m, lift=.004, fine=.016, **k):
+    """A flat shape [(x, z)] facing -y, laid on the front of what is there: prints, pockets and patches on clothes."""
+    W = _stack[-1]; d = W.to_3x3() @ Vector((0, 1, 0)); trees = [_solid(o)[0] for o in things]; bm = bmesh.new(); bm.loops.layers.uv.new('atlas')
+    P = [Vector((x, 0, z)) for x, z in outline]; T = [list(t) for t in tessellate_polygon([P])]      # then halve the longest edge until all are short, so it can follow the folds
+    while True:
+        l, a, b = max(((P[t[i]] - P[t[i - 1]]).length, *sorted((t[i], t[i - 1]))) for t in T for i in range(3))
+        if l <= fine: break
+        P.append((P[a] + P[b]) / 2); T = [q for t in T for q in ([[len(P) - 1 if v == a else v for v in t], [len(P) - 1 if v == b else v for v in t]] if a in t and b in t else [t])]
+    V = [bm.verts.new(p) for p in P]; [bm.faces.new([V[i] for i in (t if (P[t[1]] - P[t[0]]).cross(P[t[2]] - P[t[0]]).y < 0 else t[::-1])]) for t in T]
+    for v in bm.verts:
+        hits = [h[3] for h in (t.ray_cast(W @ Vector((v.co.x, -1, v.co.z)), d) for t in trees) if h[0] is not None]; v.co.y = (min(hits) / d.length - 1 if hits else -.05) - lift
+    thicken(bm, lift + .003); return add(bm, m, **k)
+
 def lean(things, along, sink=.012, far=1.):
     """Slides things in a direction until they touch what is there, and a little further when it is soft."""
     d = Vector(along).normalized(); solid = [o for o in objs if o not in things and not o.get('proxy')]; gap = far

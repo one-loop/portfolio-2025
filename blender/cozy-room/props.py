@@ -294,9 +294,74 @@ def f1car():
         for x, z, w, r, m in ((-.122, .0560, .020, .22, body), (-.134, .0625, .012, .55, yel), (-.124, .0330, .014, .15, dk_)): box((w, .072, .0020), (x, 0, z), m, 0, (0, r, 0), boost=1.6)
         box((.006, .003, .036), (-.120, 0, .038), dk_, 0); box((.003, .006, .006), (-.117, 0, .020), wh, 0)
 def mirror(w=.38, h=1.12):
-    """Arched wall mirror in a thin brass frame, facing -y. What it shows was rendered from the room itself, see the README."""
+    """Arched wall mirror in a thin brass frame, facing -y. The glass is a mesh of its own: the website draws the reflection live."""
     r = w / 2; arch = lambda k: [(-r - k, -h / 2 - k), (r + k, -h / 2 - k)] + [((r + k) * math.cos(a), h / 2 - r + (r + k) * math.sin(a)) for a in [pi * i / 16 for i in range(17)]]
-    prism([(-r, -h / 2), (r, -h / 2), (r, 0), (-r, 0)], .008, (0, -.014, 0), pic('mirror0'), img=True, boost=1.3, oid=989); prism([(-r, 0), (r, 0)] + arch(0)[2:], .008, (0, -.014, 0), pic('mirror1'), img=True, boost=1.3, oid=989); prism(arch(.010), .010, (0, -.0105, 0), mat(BRASS, .08), oid=990); tube([(x, -.014, z) for x, z in arch(.008)], .0085, mat(BRASS, .08), 6, True, oid=990)
+    bm = bmesh.new(); bm.faces.new([bm.verts.new((x, -.019, z)) for x, z in arch(0)]); add(bm, glow('mirror', '#8f9fd8', .5), smooth=False, keep=True, emit='mirror__S', oid=989)
+    prism(arch(.010), .010, (0, -.0105, 0), mat(BRASS, .08), oid=990); tube([(x, -.014, z) for x, z in arch(.006)], .0085, mat(BRASS), 6, True, oid=990)
+def _cloth(rings, m, n=44, seed=0, **k):
+    """A hanging tube of cloth from rings (x, y, z, half width, half depth, fold depth, squareness), widest across x. The back is pressed flat against the wall."""
+    out = []
+    for x, y, z, w, d, f, q in rings:
+        r = []
+        for i in range(n):
+            a = 2 * pi * i / n; c, s_ = math.cos(a), math.sin(a); px = math.copysign(abs(c) ** q, c) * w; py = math.copysign(abs(s_) ** .8, s_) * d
+            u = px + .035 * noise.noise(Vector((z * 2.6, seed, 1.3))); fold = .55 * math.cos(u * 74 + seed + 1.3 * noise.noise(Vector((z * 3.1, seed * 1.7, 0)))) + 1.1 * noise.noise(Vector((u * 15, z * 2.4, seed))); k_ = 1 + .35 * f / max(w, .02) * fold
+            r.append((x + px * k_, min(-.010, y + py + (-f * fold if s_ < 0 else f * .3 * fold)), z + .10 * f * fold))
+        out.append(r)
+    return loft(out, m, **k)
+def _sleeve(path, m, seed=0, bend=.45, **k):
+    """A sleeve along (x, y, z, radius) points, creased most where the elbow is."""
+    P_ = [Vector(p[:3]) for p in path]; N_ = 26; n = 16; out = []
+    for i in range(N_ + 1):
+        t = i / N_ * (len(P_) - 1); a = min(int(t), len(P_) - 2); f = t - a; f_ = f * f * (3 - 2 * f); c = P_[a].lerp(P_[a + 1], f); r = path[a][3] + (path[a + 1][3] - path[a][3]) * f_
+        t0 = (P_[a] - P_[max(a - 1, 0)]) if a else P_[1] - P_[0]; t1 = P_[a + 1] - P_[a]; d = t0.normalized().lerp(t1.normalized(), min(1, .5 + f)).normalized(); s_ = Vector((0, 1, 0)).cross(d).normalized(); u = d.cross(s_).normalized(); g = i / N_; e = .10 + .9 * math.exp(-((g - bend) / .20) ** 2)
+        out.append([tuple(c + (s_ * math.cos(b) + u * math.sin(b) * .84) * r * (1 + e * .12 * math.cos(g * 46 + 1.7 * math.sin(b + seed) + seed) + .16 * noise.noise(Vector((math.cos(b) * 1.6, math.sin(b) * 1.6 + seed, g * 5))))) for b in [2 * pi * j / n for j in range(n)]])
+    return loft(out, m, **k)
+def _ribbed(x, y, z, w, d, h, m, n=40, tilt=0, **k):
+    """Knitted band: a short ring with fine ribs."""
+    ring = lambda q, zz: [(x + q * w * math.cos(a) * g, min(-.008, y + q * d * math.sin(a) * g), zz + tilt * math.cos(a)) for i in range(n) for a in [2 * pi * i / n] for g in [1 + .03 * (i % 2)]]
+    return loft([ring(.90, z), ring(1, z - h * .12), ring(1, z - h * .88), ring(.90, z - h)], m, smooth=False, **k)
+LETTERS = {'N': (((0, 0), (.24, 0), (.24, .52), (.70, 0), (1, 0), (1, 1), (.76, 1), (.76, .46), (.30, 1), (0, 1)),), 'Y': (((.37, 0), (.63, 0), (.63, .40), (1, 1), (.72, 1), (.5, .62), (.28, 1), (0, 1), (.37, .40)),),
+           'U': (((.18, 0), (.82, 0), (1, .18), (1, 1), (.74, 1), (.74, .26), (.68, .20), (.32, .20), (.26, .26), (.26, 1), (0, 1), (0, .18)),),
+           'S': (((.14, 0), (.86, 0), (1, .14), (1, .46), (.86, .60), (.27, .60), (.27, .80), (.73, .80), (.73, .70), (1, .70), (1, .86), (.86, 1), (.14, 1), (0, .86), (0, .54), (.14, .40), (.73, .40), (.73, .20), (.27, .20), (.27, .30), (0, .30), (0, .14)),)}
+def letters(text, x, z, h, on, m, lift=.004, gap=.16, **k):
+    """Block letters centred on x with their foot at z."""
+    w = h * .86; x -= (len(text) * w + (len(text) - 1) * gap * h) / 2
+    for i, c in enumerate(text): [onto([(x + i * (w + gap * h) + px * w, z + pz * h) for px, pz in s_], on, m, lift, **k) for s_ in LETTERS[c]]
+def varsity(c='#b23a3c', c2='#f0e2c4', c3='#2b2f55'):
+    """Letterman jacket on a wooden hanger. Origin at the peg it hangs from, facing -y with the wall at y = 0."""
+    m, sl, rib, st = mat(c, .22, (8, 8, 1.6)), mat(c2, .16, (7, 7, 2)), mat(c3, .10), mat(c2, .05); y = -.070
+    tube([(.0, -.045, .010), (.011, -.047, .014), (.019, -.052, .004), (.014, -.058, -.012), (.0, -.062, -.026), (0, -.066, -.090)], .0030, mat('#8d93ad', 0), 6)
+    tube([(-.118, y, -.152), (-.06, y, -.122), (0, y, -.082), (.06, y, -.122), (.118, y, -.152)], .0095, wood('#c98746', 'x'), 8)
+    body = _cloth([(0, y, z, w, d, f, q) for z, w, d, f, q in ((-.086, .050, .034, 0, 1), (-.096, .074, .040, .001, .95), (-.112, .112, .046, .002, .9), (-.134, .146, .050, .003, .85), (-.165, .164, .053, .004, .8), (-.21, .166, .055, .005, .78), (-.27, .163, .055, .006, .78), (-.34, .162, .054, .008, .78), (-.41, .163, .053, .009, .78), (-.48, .165, .053, .010, .78), (-.54, .166, .052, .011, .78), (-.585, .160, .049, .008, .8), (-.605, .150, .044, .004, .85))], m, seed=3, boost=1.6)
+    _ribbed(0, y, -.598, .155, .047, .062, rib, 52, boost=1.5); [_ribbed(0, y, z, .1575, .0490, .007, st, 52, boost=1.5) for z in (-.614, -.634)]
+    collar = [(.066 * math.cos(a), y - .004 - .040 * math.sin(a), -.080 - .030 * max(0, math.sin(a)) ** 1.5) for a in [2 * pi * i / 22 for i in range(22)]]; tube(collar, .0145, rib, 8, True, boost=1.5); tube([(p[0] * 1.06, p[1] - .0125 * max(0, -(p[1] - y) / .044), p[2] - .003) for p in collar], .0045, st, 5, True)
+    sheet(lambda u, v: ((u - .5) * .108, y - .010 - .020 * math.sin(pi * u) * (1 - v), -.098 + .022 * v), 6, 2, mat('#2a1c33', 0), oid=1201)
+    arms = []
+    for s in (-1, 1):
+        arms.append(_sleeve([(s * .098, y, -.146, .012), (s * .130, y, -.158, .036), (s * .166, y - .003, -.205, .048), (s * .188, y - .012, -.330, .045), (s * .182, y - .026, -.460, .041), (s * .168, y - .040, -.560, .036)], sl, seed=s * 2.1 + 3, boost=1.5)); _ribbed(s * .1665, y - .042, -.556, .033, .029, .052, rib, 22, boost=1.4); _ribbed(s * .1665, y - .042, -.576, .0345, .0305, .008, st, 22)
+    onto([(-.013, -.592), (.013, -.592), (.013, -.128), (-.013, -.128)], [body], mat('#9c3035', .12), .003, boost=1.5); tree = lib._solid(body)[0]; W = lib._stack[-1]
+    for i in range(7):
+        z = -.150 - i * .070; h = tree.ray_cast(W @ Vector((.002, -1, z)), W.to_3x3() @ Vector((0, 1, 0)))
+        if h[0] is not None: cyl(.0062, .0052, .004, (.002, h[3] / W.to_scale()[0] - 1 - .0055, z), st, (pi / 2, 0, 0), 10, boost=1.5)
+    for s in (-1, 1): onto([(s * .058, -.480), (s * .074, -.474), (s * .098, -.395), (s * .082, -.401)][::s], [body], st, .003, boost=1.3)
+    letters('S', .074, -.285, .078, [body], st, .006, boost=2.2); letters('S', .074, -.2775, .063, [body], mat(c3, .05), .0085, boost=2)
+def hoodie(c='#7d3fc4', c2='#5f2aa0', c3='#f4ecff'):
+    """Sweatshirt hung up by its hood. Origin at the peg, facing -y with the wall at y = 0."""
+    m, rib, st = mat(c, .22, (8, 8, 1.6)), mat(c2, .12), mat(c3, .04); y = -.066
+    hood = _cloth([(x, yy, z, w, d, f, 1) for x, yy, z, w, d, f in ((0, -.040, .012, .012, .012, 0), (.001, -.046, .000, .034, .024, .002), (.002, -.052, -.030, .058, .036, .004), (.003, -.058, -.075, .080, .047, .005), (.002, -.062, -.125, .092, .054, .005), (0, -.064, -.170, .092, .055, .004), (0, -.064, -.205, .080, .050, .003), (0, y, -.235, .070, .044, .001))], m, 36, 5, boost=1.5)
+    face = [(.050 * math.sin(a) * (1 - .30 * math.cos(a)) + .002, -.118 + .078 * math.cos(a)) for a in [2 * pi * i / 24 for i in range(24)]]; onto(face, [hood], mat('#2f1558', .10), .002, boost=1.3)
+    tree = lib._solid(hood)[0]; W = lib._stack[-1]; k = W.to_scale()[0]; at_ = lambda x, z, t: -1 + (t.ray_cast(W @ Vector((x, -1, z)), W.to_3x3() @ Vector((0, 1, 0)))[3] or .95) / k
+    tube([(x * 1.04, at_(x, z, tree) - .003, z) for x, z in face], .0078, m, 7, True, boost=1.5)
+    body = _cloth([(0, y, z, w, d, f, q) for z, w, d, f, q in ((-.205, .060, .040, 0, 1), (-.222, .092, .046, .002, .95), (-.246, .122, .050, .004, .9), (-.278, .144, .052, .005, .85), (-.325, .154, .053, .006, .8), (-.38, .155, .053, .007, .78), (-.44, .156, .053, .008, .78), (-.50, .158, .052, .009, .78), (-.56, .161, .052, .010, .78), (-.62, .164, .052, .011, .78), (-.68, .165, .051, .012, .78), (-.725, .158, .048, .009, .8), (-.745, .146, .043, .004, .85))], m, seed=8, boost=1.6)
+    _ribbed(0, y, -.738, .151, .046, .058, rib, 52, boost=1.5)
+    for s in (-1, 1): _sleeve([(s * .082, y, -.262, .012), (s * .114, y, -.278, .036), (s * .152, y - .003, -.338, .047), (s * .176, y - .010, -.470, .044), (s * .172, y - .024, -.600, .040), (s * .158, y - .038, -.700, .036)], m, seed=s * 1.4 + 6, bend=.5, boost=1.5); _ribbed(s * .1565, y - .040, -.696, .032, .028, .055, rib, 22, boost=1.4)
+    onto([(-.108, -.715), (.108, -.715), (.108, -.655), (.070, -.560), (-.070, -.560), (-.108, -.655)], [body], mat(c, .16, (6, 6, 3)), .009, boost=1.5)
+    letters('NYU', 0, -.455, .066, [body], st, .004, boost=2.4)
+    bt = lib._solid(body)[0]
+    for s, l in ((-1, .150), (1, .120)):
+        p = [(s * .026, at_(s * .026, -.196, tree) - .006, -.196), (s * .030, min(at_(s * .030, -.23, bt), at_(s * .03, -.215, tree)) - .008, -.226)] + [(s * (.031 + .004 * math.sin(i * 1.9)), at_(s * .032, -.226 - l * i / 4, bt) - .007, -.226 - l * i / 4) for i in range(1, 5)]
+        tube(p, .0030, st, 6, boost=1.4); ball(.0052, p[-1], st, (1, 1, 1.5), seg=8, boost=1.4)
 def switch():
     """Light switch, facing -y. The rocker is a part of its own."""
     box((.080, .007, .120), (0, -.0035, 0), mat('#f6f1e4', .03), .003, boost=2.5); box((.044, .003, .072), (0, -.0078, 0), mat('#cfc8b8', .03), .001, boost=2)

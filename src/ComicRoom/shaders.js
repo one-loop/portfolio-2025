@@ -265,6 +265,18 @@ export const tvFragment = /* glsl */ `
   }
 `;
 
+export const mirrorFragment = /* glsl */ `
+  ${GLOW_IO}
+  uniform sampler2D tSeen, tDrawn; uniform vec4 uPane;
+  void main() {
+    dissolve();
+    vec2 p = (vP.xy - uPane.xy) / uPane.zw; vec4 seen = texture(tSeen, p);
+    float across = p.x * .36 + p.y * 1.06, shine = smoothstep(.012, 0., abs(across - .92) - .040) * .10 + smoothstep(.006, 0., abs(across - 1.02) - .010) * .10;   // two flat streaks of light, as on any drawn mirror
+    vec3 c = mix(seen.rgb, vec3(.60, .70, .98), .10); c += (1. - c) * shine;
+    gColor = vec4(c, min(seen.a, .95)); gData = texture(tDrawn, p);
+  }
+`;
+
 export const screenFragment = /* glsl */ `
   ${GLOW_IO}
   uniform sampler2D uScreen;
