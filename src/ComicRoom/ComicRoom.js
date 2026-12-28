@@ -20,6 +20,7 @@ const deg = THREE.MathUtils.degToRad;
 const vec3 = (a) => new THREE.Vector3(...a);
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const MAX_DPR = 2;
+const TURNING_PIXELS = 1.7e6; // a little less while the camera moves, when nobody can tell but every frame counts
 const MAX_PIXELS = 2.7e6; // more than this costs a lot and cannot be seen under the ink and dots
 const LIFE_FPS = 12; // plants, rain and the cat move "on twos", like the films. It is also what keeps an idle page cheap.
 const BLINK = ['10', '1000', '1010101000101000000000']; // rhythms for the light on the breadboard. The last one is Morse code.
@@ -44,7 +45,8 @@ export default class ComicRoom {
     this.shiftNow = 0;
     this.sceneDirty = true; // geometry pass needed
     this.printDirty = true; // comic pass needed
-    this.dprCap = MAX_DPR;
+    this.dprCap = this.turnCap = MAX_DPR; // turnCap is only for while the camera moves
+    this.stillFor = 1;
     this.slow = 0;
     this.spin = 0; // speed of the record
     this.arm = 0; // where its arm is: 0 on the rest, 1 on the record
@@ -435,17 +437,16 @@ export default class ComicRoom {
     return { target: this.target.clone(), position: new THREE.Vector3().setFromSphericalCoords(away, deg(this.config.camera.polar), deg(turn)).add(this.target) };
   }
 
-  resize() {
-    if (!this.container) return;
-    const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, this.dprCap, Math.max(1, Math.sqrt(MAX_PIXELS / (w * h))));
-    this.dpr = dpr;
-    this.renderer.setPixelRatio(dpr);
-    this.renderer.setSize(w, h);
-    this.size = { w, h };
-    const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  /** Chooses the resolution and sizes everything that is drawn into. */
+  fit() {
+    const { w, h } = this.size, screen = window.devicePixelRatio || 1, most = this.turning ? TURNING_PIXELS : MAX_PIXELS;
+    const dpr = Math.min(screen, this.dprCap, this.turning ? this.turnCap : MAX_DPR, Math.max(1, Math.sqrt(most / (w * h))));
+    this.wake();
     // Resolving 4x antialiasing costs more than drawing the room. Sharp screens do not need it: the ink covers the edges.
-    const samples = (window.devicePixelRatio || 1) >= 1.5 ? 0 : 4;
+    const samples = screen >= 1.5 ? 0 : 4, bw = Math.floor(w * dpr), bh = Math.floor(h * dpr);
+    if (bw === this.buffer.width && bh === this.buffer.height && samples === this.buffer.samples && dpr === this.dpr) return;
+    this.dpr = dpr;
+    this.renderer.setDrawingBufferSize(w, h, dpr);
     if (samples !== this.buffer.samples) { this.buffer.samples = samples; this.buffer.dispose(); }
     this.buffer.setSize(bw, bh);
     this.haloBuffer.setSize(Math.ceil(bw / 8), Math.ceil(bh / 8));
@@ -453,6 +454,14 @@ export default class ComicRoom {
     this.print.uniforms.uRes.value.set(bw, bh);
     this.print.uniforms.uDpr.value = dpr;
     this.dotSize.value = 7 * dpr;
+  }
+
+  resize() {
+    if (!this.container) return;
+    const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
+    this.size = { w, h };
+    Object.assign(this.canvas.style, { width: `${w}px`, height: `${h}px` });
+    this.fit();
     this.camera.aspect = w / h;
     this.applyShift();
     const start = this.startView();
@@ -642,7 +651,7 @@ export default class ComicRoom {
     this.updateWalls(this.reduceMotion ? 1 : eased / 0.35);
     if (this.globe.update(eased, this.reduceMotion)) this.wake();
     this.hover();
-    this.adapt(dt, cameraMoved);
+    this.adapt(dt, before.distanceTo(this.camera.position) > 0.0006); // less than a tenth of a pixel looks like standing still
 
     if (!this.reduceMotion) {
       this.time += dt;
@@ -728,21 +737,30 @@ export default class ComicRoom {
     if (f.t === 1) { this.flight = null; this.pointer.fresh = true; f.done?.(); }
   }
 
-  /** Lowers the resolution if moving the camera cannot hold about 40 fps. */
+  /** Draws a little less sharply while the camera moves, and even less if that is still slow. */
   adapt(dt, moving) {
-    if (!moving || !this.wasMoving) { this.wasMoving = moving; return; }
-    if (dt > 0.2) return; // tab switch or hiccup
-    this.slow = dt > 0.025 ? this.slow + 1 : Math.max(0, this.slow - 1);
+    this.stillFor = moving ? 0 : this.stillFor + dt;
+    this.movedFor = moving ? (this.movedFor || 0) + 1 : 0;
+    const turning = this.turning ? this.stillFor < 0.25 : this.movedFor > 2;
+    if (turning !== this.turning) { this.turning = turning; this.fit(); return; }
+    if (this.movedFor < 2 || dt > 0.2) return; // standing still, tab switch or hiccup
+    this.pace = (this.pace || 0.0167) * 0.92 + dt * 0.08;
+    this.slow = this.pace > 0.0195 ? this.slow + 1 : Math.max(0, this.slow - 1);
     this.smooth = dt < 0.0185 ? (this.smooth || 0) + 1 : Math.max(0, (this.smooth || 0) - 4);
     const sharp = Math.min(MAX_DPR, window.devicePixelRatio || 1);
-    if (this.slow > 24 && this.dprCap > 1) this.scale(Math.max(1, this.dpr - 0.25));
-    else if (this.smooth > 240 && this.dprCap < sharp && !this.raised) { this.raised = true; this.scale(this.dprCap + 0.25); } // one try at getting sharpness back, in case the computer was only busy
+    if (this.slow > 24 && this.dpr > 1) this.scale('turnCap', Math.max(1, this.dpr - 0.15));
+    else if (this.slow > 60 && this.pace > 0.028 && this.dprCap > 1) this.scale('dprCap', 1); // so slow that standing still is heavy too
+    else if (this.smooth > 240 && !this.raised) { // one try at getting sharpness back, in case the computer was only busy
+      const cap = this.dprCap < sharp ? 'dprCap' : 'turnCap';
+      if (this[cap] < sharp) { this.raised = true; this.scale(cap, this[cap] + 0.25); }
+    }
   }
 
-  scale(cap) {
-    this.dprCap = cap;
+  scale(cap, value) {
+    this[cap] = value;
     this.slow = this.smooth = 0;
-    this.resize();
+    this.pace = 0;
+    this.fit();
   }
 
   syncLights() {
