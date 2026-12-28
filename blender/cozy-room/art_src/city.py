@@ -27,7 +27,7 @@ def near():
         elif k < .6: a.rect(x + b * .2, H - h - 28, 34, 22, '#171440'); a.line([(x + b * .7, H - h), (x + b * .7, H - h - 58)], '#171440', 4); a.line([(x + b * .7 - 12, H - h - 46), (x + b * .7 + 12, H - h - 46)], '#171440', 3)
         x += b + rn.uniform(-2, 16)
     for x, y, t, c in ((250, 452, 'HOTEL', '#ff5fa8'), (1130, 470, 'DINER', '#4ff0ff')): a.rect(x - 22, y - 30, 44, 176, '#120f36', 6, stroke=c, stroke_width=4); [a.text(x, y + 2 + i * 31, ch, 32, c, 'DIN Condensed', font_weight='bold') for i, ch in enumerate(t)]
-    a.rect(660, 388, 196, 88, '#120f36', 6, stroke='#ffd84a', stroke_width=5); a.text(758, 450, 'one-loop', 48, '#ffd84a', 'Marker Felt'); [a.rect(x, 476, 7, 60, '#120f36') for x in (690, 820)]; return a
+    return a
 A.update(city_sky=sky(), city_far=far(), city_near=near())
 
 # The same buildings on a sunny afternoon: repainted by colour, so every roof and window stays where it was.

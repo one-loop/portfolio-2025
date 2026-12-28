@@ -10,6 +10,7 @@ A 3.1 × 3.9 m attic bedroom, built entirely by script, shown by `src/ComicRoom`
 | `build_room.py` | Layout, walls, lamps, and the list of clickable spots with their camera positions. Writes `room.blend` |
 | `render.py` | Quick Cycles previews with the walls that would block the view hidden |
 | `bake.py` | Unwraps, bakes colour and light, removes faces no camera can see, exports `room.glb` and `room.json` |
+| `hpc/` | Runs `bake.py` on an A100 of NYU Abu Dhabi's Jubail cluster and brings the result back |
 | `publish.py` | Compresses a bake into `public/room-cozy`, plus half-size textures for phones |
 
 ## Change something
@@ -29,7 +30,27 @@ $B -b room.blend --python bake.py -- 4096 2048 48 /tmp/bake                     
 python3 publish.py /tmp/bake
 ```
 
-`bake.py -- 1024 512 4 /tmp/bake` makes a rough version in a minute.
+`bake.py -- 1024 512 4 /tmp/bake` makes a rough version in about two minutes.
+
+### Bake on the cluster instead
+
+A full-quality bake takes about 2 minutes on an A100, and 2.5 minutes with the upload and download (plus any wait in the queue).
+
+Sign in once and leave that terminal open. The bakes share its connection, so they need no password:
+
+```bash
+ssh -M -S ~/.ssh/jubail.sock -o ServerAliveInterval=60 -J <NetID>@hpc.abudhabi.nyu.edu:4410 <NetID>@jubail.abudhabi.nyu.edu
+```
+
+Then, after every `build_room.py`:
+
+```bash
+HPC_HOST=jubail HPC_SSH="-S $HOME/.ssh/jubail.sock" hpc/bake.sh /tmp/bake && python3 publish.py /tmp/bake
+```
+
+- `bake.sh` sends `room.blend` and `bake.py` to a new folder in `/scratch/$USER/room-bake` and starts `bake.sbatch`: one job that unwraps on the CPU, runs the light passes in four processes on the same GPU, and exports.
+- The cluster has Blender 4.1. It ships no ready-made code for the A100, so the very first bake spent 4.5 minutes compiling it. The result is kept in `room-bake/cache`. If that is lost, or the GPU driver changes, one bake is slow again.
+- Every bake leaves about 0.6 GB in its folder there. Delete old ones now and then, but keep `cache`.
 
 To swap one picture for another of the same shape, save it as `art_src/pictures/<name>.webp` (names are in `art/atlas.json`) and run `python3 swap_art.py`. That needs no bake.
 

@@ -20,7 +20,7 @@ const TIMES = [['day', 'Afternoon', Sun], ['dusk', 'Dusk', Sunset], ['night', 'L
 const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon' };
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
 const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', board: 'See my projects', skylight: 'Look up', cities: 'See the posters', polaroids: 'See my photos', hoop: 'Shoot some hoops' };
-const LABELS = { ...STOPS, ps2: STOPS.tv, game: 'Shoot', hoopball: 'Throw the ball', floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', mask: 'Sri Lankan raksha mask', dallah: 'Dallah, an Arabic coffee pot', circuit: 'Unfinished project', pigeon: 'Say hi' };
+const LABELS = { ...STOPS, ps2: STOPS.tv, game: 'Shoot', hoopball: 'Throw the ball', floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', dallah: 'Dallah, an Arabic coffee pot', pigeon: 'Say hi' };
 const RHYTHMS = ['blink... blink...', 'nice and slow', 'morse code?'];
 const timeOf = (goal) => (goal.day ? 'day' : goal.night ? 'night' : 'dusk');
 
@@ -183,7 +183,6 @@ export default function RoomHero() {
       if (name === 'card') { openCard(pinned.find((p) => p.key === detail)); return; }
       if (name === 'pigeon') { if (room().pigeon.scare()) { sound.current?.play('coo'); say('coo!', at); } return; }
       if (name === 'tuktuk') { sound.current?.play('horn'); say('toot toot!', at); return; }
-      if (name === 'mask') { say('ayubowan!', at); return; }
       if (name === 'dallah') { say('gahwa?', at); return; }
       if (name === 'circuit') { sound.current?.play('click'); const r = room().tinker(); say(r === true ? 'on' : r === false ? 'off' : RHYTHMS[r], at); return; }
       if (name === 'pin') { if (detail !== 'ball') visit(detail); return; }

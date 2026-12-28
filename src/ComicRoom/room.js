@@ -26,7 +26,7 @@ const room = {
   camera: { fov: 42, target: [0, 1.4, 0], distance: 7.25, polar: 81, azimuth: 8, fitAspect: 0.86, min: 0.9, max: 9, polarLimits: [14, 91.5] },
   // Things you can touch, and the wall each hangs on. A spot is ignored while its wall is dissolved.
   spots: {
-    window: 'N', boombox: 'N', clock: 'N', neon: 'N', sconce: 'N', polaroids: 'N', board: 'N', tuktuk: 'N', mask: 'W', cities: 'W', hoop: 'S', skylight: 'C',
+    window: 'N', boombox: 'N', clock: 'N', neon: 'N', sconce: 'N', polaroids: 'N', board: 'N', tuktuk: 'N', cities: 'W', hoop: 'S', skylight: 'C',
     mac: 'core', globe: 'core', turntable: 'core', desklamp: 'core', salt: 'core', cat: 'core', ball: 'core', tv: 'core', ps2: 'core', floorlamp: 'core', hoopball: 'core', dallah: 'core', circuit: 'core',
   },
   pigeonDepth: -1.963, // between the window frame and the glass

@@ -186,7 +186,7 @@ export default function Portfolio2027() {
         <section id="speed" className="ub-section">
           <h2><span>06</span>Keeping it fast</h2>
           <p>
-            The whole room is about 66,000 triangles in 31 pieces. The version I exported in 2023 had about 81,000. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 6 MB on a computer. Phones get smaller textures and need less than half that.
+            The whole room is about 64,000 triangles in 31 pieces. The version I exported in 2023 had about 81,000. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 6 MB on a computer. Phones get smaller textures and need less than half that.
           </p>
           <p>
             In the browser, the room only does work when it has to. If nothing moves, it doesn’t draw at 60 frames a second. If your computer can’t keep up while you turn the room, it lowers the resolution a little, which is hard to notice under all that ink.
