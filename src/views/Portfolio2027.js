@@ -167,7 +167,7 @@ export default function Portfolio2027() {
         <section id="touch" className="ub-section">
           <h2><span>05</span>Things to touch</h2>
           <p>
-            A room you can only look at gets old quickly, so a lot of it does something. The Macintosh scrolls through code and has icons that open the other pages. The globe has a pin for each city in my photo gallery. The corkboard has a card for each of my projects. The TV has four small games. You can put on a record, pet the cat, kick the ball, change the time of day, and turn the lamps and the air conditioner on and off by clicking them. If you wait at the window, a train goes by, and sometimes a pigeon stops on the sill.
+            A room you can only look at gets old quickly, so a lot of it does something. The Macintosh scrolls through code and has icons that open the other pages. The globe has a pin for each city in my photo gallery. The corkboard has a card for each of my projects. The TV has four small games, and the hoop on the door takes some aiming. You can put on a record, pet the cat, kick the ball, change the time of day, and turn the lamps and the air conditioner on and off by clicking them. If you wait at the window, a train goes by, and sometimes a pigeon stops on the sill.
           </p>
           <figure className="ub-fig">
             <div className="pf-things">

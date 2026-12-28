@@ -48,6 +48,12 @@
 .room-back, .room-row > *, .room-tools button, .room-more { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--color-glass-border); background: rgba(18, 20, 28, .82); color: var(--color-text-primary); font: 500 13.5px/1 var(--font-inter), sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
 .room-back:hover, .room-row > *:hover, .room-tools button:hover, .room-more:hover { background: rgba(44, 48, 66, .95); border-color: var(--color-glass-border-hover); }
 .room-row > [aria-pressed='true'] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+/* the start of the basketball's path */
+.room-aim i { position: absolute; z-index: 3; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); pointer-events: none; opacity: 0; }
+.room-hoop { user-select: none; -webkit-user-select: none; }
+.room-hoop .room-panel { pointer-events: none; } /* a drag may start on the text */
+.room-hoop .room-panel button { pointer-events: auto; }
+.room-score { white-space: nowrap; }
 .room-pin { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; }
 .room-pin .room-caption { transform: translate(-50%, -150%); }
 .room-pin[data-hidden='true'] { opacity: 0; }

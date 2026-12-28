@@ -7,6 +7,7 @@ import Lighting from './lighting';
 import Globe from './Globe';
 import Polaroids, { loadPhoto, shortPlace } from './Polaroids';
 import Floaters from './Floaters';
+import Hoops from './games/Hoops';
 import Pigeon from './Pigeon';
 import MacScreen from './MacScreen';
 import TvScreen from './TvScreen';
@@ -238,7 +239,8 @@ export default class ComicRoom {
     this.cards = Object.entries(info.spots).filter(([k]) => k.startsWith('card_')).map(([k, s]) => ({ name: k.slice(5), box: new THREE.Box3(vec3(s.min), vec3(s.max)).expandByScalar(0.004) }));
     this.spots = Object.fromEntries(Object.entries(info.spots).filter(([k]) => this.config.spots[k]).map(([k, s]) => [k, { ...s, wall: this.config.spots[k], box: new THREE.Box3(vec3(s.min), vec3(s.max)) }]));
     this.ballHome = this.parts.ball?.[0].position.clone();
-    this.hoopHome = this.parts.hoopball?.[0].position.clone();
+    const lying = this.parts.hoopball?.[0].position.toArray();
+    if (lying) { this.hoops = new Hoops(info.rim.c, lying, lying[1]); this.hoops.steady = this.reduceMotion; }
     this.scene.updateMatrixWorld(true);
     this.setClock();
     this.flipSwitch();
@@ -337,12 +339,17 @@ export default class ComicRoom {
 
   kick() { if (!this.bounce) this.bounce = 0.0001; }
 
-  /** Throws the little basketball at the door. Returns false when the door is not in view, or the ball is still in the air. */
-  shoot() {
-    if (this.shot || !this.hoopHome || this.blocks('S')) return false;
-    this.shot = 0.0001;
-    return true;
+  /** Picks the basketball up from the floor, or puts it back. */
+  playBall(on) {
+    this.hoops?.play(on);
+    if (!on) this.parts.hoopball?.forEach((m) => { m.position.set(...this.hoops.home); m.updateMatrix(); m.updateMatrixWorld(true); });
   }
+
+  /** Lets go of the basketball. Returns false when there is none in hand. */
+  shoot() { return !!this.hoops?.throw(); }
+
+  /** Turns the aim: side is to the right, power is harder. */
+  aim(side, power) { this.hoops?.move(side, power); }
 
   /** Flies to a named spot. */
   focus(name) {
@@ -353,6 +360,7 @@ export default class ComicRoom {
     this.controls.enabled = false;
     this.mac.active = name === 'mac';
     this.tv.active = name === 'tv';
+    this.playBall(name === 'hoop');
     if (name !== 'mac') this.mac.point(null);
     if (name !== 'globe') this.globe.rest();
     const { position, target } = this.closeUp(s);
@@ -373,6 +381,7 @@ export default class ComicRoom {
     if (!this.focused) return;
     this.focused = null;
     this.mac.active = this.tv.active = false;
+    this.playBall(false);
     this.mac.point(null);
     this.globe.rest();
     const home = this.moved && this.home ? this.home : this.startView();
@@ -470,6 +479,7 @@ export default class ComicRoom {
     c.addEventListener('pointerdown', (e) => {
       this.press = { ...at(e), moved: 0, id: e.pointerId };
       if (this.focused === 'globe') { c.setPointerCapture(e.pointerId); this.globe.velocity = 0; }
+      if (this.focused === 'hoop') c.setPointerCapture(e.pointerId);
       if (this.focused === 'tv' && !this.flight) { // games react when the finger comes down, not when it lifts
         const hit = this.look(at(e));
         if (hit) { this.press = null; this.on.onPick?.(hit.name, hit.detail, at(e)); }
@@ -482,14 +492,16 @@ export default class ComicRoom {
         this.press.moved += Math.abs(dx) + Math.abs(dy);
         Object.assign(this.press, p);
         if (this.focused === 'globe') { this.globe.drag(dx, dy); this.wake(); }
+        if (this.focused === 'hoop' && !this.flight) this.aim((dx * 3) / this.size.h, (-dy * 1.3) / this.size.h); // the curve follows the finger
       }
       if (e.pointerType !== 'touch') this.pointer = { ...p, inside: true, fresh: true };
     });
     const end = (e) => {
       const { press } = this;
       this.press = null;
-      if (!press || e.type === 'pointercancel' || press.moved > 8 || this.flight || !this.loaded) return;
-      const hit = this.look(at(e));
+      if (!press || e.type === 'pointercancel' || this.flight || !this.loaded) return;
+      const hit = press.moved > 8 ? null : this.look(at(e));
+      if (this.focused === 'hoop' && !hit) this.shoot();
       if (hit) this.on.onPick?.(hit.name, hit.detail, at(e));
     };
     c.addEventListener('pointerup', end);
@@ -512,7 +524,7 @@ export default class ComicRoom {
     if (this.focused === 'globe') { const pin = this.globe.hit(ray); return pin === null ? null : { name: 'pin', detail: pin }; }
     let best = null, near = Infinity;
     for (const [name, s] of Object.entries(this.spots)) {
-      if ((this.focused === name && name !== 'hoop') || (this.walls[s.wall]?.fade.value ?? 1) < 0.5) continue;
+      if (this.focused === name || (this.focused === 'hoop' && name === 'hoopball') || (this.walls[s.wall]?.fade.value ?? 1) < 0.5) continue;
       if (!ray.intersectBox(s.box, this.boxHit)) continue;
       const d = this.boxHit.distanceTo(ray.origin);
       if (d < near) { near = d; best = name; }
@@ -526,7 +538,7 @@ export default class ComicRoom {
     const hit = this.pointer.inside ? this.look(this.pointer) : null;
     if (this.focused === 'mac') { const before = this.mac.hover; this.mac.point(hit?.uv || null); if (hit?.uv || before) this.wake(); }
     const live = hit && !(hit.name === 'screen' && !hit.detail);
-    this.canvas.style.cursor = this.focused === 'globe' && hit ? 'grab' : hit?.name === 'screen' ? 'none' : live ? 'pointer' : this.focused ? '' : 'grab';
+    this.canvas.style.cursor = (this.focused === 'globe' && hit) || (this.focused === 'hoop' && !live) ? 'grab' : hit?.name === 'screen' ? 'none' : live ? 'pointer' : this.focused ? '' : 'grab';
     this.on.onHover?.(live ? hit.name : null, hit?.detail, this.pointer);
   }
 
@@ -585,7 +597,7 @@ export default class ComicRoom {
     if (this.tv.active && this.tv.update(dt)) this.wake();
     this.moveArm(eased);
     if (this.bounce) this.roll(eased);
-    if (this.shot) this.throwBall(eased);
+    if (this.hoops && this.hoops.state !== 'home') this.playHoops(eased);
     if (this.sceneDirty || this.printDirty) this.render();
   }
 
@@ -629,25 +641,15 @@ export default class ComicRoom {
     this.wake();
   }
 
-  /** The basketball: up and over, through the net, then it bounces its way back. */
-  throwBall(dt) {
-    this.shot += dt;
-    const home = this.hoopHome, rim = vec3(this.info.rim.c), at = home.clone(), up = 0.8, fall = Math.sqrt((2 * (rim.y - home.y)) / 9.8);
-    let t = this.shot;
-    if (t < up) {
-      const k = t / up, rise = rim.y - home.y, top = rise + 0.34, b = 2 * top + 2 * Math.sqrt(top * (top - rise));
-      at.lerp(rim, k).setY(home.y + b * k - (b - rise) * k * k);
-    } else if (t < up + fall) { t -= up; at.copy(rim).setY(rim.y - 4.9 * t * t); } else {
-      t -= up + fall;
-      let y = 0, left = t;
-      for (const [length, height] of [[0.62, 0.42], [0.42, 0.18], [0.26, 0.07], [0.5, 0]]) { if (left < length) { const k = (left / length) * 2 - 1; y = height * (1 - k * k); break; } left -= length; }
-      at.lerpVectors(rim, home, 1 - (1 - Math.min(1, t / 1.8)) ** 2).setY(home.y + y);
-      if (t > 1.8) this.shot = 0;
+  /** The basketball while somebody stands in front of the hoop. */
+  playHoops(dt) {
+    const { hoops } = this, was = hoops.state, news = hoops.update(dt);
+    if (was !== 'hand' || hoops.state !== was) {
+      this.parts.hoopball.forEach((m) => { m.position.set(...hoops.at); if (hoops.state === 'air') m.rotation.x -= dt * 7; m.updateMatrix(); m.updateMatrixWorld(true); });
+      this.wake();
     }
-    if (this.reduceMotion) this.shot = 0;
-    if (!this.shot) at.copy(home);
-    this.parts.hoopball.forEach((m) => { m.position.copy(at); m.rotation.x -= this.shot ? dt * 6 : 0; m.updateMatrix(); m.updateMatrixWorld(true); });
-    this.wake();
+    this.on.onAim?.(this.flight ? null : hoops.path()?.map((p) => this.project(vec3(p))));
+    for (const what of news) this.on.onHoop?.(what, hoops, this.project(vec3(this.info.rim.c)));
   }
 
   advance(dt) {

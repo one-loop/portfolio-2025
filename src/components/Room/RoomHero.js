@@ -20,7 +20,7 @@ const TIMES = [['day', 'Afternoon', Sun], ['dusk', 'Dusk', Sunset], ['night', 'L
 const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
 const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', board: 'See my projects', skylight: 'Look up', cities: 'See the posters', polaroids: 'See my photos', hoop: 'Shoot some hoops' };
-const LABELS = { ...STOPS, ps2: STOPS.tv, ac: 'Air conditioner', hoopball: 'Throw the ball', floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi' };
+const LABELS = { ...STOPS, ps2: STOPS.tv, ac: 'Air conditioner', hoopball: STOPS.hoop, floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi' };
 // The games on the television: button, how to play, and what a click on the picture does.
 const GAMES = {
   penalties: { name: 'Penalties', how: 'Stop the target where you want the ball to go. Five penalties each round.', action: 'Shoot' },
@@ -28,6 +28,7 @@ const GAMES = {
   pigeon: { name: 'City pigeon', how: 'Flap to stay between the rooftops and the billboards.', action: 'Flap' },
   snake: { name: 'Snake', how: 'Catch the mice without biting your tail. The edges are open.', action: 'Turn', keys: [['left', 'Left'], ['up', 'Up'], ['down', 'Down'], ['right', 'Right']] },
 };
+const AIM = { left: ['Left', -0.06, 0], right: ['Right', 0.06, 0], down: ['Softer', 0, -0.02], up: ['Harder', 0, 0.02] }; // one press, for people who do not drag
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down' };
 const timeOf = (goal) => (goal.day ? 'day' : goal.night ? 'night' : 'dusk');
 
@@ -48,6 +49,7 @@ export default function RoomHero() {
   const markers = useRef({});
   const back = useRef(null);
   const controls = useRef(null);
+  const dots = useRef(null); // the start of the ball's path
   const cameFrom = useRef(null);
   const sound = useRef(null);
   const [progress, setProgress] = useState(seen ? 1 : 0);
@@ -64,6 +66,7 @@ export default function RoomHero() {
   const [music, setMusic] = useState(false);
   const [beat, setBeat] = useState(false);
   const [cooling, setCooling] = useState(true); // the air conditioner
+  const [hoops, setHoops] = useState({ streak: 0, best: 0 });
   const [game, setGame] = useState('penalties');
   const [photos, setPhotos] = useState([]); // places on the polaroids
   const [shuffling, setShuffling] = useState(false);
@@ -101,6 +104,8 @@ export default function RoomHero() {
       onError: (e) => { console.error(e); setFailed(true); setProgress(1); },
       onFocus: (name) => { if (name === 'tv') setGame(kept.current.tv.name); setFocus(name); if (name !== 'globe') setPlace(-1); },
       onSound: (name) => sound.current?.play(name),
+      onAim: (path) => act.current.aim(path),
+      onHoop: (...news) => act.current.hoop(...news),
       onHover: (name, detail, at) => act.current.hover(name, detail, at),
       onPick: (name, detail, at) => act.current.pick(name, detail, at),
       onFrame: () => act.current.frame(),
@@ -178,15 +183,27 @@ export default function RoomHero() {
   }, [audible]);
 
   // ---------------------------------------------------------------- pointing and clicking
-  const go = (name, from) => { cameFrom.current = from || null; setHover(null); room()?.focus(name); };
+  const go = (name, from) => { if (name === 'hoop') setHoops((h) => ({ ...h, streak: 0 })); cameFrom.current = from || null; setHover(null); room()?.focus(name); };
   const leave = useCallback(() => kept.current?.leave(), [kept]);
   const visit = (i) => { setPlace(i); room()?.globe?.flyTo(i); room()?.wake(); };
-  const shoot = (at) => { if (!room()?.shoot()) return; sound.current?.play('swish'); if (at) setTimeout(() => say('swish!', at), 850); };
   const play = (name) => { room()?.tv.choose(name); setGame(name); setTimeout(() => controls.current?.focus({ preventScroll: true })); }; // so the space bar plays the game instead of picking it again
   const openCard = (card) => { if (!card) return; if (card.href.startsWith('/')) router.push(card.href); else window.open(card.href, '_blank', 'noopener,noreferrer'); };
   const say = (text, at) => { setPop({ text, at, key: Date.now() }); };
 
   act.current = {
+    aim: (path) => {
+      [...(dots.current?.children || [])].forEach((el, i) => {
+        const p = path?.[i];
+        el.style.opacity = p ? 1 : 0;
+        if (p) el.style.transform = `translate(${p.x}px, ${p.y}px) scale(${1 - i * 0.06})`;
+      });
+    },
+    hoop: (what, { touched, streak, best }, at) => {
+      sound.current?.play({ floor: 'dribble', in: 'swish' }[what] || what);
+      if (what !== 'in' && what !== 'miss') return;
+      setHoops({ streak, best });
+      say(what === 'in' ? { rim: 'it dropped in!', board: 'off the board!' }[touched] || 'swish!' : { rim: 'off the rim', board: 'so close' }[touched] || 'airball', at);
+    },
     hover: (name, detail, at) => {
       const text = !name ? null : name === 'clock' ? `${spokenTime()} in ${currentDetails.cityLong}` : name === 'pin' ? places[detail]?.name : name === 'screen' ? null : name === 'game' ? GAMES[game].action : name === 'ac' ? `${LABELS.ac}: ${cooling ? 'on' : 'off'}` : name === 'card' ? pinned.find((p) => p.key === detail)?.name : LABELS[name];
       setHover(text || null);
@@ -206,7 +223,7 @@ export default function RoomHero() {
       if (name === 'clock') { say(`${spokenTime()} in ${currentDetails.cityLong}`, at); return; }
       if (name === 'game') { room().tv.tap(...detail); return; }
       if (name === 'ac') { toggleCooling(); setHover(`${LABELS.ac}: ${cooling ? 'off' : 'on'}`); return; }
-      if (name === 'hoopball' || (name === 'hoop' && focus === 'hoop')) { shoot(at); return; }
+      if (name === 'hoopball') { go('hoop'); return; }
       if (name === 'ps2') { go('tv'); return; }
       if (STOPS[name]) go(name);
     },
@@ -227,16 +244,19 @@ export default function RoomHero() {
 
   useEffect(() => {
     if (!focus) { cameFrom.current?.focus({ preventScroll: true }); cameFrom.current = null; return undefined; }
-    (focus === 'tv' ? controls : back).current?.focus({ preventScroll: true });
+    const playing = focus === 'tv' || focus === 'hoop';
+    (playing ? controls : back).current?.focus({ preventScroll: true });
     // Arrow keys steer and space presses the game's button, unless another button is selected.
-    const ours = (e) => focus === 'tv' && e.key === ' ' && (!e.target.closest?.('a, button') || e.target.closest('.room-controls'));
+    const ours = (e) => playing && e.key === ' ' && (!e.target.closest?.('a, button') || e.target.closest('.room-controls'));
     const key = (e) => {
       if (e.key === 'Escape') { leave(); return; }
-      if (focus !== 'tv' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!playing || e.metaKey || e.ctrlKey || e.altKey) return;
       const { tv } = kept.current, way = ARROWS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (!way && !(ours(e) && !e.target.dataset?.way)) return;
       e.preventDefault();
+      if (focus === 'hoop' && way) { kept.current.aim(AIM[way][1], AIM[way][2]); return; }
       if (e.repeat) return;
+      if (focus === 'hoop') { kept.current.shoot(); return; }
       if (way && GAMES[tv.name].keys) tv.steer(way); else if (!way || way === 'up') tv.press();
     };
     const lift = (e) => { if (ours(e) && !e.target.dataset?.way) e.preventDefault(); }; // or the button would count the same press again
@@ -300,7 +320,13 @@ export default function RoomHero() {
               </div>
               <div className="room-row">{Object.entries(GAMES).map(([k, { name }]) => <button key={k} type="button" aria-pressed={k === game} onClick={() => play(k)}>{name}</button>)}</div>
             </>)}
-            {focus === 'hoop' && <div className="room-row"><button type="button" onClick={() => shoot()}>Throw the ball</button></div>}
+            {focus === 'hoop' && (<>
+              <p>Drag to line up the shot, then let go. {hoops.best > 0 && <span className="room-score">Streak {hoops.streak}, best {hoops.best}</span>}</p>
+              <div className="room-row room-controls">
+                {Object.entries(AIM).map(([way, [label, side, power]]) => <button key={way} type="button" data-way={way} onClick={() => room()?.aim(side, power)}>{label}</button>)}
+                <button ref={controls} type="button" className="room-more" onClick={() => room()?.shoot()}>Throw</button>
+              </div>
+            </>)}
             {(focus === 'window' || focus === 'skylight') && (
               <div className="room-row">
                 {WEATHER.map(([k, label, Icon]) => <button key={k} type="button" aria-pressed={k === weather} onClick={() => chooseWeather(k)}><Icon />{label}</button>)}
@@ -327,6 +353,7 @@ export default function RoomHero() {
             </>)}
             {focus === 'cities' && (<><p>Cities I have photographed.</p><Link className="room-more" href="/photos">Open the gallery</Link></>)}
           </div>
+          {focus === 'hoop' && <div ref={dots} className="room-aim" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>}
           {focus === 'globe' && place >= 0 && <div ref={pinLabel} className="room-pin" aria-hidden="true"><span className="room-caption">{places[place].name}, {places[place].country}</span></div>}
         </>
       )}

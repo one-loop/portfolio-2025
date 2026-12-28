@@ -153,7 +153,10 @@ export default class Sound {
     if (name === 'eat') [520, 780].forEach((f, i) => this.blip(f, t + i * 0.06, 0.06));
     if (name === 'crash') { this.hit(t, 500, 0.35, 0.4, this.master); [196, 147, 98].forEach((f, i) => this.blip(f, t + i * 0.12, 0.14)); }
     if (name === 'ball') [0, 0.52, 0.88, 1.12].forEach((d, i) => this.kick(t + d, this.master, 170, 0.9 * 0.6 ** i));
-    if (name === 'swish') { this.hit(t + 0.8, 3200, 0.2, 0.3, this.master); [1.35, 1.97, 2.39].forEach((d, i) => this.kick(t + d, this.master, 210, 0.5 * 0.55 ** i)); }
+    if (name === 'swish') this.hit(t, 3200, 0.22, 0.3, this.master);
+    if (name === 'rim') { this.blip(415, t, 0.12, 'triangle'); this.hit(t, 2400, 0.04, 0.25, this.master); }
+    if (name === 'board') this.kick(t, this.master, 260, 0.45);
+    if (name === 'dribble') this.kick(t, this.master, 210, 0.45);
     if (name === 'horn') [0, 0.24].forEach((d) => [392, 494].forEach((f) => this.blip(f, t + d, 0.17))); // two-tone tuk-tuk horn
     if (name === 'coo') [[0, 0.2], [0.28, 0.42]].forEach(([d, length]) => { // a pigeon: two soft, falling hoots
       const o = ctx.createOscillator(), g = ctx.createGain();
