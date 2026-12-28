@@ -22,4 +22,5 @@ export const Snow = () => <Line><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 
 export const Clear = () => <Line><path d="M4 17.5h16M7.5 17.5a4.5 4.5 0 0 1 9 0M12 6.5v3M4.5 10.5l2 1.7M19.5 10.5l-2 1.7M8 21h8" /></Line>;
 export const Moon = () => <Line><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></Line>;
 export const Sunset = () => <Line><circle cx="12" cy="12" r="4" /><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18" /></Line>;
+export const Sliders = () => <Line><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></Line>;
 export const Back = () => <Line><path d="M10 6l-6 6 6 6M4.5 12H20" /></Line>;

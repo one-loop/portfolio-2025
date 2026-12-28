@@ -3,14 +3,15 @@ const room = {
   base: '/room-cozy/',
   dots: [[0.86, 0.32, 0.62], [0.36, 0.36, 0.86]], // printed cloud behind the room, bottom and top
   gain: [[0.62, 0.65, 0.88], [0.16, 0.24, 0.56]], // window light at dusk and late at night
+  halo: 1, // strength of the printed glow around bulbs
   // Colour of each lamp group and which switch controls it. The first three live in light_lamps, the rest in light_extra.
   lights: [
-    { color: [1.4, 0.8, 0.28], on: 'lamps' },
-    { color: [1.15, 0.5, 0.18], on: 'fairy' },
-    { color: [1.35, 0.5, 0.25], on: 'bedside' },
-    { color: [0.3, 0.38, 0.86], night: 0.4 },
-    { color: [1.5, 0.22, 0.72], on: 'neon' },
-    { color: [0.62, 0.86, 1.15] },
+    { name: 'lamps', color: [1.4, 0.8, 0.28], on: 'lamps' },
+    { name: 'fairy', color: [1.15, 0.5, 0.18], on: 'fairy' },
+    { name: 'bedside', color: [1.35, 0.5, 0.25], on: 'bedside' },
+    { name: 'fill', color: [0.3, 0.38, 0.86], night: 0.4 },
+    { name: 'neon', color: [1.5, 0.22, 0.72], on: 'neon' },
+    { name: 'screens', color: [0.62, 0.86, 1.15] },
   ],
   glow: {
     neon: { color: [1, 0.3, 0.66], hot: 0.6, off: [0.5, 0.34, 0.48], on: 'neon' },

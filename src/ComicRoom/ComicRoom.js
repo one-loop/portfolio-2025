@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { roomVertex, roomFragment, glowFragment, cityFragment, skyFragment, screenFragment, tvFragment, steamFragment, printVertex, printFragment, haloFragment } from './shaders';
+import Lighting from './lighting';
 import Globe from './Globe';
 import MacScreen from './MacScreen';
 import TvScreen from './TvScreen';
@@ -22,6 +23,7 @@ const FLIGHT = 1.25; // seconds to a close-up and back
 export default class ComicRoom {
   constructor(config) {
     this.config = config;
+    this.lighting = new Lighting(config);
     this.on = {};
     this.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // `goal` is what the room is easing towards, `now` is what is on screen.
@@ -70,7 +72,7 @@ export default class ComicRoom {
       tColor: { value: this.buffer.textures[0] }, tData: { value: this.buffer.textures[1] }, tDepth: { value: this.buffer.depthTexture }, tNoise: { value: this.noise }, tHalo: { value: this.haloBuffer.texture },
       uDots: { value: config.dots.map(vec3) }, uRes: { value: new THREE.Vector2() }, uCentre: { value: new THREE.Vector2(0.5, 0.5) }, uDpr: { value: 1 },
       uNear: { value: this.camera.near }, uFar: { value: this.camera.far }, uFocus: { value: 10 },
-      uNightMix: { value: 0 }, uComic: { value: 1 }, uFrame: { value: 0 },
+      uNightMix: { value: 0 }, uComic: { value: 1 }, uFrame: { value: 0 }, uGlow: { value: 1 },
     });
     const { tColor, uRes, uDpr, uFocus } = this.print.uniforms;
     this.halo = this.pass(haloFragment, { tColor, uRes, uDpr, uFocus, uReach: { value: 260 } });
@@ -561,12 +563,13 @@ export default class ComicRoom {
   }
 
   syncLights() {
-    const { now, config } = this, p = this.print.uniforms, u = this.shared, night = now.night;
+    const { now, config, lighting } = this, p = this.print.uniforms, u = this.shared, night = now.night;
     this.nightMix.value = p.uNightMix.value = night;
     u.uComic.value = p.uComic.value = now.comic;
-    u.uGain.value.lerpVectors(vec3(config.gain[0]), vec3(config.gain[1]), night);
-    config.lights.forEach((l, i) => this.lights.value[i].fromArray(l.color).multiplyScalar((l.on ? now[l.on] : 1) * THREE.MathUtils.lerp(1, l.night ?? 1, night)));
-    for (const { settings, uniforms } of this.glows) uniforms.uOn.value = now[settings.on];
+    p.uGlow.value = config.halo * lighting.glow;
+    u.uGain.value.lerpVectors(vec3(lighting.color('dusk')), vec3(lighting.color('night')), night);
+    config.lights.forEach((l, i) => this.lights.value[i].fromArray(lighting.color(l.name)).multiplyScalar((l.on ? now[l.on] : 1) * THREE.MathUtils.lerp(1, l.night ?? 1, night)));
+    for (const { settings, uniforms } of this.glows) { uniforms.uOn.value = now[settings.on] * lighting.lit(settings.on); uniforms.uColor.value.fromArray(lighting.bulb(settings)); }
     for (const u2 of this.weatherOn) { u2.uRain.value = now.rain; u2.uSnow.value = now.snow; }
   }
 

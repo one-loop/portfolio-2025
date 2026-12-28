@@ -293,7 +293,7 @@ export const printFragment = /* glsl */ `
   layout(location = 0) out vec4 outColor;
   in vec2 vUv;
   uniform sampler2D tColor, tData, tDepth;
-  uniform vec3 uDots[2]; uniform vec2 uRes, uCentre; uniform float uDpr, uNear, uFar, uFocus, uNightMix, uComic, uFrame;
+  uniform vec3 uDots[2]; uniform vec2 uRes, uCentre; uniform float uDpr, uNear, uFar, uFocus, uNightMix, uComic, uFrame, uGlow;
   uniform sampler2D tHalo;
   ${COMMON}
   ${GRAIN}
@@ -346,7 +346,7 @@ export const printFragment = /* glsl */ `
 
     // Light sources bleed into the page as printed dots rather than a soft bloom
     if (base.a < .98) {
-      vec3 halo = texture(tHalo, vUv).rgb;
+      vec3 halo = texture(tHalo, vUv).rgb * uGlow;
       float hl = luma(halo); mat2 r = mat2(.819, .574, -.574, .819); vec2 f = fract(r * frag / 6.) - .5; float s = clamp(sqrt(hl * 3.), 0., 1.) * .62;
       float d = (1. - smoothstep(s - .1, s + .1, length(f))) * step(.004, hl); vec3 hue = halo / max(max(halo.r, max(halo.g, halo.b)), .001); hue = mix(vec3(luma(hue)), hue, 1.35);
       vec3 add = clamp(hue, 0., 1.) * (d * .34 + min(hl * 1.5, .40)) * mix(.85, 1.05, uNightMix);

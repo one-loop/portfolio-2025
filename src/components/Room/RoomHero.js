@@ -8,7 +8,8 @@ import places from '../../ComicRoom/places';
 import Sound from '../../ComicRoom/Sound';
 import Footer from '../Footer';
 import LoadingScreen from './LoadingScreen';
-import { SoundOn, SoundOff, Rain, Snow, Clear, Moon, Sunset, Back } from './Icons';
+import LightPanel from './LightPanel';
+import { SoundOn, SoundOff, Rain, Snow, Clear, Moon, Sunset, Sliders, Back } from './Icons';
 import './RoomHero.css';
 
 const PAGES = { About: '/about', Projects: '/projects', Experience: '/experience', Gallery: '/photos', Contact: '/contact' };
@@ -50,6 +51,12 @@ export default function RoomHero() {
   const [audible, setAudible] = useState(false);
   const [music, setMusic] = useState(false);
   const [beat, setBeat] = useState(false);
+
+  const [debug, setDebug] = useState(false); // the lighting panel is a tool for me, so visitors do not get the button
+  const [tuning, setTuning] = useState(false);
+  const lightsButton = useRef(null);
+
+  useEffect(() => { setDebug(process.env.NODE_ENV === 'development' || new URLSearchParams(window.location.search).has('debug')); }, []);
 
   const room = () => kept.current;
   const act = useRef({});
@@ -107,6 +114,8 @@ export default function RoomHero() {
 
   // ---------------------------------------------------------------- lights, weather, sound
   const toggleLamp = (key) => { const next = on[key] ? 0 : 1; setOn({ ...on, [key]: next }); room()?.set({ [key]: next }); sound.current?.play('click'); };
+  const turnOn = (key) => { setOn((old) => ({ ...old, [key]: 1 })); room()?.set({ [key]: 1 }); };
+  const closeTuning = () => { setTuning(false); lightsButton.current?.focus({ preventScroll: true }); };
   const toggleNight = () => { room()?.set({ night: night ? 0 : 1 }); setNight(!night); };
   const chooseWeather = (w) => { setWeather(w); if (room()) room().weather = w; room()?.set({ rain: +(w === 'rain'), snow: +(w === 'snow') }); sound.current?.set({ weather: w }); };
   const tune = ({ audible: a = audible, music: m = music, beat: b = beat }) => {
@@ -245,8 +254,10 @@ export default function RoomHero() {
           <button type="button" aria-pressed={audible} onClick={toggleSound}>{audible ? <SoundOn /> : <SoundOff />}<span>{audible ? 'Sound on' : 'Sound off'}</span></button>
           <button type="button" aria-label={`Weather: ${weather}. Change to ${nextWeather[1].toLowerCase()}`} onClick={() => chooseWeather(nextWeather[0])}><WeatherIcon /><span>{weather === 'clear' ? 'Clear' : weather === 'rain' ? 'Rain' : 'Snow'}</span></button>
           <button type="button" aria-label={night ? 'Late night. Change to dusk' : 'Dusk. Change to late night'} onClick={toggleNight}>{night ? <Moon /> : <Sunset />}<span>{night ? 'Night' : 'Dusk'}</span></button>
+          {debug && <button ref={lightsButton} type="button" className="room-lights-button" aria-expanded={tuning} aria-label="Lighting panel" onClick={() => setTuning(!tuning)}><Sliders /><span>Lighting</span></button>}
         </div>
       )}
+      {tuning && !covered && room()?.loaded && <LightPanel room={room()} night={night} on={on} turnOn={turnOn} onClose={closeTuning} />}
       <Footer>engineering • research • design</Footer>
       {covered && <LoadingScreen progress={progress} onDone={uncover} />}
     </div>
