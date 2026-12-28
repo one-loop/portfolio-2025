@@ -72,6 +72,9 @@
 .room-pin .room-caption { transform: translate(-50%, -150%); }
 .room-pin[data-hidden='true'] { opacity: 0; }
 
+/* the buttons on the computer's screen again, for the keyboard and screen readers. The one in use lights up on the screen. */
+.room-keys { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* what a project on the corkboard is about, under its card */
 .room-note { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; }
 .room-note .room-caption { display: block; padding: 9px 12px 10px; white-space: normal; font-weight: 500; line-height: 1.4; animation: room-note .18s cubic-bezier(.22, 1, .36, 1); }

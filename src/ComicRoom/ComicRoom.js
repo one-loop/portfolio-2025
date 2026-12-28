@@ -27,7 +27,7 @@ const FLIGHT = 1.25; // seconds to a close-up and back
 
 /**
  * The bedroom. One instance lives as long as the site is open; attach() and detach() move it between page visits.
- * Events: onProgress, onReady, onError, onHover(name, x, y), onPick(name, detail), onFocus(name | null), onSound(name), onFrame()
+ * Events: onProgress, onReady, onError, onHover(name, x, y), onPick(name, detail), onFocus(name | null), onSound(name), onFrame(), onScreen(what the computer shows)
  */
 export default class ComicRoom {
   constructor(config) {
@@ -137,7 +137,7 @@ export default class ComicRoom {
     this.flight = null;
     this.moved = false;
     this.controls.enabled = !!this.loaded;
-    if (this.mac) this.mac.active = this.tv.active = false;
+    if (this.mac) { this.mac.leave(); this.tv.active = false; }
     this.globe?.rest();
     this.resize();
     this.last = undefined;
@@ -165,7 +165,7 @@ export default class ComicRoom {
     const { base, glow } = this.config;
     const manager = new THREE.LoadingManager();
     let best = 0;
-    manager.onProgress = (_, done, total) => { best = Math.max(best, done / Math.max(total, 13)); this.on.onProgress?.(best); };
+    manager.onProgress = (_, done, total) => { best = Math.max(best, done / Math.max(total, 14)); this.on.onProgress?.(best); };
     const loader = new THREE.TextureLoader(manager), size = this.lite ? '_sm' : '';
     const tex = (name, mipmaps = true) => loader.loadAsync(`${base}${name}.webp`).then((t) => {
       t.flipY = false;
@@ -178,10 +178,10 @@ export default class ComicRoom {
     const image = (name) => new THREE.ImageLoader(manager).loadAsync(`${base}${name}.webp`);
     const json = (name) => new THREE.FileLoader(manager).setResponseType('json').loadAsync(`${base}${name}.json`);
     const draco = new DRACOLoader(manager).setDecoderPath('/draco/gltf/');
-    const [gltf, info, albedo, art, baseLight, lamps, extra, city, map, desktop, code, screenInfo] = await Promise.all([
+    const [gltf, info, albedo, art, baseLight, lamps, extra, city, map, desktop, code, font, screenInfo] = await Promise.all([
       new GLTFLoader(manager).setDRACOLoader(draco).loadAsync(`${base}room.glb`), json('room'),
       tex(`albedo${size}`), tex(`art${size}`), tex(`light_base${size}`, false), tex(`light_lamps${size}`, false), tex(`light_extra${size}`, false),
-      tex(`city${size}`), tex(`globe${size}`), image('mac_desktop'), image('mac_code'), json('mac'),
+      tex(`city${size}`), tex(`globe${size}`), image('mac_desktop'), image('mac_code'), image('mac_font'), json('mac'),
     ]);
     draco.dispose();
     if (this.disposed) return;
@@ -189,7 +189,8 @@ export default class ComicRoom {
     this.loadMore = tex;
     this.textures = [albedo, art, baseLight, lamps, extra, city, map];
     city.wrapS = THREE.RepeatWrapping;
-    this.mac = new MacScreen(desktop, code, screenInfo);
+    this.mac = new MacScreen(desktop, code, font, screenInfo, () => { this.wake(); this.on.onScreen?.(this.mac.view()); });
+    this.mac.still = this.reduceMotion;
     this.tv = new TvScreen((name) => this.on.onSound?.(name));
     this.weatherOn = []; // glass that shows rain and snow
 
@@ -380,7 +381,7 @@ export default class ComicRoom {
     this.mac.active = name === 'mac';
     this.tv.active = name === 'tv';
     this.playBall(name === 'hoop');
-    if (name !== 'mac') this.mac.point(null);
+    if (name === 'mac') this.on.onScreen?.(this.mac.view()); else this.mac.point(null);
     if (name !== 'globe') this.globe.rest();
     const { position, target } = this.closeUp(s);
     this.fly(position, target);
@@ -390,8 +391,8 @@ export default class ComicRoom {
 
   /** Camera for a close-up, further back when the screen is narrow. */
   closeUp(s) {
-    const look = vec3(s.look), away = vec3(s.cam).sub(look), wide = s.max[0] - s.min[0] > 1 ? 1.35 : 0.9;
-    let back = Math.max(1, wide / this.camera.aspect);
+    const look = vec3(s.look), away = vec3(s.cam).sub(look), screen = s === this.spots.mac, wide = screen ? 0.62 : s.max[0] - s.min[0] > 1 ? 1.35 : 0.9;
+    let back = Math.max(screen ? 0.76 : 1, wide / this.camera.aspect); // the computer has to be readable
     if (away.y < 0) back = Math.min(back, (look.y - 0.35) / -away.y); // looking up: stay above the floor
     return { target: look, position: away.multiplyScalar(back).add(look) };
   }
@@ -399,9 +400,9 @@ export default class ComicRoom {
   leave() {
     if (!this.focused) return;
     this.focused = null;
-    this.mac.active = this.tv.active = false;
+    this.mac.leave();
+    this.tv.active = false;
     this.playBall(false);
-    this.mac.point(null);
     this.globe.rest();
     const home = this.moved && this.home ? this.home : this.startView();
     this.fly(home.position, home.target, () => { this.controls.enabled = true; });
@@ -507,6 +508,7 @@ export default class ComicRoom {
       this.press = { ...at(e), moved: 0, id: e.pointerId };
       if (this.focused === 'globe') { c.setPointerCapture(e.pointerId); this.globe.velocity = 0; }
       if (this.focused === 'hoop') c.setPointerCapture(e.pointerId);
+      if (this.focused === 'mac' && !this.flight && this.look(at(e))) { this.clicked = true; this.on.onSound?.('press'); }
       if (this.focused === 'tv' && !this.flight) { // games react when the finger comes down, not when it lifts
         const hit = this.look(at(e));
         if (hit) { this.press = null; this.on.onPick?.(hit.name, hit.detail, at(e)); }
@@ -544,6 +546,7 @@ export default class ComicRoom {
       }
       const { press } = this;
       this.press = null;
+      if (this.clicked) { this.clicked = false; this.on.onSound?.('release'); }
       if (!press || e.type === 'pointercancel' || this.flight || !this.loaded) return;
       const hit = press.moved > 8 ? null : this.look(at(e));
       if (this.focused === 'hoop' && !hit) this.shoot();

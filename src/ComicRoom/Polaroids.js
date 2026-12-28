@@ -6,8 +6,9 @@ const CW = 512, CH = 614; // one polaroid on the canvas
 export const shortPlace = (location) => location.replace(/[^\p{L}\p{M}\s,.'’-]/gu, '').split(',')[0].replace(/\s+[A-Z]{2}$/, '').trim();
 
 const load = (src) => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error(`Could not load ${src}`)); i.src = src; });
-/** A small copy of the photo, or the original when that is not available. */
-export const loadPhoto = (filename) => { const src = `/gallery/${encodeURIComponent(filename)}`; return load(`/_next/image?url=${encodeURIComponent(src)}&w=640&q=75`).catch(() => load(src)); };
+/** A small copy of a picture, or the original when that is not available. */
+export const loadSmall = (src) => load(`/_next/image?url=${encodeURIComponent(src)}&w=640&q=75`).catch(() => load(src));
+export const loadPhoto = (filename) => loadSmall(`/gallery/${encodeURIComponent(filename)}`);
 
 /** Cuts the polaroids out of the wall's artwork and gives them a picture of their own, so they can show real photos. */
 export default class Polaroids {

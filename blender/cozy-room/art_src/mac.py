@@ -1,7 +1,7 @@
 """Macintosh screens: 1-bit, 512 x 342 like the real one. Writes mac_desktop.png, mac_code.png and mac_icons (hit areas) for the site."""
 import json, os, subprocess, sys
 from html import escape
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 out = sys.argv[1]; tmp = sys.argv[2]; here = os.path.dirname(os.path.abspath(__file__))
 CODE = open(os.path.join(here, 'mac_code.txt')).read().rstrip('\n').split('\n')
 ICON = {'About': '<rect x="9" y="5" width="14" height="22" rx="2"/><rect x="12" y="8" width="8" height="7"/><path d="M12,20h8M11,30h10v-3h-10z"/>', 'Projects': '<path d="M3,9h10l3,3h13v16H3z"/><path d="M3,14h26"/>', 'Experience': '<rect x="3" y="11" width="26" height="16" rx="1"/><path d="M11,11V7h10v4M3,18h26M14,16h4v5h-4z"/>', 'Gallery': '<rect x="4" y="5" width="24" height="22"/><path d="M7,23l7,-9l5,6l3,-3l4,6z" fill="#000"/><circle cx="21" cy="11" r="2.5" fill="#000"/>', 'Contact': '<rect x="3" y="8" width="26" height="17"/><path d="M3,8l13,10l13,-10"/>'}
@@ -17,4 +17,9 @@ s += '<rect x="13" y="33" width="392" height="296"/><rect x="11.5" y="31.5" widt
 for i, (n, g) in enumerate(ICON.items()):
     y = Y + i * STEP; icons[n] = [X - 6, y - 2, 84, 52]; w = len(n) * 6 + 6; s += f'<g transform="translate({X + 20},{y})" fill="#fff" stroke="#000" stroke-width="1.4">{g}</g><rect x="{X + 36 - w / 2}" y="{y + 34}" width="{w}" height="13" fill="#fff"/><text x="{X + 36}" y="{y + 44}" font-size="10" font-family="Geneva" text-anchor="middle">{n}</text>'
 shot('mac_desktop', 512, 342, f'<svg width="512" height="342" shape-rendering="crispEdges">{s}</svg>')
-LH = 11; shot('mac_code', 372, LH * len(CODE), '<pre style="margin:0;font:9px/11px Monaco">' + escape('\n'.join(CODE)) + '</pre>'); json.dump({'icons': icons, 'lines': len(CODE), 'lineHeight': LH, 'chars': [len(c) for c in CODE]}, open(f'{out}/mac.json', 'w'))
+# The letters the apps on the screen are written with, side by side. MacScreen.js cuts them out by their widths.
+LETTERS = ''.join(map(chr, range(33, 127))) + '\u2019\u2014\u2026'; face = ImageFont.truetype('/System/Library/Fonts/Geneva.ttf', 16); widths = [round(face.getlength(c)) for c in LETTERS]
+strip = Image.new('1', (sum(widths) + 2 * len(widths), 20), 1); pen = ImageDraw.Draw(strip); pen.fontmode = '1'; left = 0
+for c, w in zip(LETTERS, widths): pen.text((left + 1, 0), c, font=face, fill=0); left += w + 2
+strip.save(f'{out}/mac_font.png', optimize=True); font = {'letters': LETTERS, 'widths': widths, 'space': round(face.getlength(' '))}
+LH = 11; shot('mac_code', 372, LH * len(CODE), '<pre style="margin:0;font:9px/11px Monaco">' + escape('\n'.join(CODE)) + '</pre>'); json.dump({'icons': icons, 'lines': len(CODE), 'lineHeight': LH, 'chars': [len(c) for c in CODE], 'font': font}, open(f'{out}/mac.json', 'w'))

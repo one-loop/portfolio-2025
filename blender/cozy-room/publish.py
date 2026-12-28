@@ -10,7 +10,7 @@ squeeze(Image.open(os.path.join(src, 'albedo.png')).convert('RGB'), os.path.join
 for n, q in (('light_base', 88), ('light_day', 86), ('light_lamps', 90), ('light_extra', 88)): web(Image.open(os.path.join(src, n + '.png')).convert('RGB'), n, q)
 art = lambda n: Image.open(os.path.join(here, 'art', n + '.png'))
 squeeze(art('atlas').convert('RGB'), os.path.join(dst, 'art')); web(art('city').convert('RGBA'), 'city', 84); web(art('city_day').convert('RGBA'), 'city_day', 84); web(art('globe').convert('RGB'), 'globe', 84)
-for n in ('mac_desktop', 'mac_code'): art(n).convert('RGB').save(os.path.join(dst, n + '.webp'), lossless=True, method=6)
+for n in ('mac_desktop', 'mac_code', 'mac_font'): art(n).convert('RGB').save(os.path.join(dst, n + '.webp'), lossless=True, method=6)
 for n in ('room.glb', 'room.json'): shutil.copy(os.path.join(src, n), dst)
 shutil.copy(os.path.join(here, 'art', 'mac.json'), dst)
 for n in ('city_dusk', 'screen_laptop'):      # pictures of the first version

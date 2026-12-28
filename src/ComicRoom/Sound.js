@@ -142,11 +142,31 @@ export default class Sound {
     o.connect(g).connect(this.master); o.start(t); o.stop(t + length);
   }
 
+  /** A switch inside a plastic case: the snap of the contact, and the thud of the case around it. Never twice exactly the same. */
+  snap(t, { snap, v, body, thud, length }) {
+    const { ctx } = this, vary = 0.95 + Math.random() * 0.1;
+    [[0, 1], [0.0035, 0.45]].forEach(([d, k]) => { // the contact bounces once
+      const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = this.noise; b.type = 'bandpass'; b.frequency.value = snap * vary; b.Q.value = 0.9;
+      g.gain.setValueAtTime(v * k, t + d); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.012);
+      s.connect(b).connect(g).connect(this.master); s.start(t + d, Math.random() * 3, 0.02);
+    });
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(body * vary, t); o.frequency.exponentialRampToValueAtTime(body * vary * 0.6, t + length);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(thud, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    o.connect(g).connect(this.master); o.start(t); o.stop(t + length + 0.01);
+  }
+
   /** Small one-off noises for things you touch. Silent unless sound is on. */
   play(name) {
     if (!this.on) return;
     const { ctx } = this, t = ctx.currentTime + 0.01;
     if (name === 'click') this.hit(t, 2600, 0.03, 0.35, this.master);
+    // the computer: its mouse button going down and up, and windows growing out of their icon or folding back into it
+    if (name === 'press' || name === 'tap') this.snap(t, { snap: 1900, v: 1.5, body: 210, thud: 0.42, length: 0.045 });
+    if (name === 'release' || name === 'tap') this.snap(t + (name === 'tap' ? 0.075 : 0), { snap: 3300, v: 0.9, body: 340, thud: 0.16, length: 0.025 });
+    if (name === 'open') [0, 1, 2, 3].forEach((i) => this.snap(t + 0.05 + i * 0.075, { snap: 1500 + i * 500, v: 0.3, body: 420 * 1.26 ** i, thud: 0.13 + i * 0.03, length: 0.05 }));
+    if (name === 'close') [0, 1, 2].forEach((i) => this.snap(t + 0.05 + i * 0.05, { snap: 2300 - i * 500, v: 0.3, body: 660 / 1.35 ** i, thud: 0.15 + i * 0.04, length: 0.05 }));
     if (name === 'beep') [880, 1175].forEach((f, i) => this.blip(f, t + i * 0.11, 0.09, 'sine'));
     if (name === 'tick') this.blip(660, t, 0.05);
     if (name === 'flap') this.hit(t, 900, 0.07, 0.3, this.master);

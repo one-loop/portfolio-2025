@@ -14,7 +14,7 @@ import LightPanel from './LightPanel';
 import { SoundOn, SoundOff, Rain, Snow, Clear, Moon, Sunset, Sun, Sliders, Back } from './Icons';
 import './RoomHero.css';
 
-const PAGES = { About: '/about', Projects: '/projects', Experience: '/experience', Gallery: '/photos', Contact: '/contact' };
+const PAGES = ['/about', '/projects', '/experience', '/photos', '/contact']; // where the apps on the computer lead
 const WEATHER = [['rain', 'Rain', Rain], ['snow', 'Snow', Snow], ['clear', 'Clear', Clear]];
 const TIMES = [['day', 'Afternoon', Sun], ['dusk', 'Dusk', Sunset], ['night', 'Late night', Moon]];
 const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
@@ -63,6 +63,9 @@ export default function RoomHero() {
   const [tapped, setTapped] = useState(0); // when it was tapped, on touch screens: a second tap opens the project
   const [listed, setListed] = useState(null); // or the one picked out in the list beside it
   const [pop, setPop] = useState(null);
+  const [screen, setScreen] = useState({ app: null, text: '', targets: [] }); // what the computer shows, in words
+  const screenKeys = useRef(null);
+  const keyed = useRef(false);
   const [place, setPlace] = useState(-1);
   const [on, setOn] = useState({ lamps: 1, fairy: 1, bedside: 1, neon: 1 });
   const [time, setTime] = useState('dusk');
@@ -109,6 +112,7 @@ export default function RoomHero() {
       onError: (e) => { console.error(e); setFailed(true); setCovered(false); },
       onFocus: (name) => { if (name === 'tv') setGame(kept.current.tv.name); setFocus(name); if (name !== 'globe') setPlace(-1); },
       onSound: (name) => sound.current?.play(name),
+      onScreen: setScreen,
       onAim: (path) => act.current.aim(path),
       onHoop: (...news) => act.current.hoop(...news),
       onHover: (name, detail, at) => act.current.hover(name, detail, at),
@@ -192,8 +196,14 @@ export default function RoomHero() {
   const leave = useCallback(() => kept.current?.leave(), [kept]);
   const visit = (i) => { setPlace(i); room()?.globe?.flyTo(i); room()?.wake(); };
   const play = (name) => { room()?.tv.choose(name); setGame(name); setTimeout(() => controls.current?.focus({ preventScroll: true })); }; // so the space bar plays the game instead of picking it again
-  useEffect(() => { if (focus === 'mac') Object.values(PAGES).forEach((page) => router.prefetch(page)); }, [focus, router]); // its icons are not links, so nothing else fetches their pages early
-  const openCard = (card) => { if (!card) return; if (card.href.startsWith('/')) router.push(card.href); else window.open(card.href, '_blank', 'noopener,noreferrer'); };
+  useEffect(() => { if (focus === 'mac') PAGES.forEach((page) => router.prefetch(page)); }, [focus, router]); // its buttons are not links, so nothing else fetches their pages early
+  const openPage = (href) => { if (href.startsWith('/')) router.push(href); else window.open(href, '_blank', 'noopener,noreferrer'); };
+  const openCard = (card) => { if (card) openPage(card.href); };
+  const pressScreen = (id) => {
+    const { mac } = room(), before = mac.app, href = mac.press(id);
+    if (mac.app !== before) sound.current?.play(mac.app ? 'open' : 'close');
+    if (href) openPage(href);
+  };
   const note = listed || pointed;
   const noted = focus === 'board' && pinned.find((p) => p.key === note);
   const placeNote = (el) => { // under its card, overlapping it a little when there is no room below, or above it when even that is too low
@@ -232,7 +242,7 @@ export default function RoomHero() {
       if (text && tip.current && at) tip.current.style.transform = `translate(${at.x}px, ${at.y}px)`;
     },
     pick: (name, detail, at) => {
-      if (name === 'screen') { if (detail) router.push(PAGES[detail]); return; }
+      if (name === 'screen') { if (detail) pressScreen(detail); return; }
       if (name === 'card' && at?.touch && note !== detail) { setPointed(detail); setListed(null); setTapped(Date.now()); return; }
       if (name === 'card') { openCard(pinned.find((p) => p.key === detail)); return; }
       if (name === 'pigeon') { if (room().pigeon.scare()) { sound.current?.play('coo'); say('coo!', at); } return; }
@@ -273,7 +283,7 @@ export default function RoomHero() {
     // Arrow keys steer and space presses the game's button, unless another button is selected.
     const ours = (e) => playing && e.key === ' ' && (!e.target.closest?.('a, button') || e.target.closest('.room-controls'));
     const key = (e) => {
-      if (e.key === 'Escape') { leave(); return; }
+      if (e.key === 'Escape') { if (focus === 'mac' && kept.current.mac.app) { kept.current.mac.close(); sound.current?.play('close'); } else leave(); return; }
       if (!playing || e.metaKey || e.ctrlKey || e.altKey) return;
       const { tv } = kept.current, way = ARROWS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (!way && !(ours(e) && !e.target.dataset?.way)) return;
@@ -288,6 +298,13 @@ export default function RoomHero() {
     window.addEventListener('keyup', lift);
     return () => { window.removeEventListener('keydown', key); window.removeEventListener('keyup', lift); };
   }, [focus, leave, kept]);
+
+  useEffect(() => { // the button just used may be gone, so go to the first one in the window, or its icon
+    if (!keyed.current) return;
+    keyed.current = false;
+    const keys = [...(screenKeys.current?.querySelectorAll('button') || [])];
+    if (!keys.includes(document.activeElement)) (keys[6] || keys[0])?.focus({ preventScroll: true });
+  }, [screen]);
 
   useEffect(() => {
     if (!pop) return undefined;
@@ -335,7 +352,14 @@ export default function RoomHero() {
         <>
           <button ref={back} type="button" className="room-back" onClick={leave}><Back />Back to the room</button>
           <div className="room-panel" role="group" aria-label={STOPS[focus]}>
-            {focus === 'mac' && <p>Pick an icon on the screen to open a page.</p>}
+            {focus === 'mac' && (<>
+              {!screen.app && <p>Pick an icon on the screen to open it.</p>}
+              {/* the screen is a picture, so the keyboard and screen readers get the same buttons here */}
+              <div ref={screenKeys} className="room-keys" role="group" aria-label="On the screen">
+                <span role="status">{screen.text}</span>
+                {screen.targets.map(({ id, say, href }) => <button key={id} type="button" role={href ? 'link' : undefined} onFocus={() => { room()?.mac.highlight(id); room()?.wake(); }} onBlur={() => { room()?.mac.highlight(null); room()?.wake(); }} onClick={() => { keyed.current = true; sound.current?.play('tap'); pressScreen(id); }}>{say}</button>)}
+              </div>
+            </>)}
             {focus === 'globe' && (<>
               <p>Places I have been. Drag the globe or pick a city.</p>
               <div className="room-row room-places">{places.map((p, i) => <button key={p.name} type="button" aria-pressed={i === place} onClick={() => visit(i)}>{p.name}</button>)}</div>
