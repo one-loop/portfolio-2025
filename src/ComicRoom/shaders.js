@@ -63,8 +63,8 @@ export const roomFragment = /* glsl */ `
   #ifdef ART
   in vec2 vArt; uniform sampler2D uArt;
   #endif
-  uniform sampler2D uAlbedo, uBase, uLamps, uExtra;
-  uniform float uNightMix, uComic; uniform vec3 uGain; uniform vec3 uLight[6];   // one colour per lamp group, already dimmed
+  uniform sampler2D uAlbedo, uBase, uSun, uLamps, uExtra;
+  uniform float uNightMix, uDay, uComic; uniform vec3 uGain; uniform vec4 uSunGain; uniform vec3 uLight[6];   // one colour per lamp group, already dimmed   // sky, then red, green and blue of the sun
   ${COMMON}
   ${GRAIN}
   ${DISSOLVE}
@@ -78,7 +78,14 @@ export const roomFragment = /* glsl */ `
     vec3 albedo = toLinear(texture(uAlbedo, vUv).rgb);
     #endif
     vec3 lamps = decode(texture(uLamps, vUv).rgb), extra = decode(texture(uExtra, vUv).rgb);
-    vec3 light = decode(texture(uBase, vUv).rgb) * uGain + lamps.r * uLight[0] + lamps.g * uLight[1] + lamps.b * uLight[2] + extra.r * uLight[3] + extra.g * uLight[4] + extra.b * uLight[5];
+    vec3 outside = decode(texture(uBase, vUv).rgb) * uGain;
+    float direct = 0.;
+    if (uDay > .001) {
+      // the sun is baked together with the sky, but much redder, so it can be told apart and turned up. Colors as in build_room.py
+      vec3 sky = decode(texture(uSun, vUv).rgb), beam = vec3(1., .74, .42); float s = clamp((sky.r - .8 * sky.b) * 1.5, 0., sky.r); sky = max(sky - s * beam, 0.);
+      outside = mix(outside, sky * uSunGain.x + s * beam * uSunGain.yzw, uDay); direct = smoothstep(.34, .62, s) * uDay;
+    }
+    vec3 light = outside + lamps.r * uLight[0] + lamps.g * uLight[1] + lamps.b * uLight[2] + extra.r * uLight[3] + extra.g * uLight[4] + extra.b * uLight[5];
 
     float hot = luma(light); light = mix(light, vec3(hot) * vec3(1.10, 1., .84), smoothstep(.9, 3.2, hot) * .55);   // very bright spots turn cream, not yellow
 
@@ -92,10 +99,11 @@ export const roomFragment = /* glsl */ `
     float t2 = mix(tone, mix(tone, stepped, .62), uComic);
     light *= t2 / max(tone, .02);
     // shadows drift to violet, lights to warm
-    vec3 graded = light * mix(vec3(.90, .84, 1.22), vec3(1.06, 1.01, .92), smoothstep(.1, .6, t2));
+    vec3 graded = light * mix(mix(vec3(.90, .84, 1.22), vec3(1., .90, 1.02), uDay), mix(vec3(1.06, 1.01, .92), vec3(1.10, 1.01, .84), uDay), smoothstep(.1, .6, t2));
     light = mix(light, graded, uComic);
     vec3 c = albedo * light; float l = luma(c); c = max(mix(vec3(l), c, 1. + .16 * uComic), 0.);
     c = c * (1. + c * .12) / (1. + c * .32);
+    c = mix(c, c * vec3(1.18, 1.12, .92) + (albedo * .5 + .06) * uSunGain.yzw * vec3(.105, .074, .034), direct);   // sunbeams: a flat, golden shape with a hard edge
 
     // hatching: world-anchored strokes that keep a steady width on screen
     float px = max(length(fwidth(q)), 1e-5); float lod = log2(1. / (px * 9.)); float f0 = exp2(floor(lod)); float bl = fract(lod);
@@ -141,12 +149,40 @@ const DROPS = /* glsl */ `
   }
 `;
 
+// A small airliner seen from below, with a trail and blinking lights. p is measured from the plane, dir is where it is going.
+const PLANE = /* glsl */ `
+  float bar(vec2 p, vec2 a, vec2 b, float r0, float r1) { vec2 d = b - a; float h = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return length(p - a - d * h) - mix(r0, r1, h); }
+  vec3 plane(vec3 c, vec2 p, vec2 dir, float size, float t) {
+    p = vec2(dot(p, dir), dot(p, vec2(-dir.y, dir.x))) / size; vec2 m = vec2(p.x, abs(p.y));
+    float trail = smoothstep(.030 + .02 * -p.x, .0, abs(m.y - .05)) * step(p.x, -.2) * smoothstep(-3.4, -.3, p.x); c = mix(c, mix(vec3(.86, .72, .86), vec3(1.), uDay), trail * mix(.75, .22, uNightMix));
+    float d = min(bar(m, vec2(.24, 0.), vec2(-.24, 0.), .034, .022), min(bar(m, vec2(.06, 0.), vec2(-.10, .27), .036, .014), bar(m, vec2(-.20, 0.), vec2(-.26, .10), .020, .010)));
+    float edge = fwidth(d); c = mix(c, mix(mix(vec3(.20, .16, .40), vec3(.10, .10, .26), uNightMix), vec3(.96, .97, 1.), uDay), 1. - smoothstep(0., edge, d));
+    float on = step(.62, fract(uTime * .9)); c = mix(c, p.y > 0. ? vec3(1., .30, .28) : vec3(.45, 1., .6), smoothstep(.055, .03, length(m - vec2(-.10, .27)))); return mix(c, vec3(1.), on * smoothstep(.07, .03, length(p + vec2(.25, 0.))));
+  }
+`;
+
 // The view outside: sky, far and near buildings sit at their own distance behind the glass, with weather in between.
 export const cityFragment = /* glsl */ `
   ${GLOW_IO}
-  uniform sampler2D uCity; uniform float uRain, uSnow, uNightMix; uniform vec4 uWindow;   // x0, x1, y0, y1
+  uniform sampler2D uCity, uCityDay; uniform float uRain, uSnow, uNightMix, uDay; uniform vec4 uWindow;   // x0, x1, y0, y1
   ${COMMON}
-  vec4 layer(float k, vec2 uv) { return texture(uCity, vec2(uv.x, (k + clamp(1. - uv.y, .003, .997)) / 3.)); }
+  vec4 layer(float k, vec2 uv) { vec2 p = vec2(uv.x, (k + clamp(1. - uv.y, .003, .997)) / 3.); vec4 c = texture(uCity, p); return uDay > .001 ? mix(c, texture(uCityDay, p), uDay) : c; }
+  ${PLANE}
+  // An elevated subway line in front of the houses. Every half minute a train goes by.
+  vec4 subway(vec2 q) {
+    float deck = .80; vec3 steel = mix(mix(vec3(.13, .11, .31), vec3(.09, .08, .24), uNightMix), vec3(.33, .42, .46), uDay); vec4 c = vec4(steel, 0.);
+    float beam = step(abs(q.y - deck), .020), rail = step(abs(q.y - deck - .038), .005), truss = step(abs(q.y - deck + .055), .006) + step(abs(abs(fract(q.x * 5.) - .5) - (deck - q.y - .02) * 6.), .05) * step(q.y, deck) * step(deck - .055, q.y);
+    float pillar = step(abs(fract(q.x * .8) - .5), .022) * step(q.y, deck); c.a = min(1., beam + rail + truss + pillar); c.rgb *= 1. + .5 * step(deck + .008, q.y);
+    float t = mod(uTime + 9., 31.), x = q.x + 7. - t * 2.3, car = x / .86, k = floor(car), f = (fract(car) - .5) * .86, y = q.y - deck - .022;   // four cars, going right
+    if (k > -5. && k < 0.) {
+      vec2 b = abs(vec2(f, y - .098)) - vec2(.405, .075); float body = step(length(max(b, 0.)) + min(max(b.x, b.y), 0.), .018), wheels = step(length(vec2(abs(abs(f) - .26) - .05, y - .008)), .016), join = step(abs(y - .05), .02);
+      vec3 metal = mix(vec3(.42, .42, .66), vec3(.80, .84, .88), uDay) * (1. - .45 * uNightMix) * (1. - .16 * step(y, .05)); metal = mix(metal, vec3(.16, .36, .82), step(abs(y - .056), .009));
+      vec2 w = vec2(abs(fract(f * 7.4 + .5) - .5), y - .112); float door = step(abs(abs(f) - .203), .034), glass = step(w.x, .36) * step(abs(w.y), .026) * step(abs(f), .37);
+      vec3 lit = mix(vec3(1., .88, .55), vec3(.66, .84, .92), uDay * .8); metal = mix(metal, lit, max(glass * (1. - door), door * step(abs(abs(abs(f) - .203) - .016), .010) * step(abs(w.y), .036)));
+      metal = mix(metal, mix(vec3(1., .95, .7), vec3(1.), .3), step(length(vec2(f - .40, y - .06)), .014) * step(-1.5, k)); c = mix(c, vec4(metal, 1.), body); c = mix(c, vec4(.08, .07, .18, 1.), max(wheels, join * (1. - body)));
+    }
+    return c;
+  }
   ${DROPS}
   void main() {
     dissolve();
@@ -154,8 +190,9 @@ export const cityFragment = /* glsl */ `
     vec3 dr = uRain > .01 ? drops(p, uTime) * uRain : vec3(0.); v -= dr.xy * 1.1;
     float h = (p.y - uWindow.z) / (uWindow.w - uWindow.z) - dr.y * .8, xc = mix(uWindow.x, uWindow.y, .5);
     vec3 c = layer(0., vec2(.5 + (p.x - xc) * .16 + v.x * .12 + uTime * .0006, .12 + .80 * h + v.y * .25)).rgb * mix(vec3(1.), vec3(.30, .32, .62), uNightMix);
-    c = mix(c, c * vec3(.80, .80, .95), uRain * .5);
-    vec2 q = p + v * 5.; vec4 b = layer(1., vec2(.5 + (q.x - xc) / 7., (q.y + .30) / 2.9)); if (q.y < -.28) b = vec4(.29, .24, .53, 1.);
+    c = mix(c, c * mix(vec3(.80, .80, .95), vec3(.72, .78, .84), uDay), uRain * .5);
+    { vec2 s = p + v * 7.; float t = mod(uTime + 30., 67.) / 13.; if (t < 1.) c = plane(c, s - vec2(mix(-4.2, 4.2, t), 1.75 + t * .7), vec2(.996, .087), .30, t); }   // far off, on its way to JFK
+    vec2 q = p + v * 5.; vec4 b = layer(1., vec2(.5 + (q.x - xc) / 7., (q.y + .30) / 2.9)); if (q.y < -.28) b = vec4(mix(vec3(.29, .24, .53), vec3(.557, .651, .769), uDay), 1.);
     c = mix(c, b.rgb * mix(vec3(1.), vec3(.55, .55, .85), uNightMix), b.a);
     float snow = 0., rain = 0.;
     for (int i = 0; i < 4; i++) {
@@ -163,11 +200,12 @@ export const cityFragment = /* glsl */ `
       if (uSnow > .01) { vec2 g = w * s * 1.5 + vec2(sin(uTime * .5 + z * 2. + w.y * 1.4) * .5, uTime * (1.15 - z * .10)); vec2 k = floor(g), f = fract(g) - .5 - (vec2(hash(k + z), hash(k + 5. + z)) - .5) * .6; snow = max(snow, step(.55, hash(k + 11. * z)) * smoothstep(.0, -.06, length(f) - .07 - .09 * hash(k + 17. * z))); }
       if (uRain > .01) { vec2 g = vec2(w.x * s * 4. + w.y * .9, w.y * .75 * s * .5 + uTime * (6.5 - z)); g.y += hash(vec2(floor(g.x), z)) * 9.; vec2 k = floor(g), f = fract(g); rain += step(.62, hash(k + z * 3.)) * smoothstep(.11, .03, abs(f.x - .5)) * smoothstep(0., .25, f.y) * smoothstep(1., .55, f.y) * (.5 - z * .07); }
       if (i == 1) {
-        q = p + v * 2.5; vec2 uv = vec2(.5 + (q.x - xc - .11) / 4., (q.y - .42) / 1.67); b = layer(2., uv); if (q.y < .43) b = vec4(.137, .114, .337, 1.);
+        q = p + v * 2.5; vec2 uv = vec2(.5 + (q.x - xc - .11) / 4., (q.y - .42) / 1.67); b = layer(2., uv); if (q.y < .43) b = vec4(mix(vec3(.137, .114, .337), vec3(.72, .41, .29), uDay), 1.);
         // windows go on and off through the evening
-        vec2 k = floor(uv * vec2(1536., 640.) / vec2(23., 31.)); float off = step(.86, fract(hash(k) + floor(uTime * .08 + hash(k + 2.) * 9.) * .137)); b.rgb = mix(b.rgb, vec3(.09, .08, .25), off * step(.45, luma(b.rgb)) * step(uv.y, .22 + .1 * hash(k.xx)));
+        vec2 k = floor(uv * vec2(1536., 640.) / vec2(23., 31.)); float off = step(.86, fract(hash(k) + floor(uTime * .08 + hash(k + 2.) * 9.) * .137)); b.rgb = mix(b.rgb, vec3(.09, .08, .25), (1. - uDay) * off * step(.45, luma(b.rgb)) * step(uv.y, .22 + .1 * hash(k.xx)));
         c = mix(mix(c, vec3(.92, .94, 1.) * mix(1., .6, uNightMix), snow * uSnow), b.rgb * mix(vec3(1.), vec3(.82, .80, .95), uNightMix), b.a); snow = 0.;
       }
+      if (i == 2) { b = subway(p + v * 1.6 - vec2(xc, 0.)); c = mix(mix(c, vec3(.92, .94, 1.) * mix(1., .6, uNightMix), snow * uSnow), b.rgb, b.a); snow = 0.; }
     }
     c = mix(c, vec3(.96, .97, 1.) * mix(1., .72, uNightMix), snow * uSnow); c += vec3(.62, .70, 1.) * rain * uRain * .55;
     c += dr.z * vec3(.16, .17, .24);
@@ -180,25 +218,28 @@ export const cityFragment = /* glsl */ `
 // Straight up through the roof window: stars, a moon and drifting cloud, with the weather on the glass.
 export const skyFragment = /* glsl */ `
   ${GLOW_IO}
-  uniform float uRain, uSnow, uNightMix;
+  uniform float uRain, uSnow, uNightMix, uDay;
   ${COMMON}
   ${DROPS}
+  ${PLANE}
   void main() {
     dissolve();
     vec3 d = vP - cameraPosition; vec2 v = d.xz / max(abs(d.y), .05); vec2 p = vP.xz;
     vec3 dr = uRain > .01 ? drops(vec2(p.y, -p.x) * .8, uTime) * uRain : vec3(0.); v -= dr.yx * vec2(-1., 1.) * .8;
     vec2 q = p + v * 6.;
     vec3 c = mix(mix(vec3(.33, .25, .60), vec3(.62, .38, .68), smoothstep(-1., -7., q.y)), mix(vec3(.05, .07, .22), vec3(.12, .13, .36), smoothstep(-1., -7., q.y)), uNightMix);
-    float clear = 1. - .75 * max(uRain, uSnow * .7);
+    c = mix(c, mix(vec3(.22, .52, .86), vec3(.60, .82, .95), smoothstep(-1., -7., q.y)) * (1. - .22 * uRain), uDay);
+    float clear = (1. - .75 * max(uRain, uSnow * .7)) * (1. - uDay);
     for (int i = 0; i < 2; i++) {
       float s = i == 0 ? 2.3 : 4.1; vec2 g = q * s + float(i) * 17., k = floor(g), f = g - k - .5 - (vec2(hash(k + 2.), hash(k + 8.)) - .5) * .6; float h = hash(k + 21.), r = .05 + .10 * h * h;
       float star = max(smoothstep(r, r * .4, length(f)), smoothstep(.020, .0, min(abs(f.x), abs(f.y))) * smoothstep(r * 2.6, 0., length(f)) * step(.8, h));
       c += vec3(1., .96, .86) * star * step(.45, hash(k + 5.)) * (.65 + .35 * sin(uTime * (1. + h * 2.) + h * 40.)) * mix(.55, 1., uNightMix) * clear;
     }
     vec2 m = q - vec2(.70, -4.0); float disc = smoothstep(.60, .575, length(m)); float dust = smoothstep(.45, .62, vnoise(m * 4.5 + 3.)) * .10 + smoothstep(.1, .62, length(m - vec2(-.22, .16))) * .08;
-    c += vec3(.55, .50, .62) * exp(-max(length(m) - .55, 0.) * 1.9) * .42 * (1. - .4 * uRain); c = mix(c, vec3(1., .96, .84) * (1. - dust), disc * (1. - .2 * uRain));
+    c += vec3(.55, .50, .62) * exp(-max(length(m) - .55, 0.) * 1.9) * .42 * (1. - .4 * uRain) * (1. - uDay); c = mix(c, mix(vec3(1., .96, .84) * (1. - dust), c + .34 * (1. - dust * 3.), uDay), disc * (1. - .2 * uRain));
     float n = vnoise(q * vec2(.42, .8) + vec2(uTime * .035, 0.)) * .65 + vnoise(q * vec2(1.1, 2.) + vec2(uTime * .06, 4.)) * .35; float cloud = smoothstep(.50, .62, n + .16 * max(uRain, uSnow)) * .72;
-    c = mix(c, mix(vec3(.55, .40, .70), vec3(.17, .18, .40), uNightMix) * (1. + .22 * smoothstep(.60, .74, n)), cloud * (1. - .8 * disc));
+    { float t = mod(uTime + 4., 43.) / 10.; if (t < 1.) c = plane(c, q - mix(vec2(-4.4, -1.7), vec2(4.6, -5.6), t), vec2(.917, -.398), 1., t); }   // crosses the moon on its way
+    c = mix(c, mix(mix(vec3(.55, .40, .70), vec3(.17, .18, .40), uNightMix), vec3(.97, .97, 1.) * (1. - .28 * uRain), uDay) * (1. + .22 * smoothstep(.60, .74, n)), cloud * (1. - .8 * disc));
     if (uSnow > .01) {
       float fl = 0.; for (int i = 0; i < 3; i++) { float z = float(i); vec2 g = (p + v * (.5 + z)) * (5.5 - z) + vec2(uTime * .22 + sin(uTime * .4 + z) * .4, -uTime * (.5 - .1 * z)), k = floor(g), f = fract(g) - .5 - (vec2(hash(k + z), hash(k + 5. + z)) - .5) * .5; fl = max(fl, step(.5, hash(k + 11. * z)) * smoothstep(0., -.05, length(f) - .05 - .08 * hash(k + 17. * z))); }
       c = mix(c, vec3(.96, .97, 1.) * mix(1., .75, uNightMix), fl * uSnow);
@@ -236,12 +277,12 @@ export const screenFragment = /* glsl */ `
 
 export const globeFragment = /* glsl */ `
   ${GLOW_IO}
-  uniform sampler2D uMap; uniform vec3 uLight[6]; uniform vec3 uLampPos; uniform float uFocused, uNightMix;
+  uniform sampler2D uMap; uniform vec3 uLight[6]; uniform vec3 uLampPos; uniform float uFocused, uNightMix, uDay;
   ${COMMON}
   void main() {
     vec3 n = normalize(vWN), l = normalize(uLampPos - vP), e = normalize(cameraPosition - vP);
     float key = max(0., dot(n, l) * .75 + .25), front = max(0., dot(n, e));
-    vec3 light = vec3(.20, .22, .42) * (.6 + .4 * n.y) + uLight[0] * key * .95 + uLight[3] * front * .35 + vec3(.62, .60, .66) * front * uFocused;
+    vec3 light = mix(vec3(.20, .22, .42), vec3(.78, .74, .68), uDay) * (.6 + .4 * n.y) + uLight[0] * key * .95 + uLight[3] * front * .35 + vec3(.62, .60, .66) * front * uFocused;
     vec3 c = toLinear(texture(uMap, vec2(vUv.x, 1. - vUv.y)).rgb) * light; c = c * (1. + c * .12) / (1. + c * .32);
     float t = 1. - exp(-luma(light) * 1.5); gColor = vec4(toSRGB(c), min(t, .95)); gData = vec4(normalize(vN).xy * .5 + .5, uSeed, 0.);
   }
@@ -270,6 +311,17 @@ export const steamFragment = /* glsl */ `
     float w = mix(.07, .24, p.y); float a = smoothstep(w, w * .2, abs(p.x + bend)) * smoothstep(0., .12, p.y) * smoothstep(1., .35, p.y) * grain(vec2(p.x * 4., p.y * 5. - uTime * 1.6)) * 1.5;
     if (screened(a * uFade)) discard;
     gColor = vec4(.96, .92, 1., .58); gData = vec4(.5, .5, 1., 0.);
+  }
+`;
+
+// Little drawings cut out of paper: z's, music notes, hearts and the pigeon.
+export const cutoutFragment = /* glsl */ `
+  ${GLOW_IO}
+  uniform sampler2D uMap; uniform vec2 uCell; uniform vec3 uTint;   // uCell: where the drawing starts and how wide it is
+  void main() {
+    dissolve();
+    vec4 c = texture(uMap, vec2(uCell.x + vUv.x * uCell.y, vUv.y)); if (c.a < .5) discard;
+    gColor = vec4(c.rgb / c.a * uTint, .58); gData = vec4(.5, .5, uSeed, 0.);
   }
 `;
 

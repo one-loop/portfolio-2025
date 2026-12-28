@@ -73,7 +73,8 @@ with group('N'):
     spot('boombox', (-.52, Y1 - .22, lz), (-.08, Y1, lz + .28))
     with at(.02, Y1 - .13, lz): z = pot(0, 0, 0, .05, .08); bush(0, 0, z, 14, .20, .7, 11)
     vine((-.02, Y1 - .20, 2.33), .30, 21, (0, -.05)); vine((.08, Y1 - .20, 2.33), .20, 22, (0, -.05))
-    for i, im in enumerate(('leafprint', 'subway', 'dunes')): framed(.075, .10, .15 + i * .10, lz + .066, im, (WALNUT, INK, CREAM)[i], Y1 - .15 + i * .01)
+    with at(.255, Y1 - .145, lz, 0, 0, -.22, 1.12): tuktuk()
+    spot('tuktuk', (.135, Y1 - .22, lz), (.375, Y1 - .06, lz + .17))
     z = pot(.46, Y1 - .13, lz, .055, .09, ORANGE); bush(.46, Y1 - .13, z, 12, .22, .8, 12); books(.55, Y1 - .11, lz, .18, .24, .15, 41); z = pot(.82, Y1 - .13, lz, .06, .09); bush(.82, Y1 - .13, z, 12, .20, .8, 13)
     for i, (x, l) in enumerate(((.42, .40), (.50, .62), (.58, 1.02), (.64, .86), (.71, .58), (.88, .30))): vine((x, Y1 - .19, 2.32), l, 50 + i, (0, -.055), .018, .076)
     books(.93, Y1 - .11, lz, .30, .17, .15, 42)
@@ -89,10 +90,14 @@ with group('N'):
     # hanging basket
     hb = Vector((.68, 1.60, 2.44)); [tube([hb + Vector((.09 * math.cos(a), .09 * math.sin(a), 0)), hb + Vector((0, 0, .33))], .003, mat(INK), 4) for a in (0, 2.1, 4.2)]; box((.02, .32, .02), (hb.x, 1.75, hb.z + .32), mat(INK), 0)
     lathe([(0, -.09), (.07, -.07), (.10, 0), (.085, 0), (0, -.02)], hb, wn('x'), seg=12); bush(hb.x, hb.y, hb.z - .02, 24, .24, 1.1, 15, fl=PINK); [vine(hb + Vector((.09 * math.cos(a), .09 * math.sin(a), 0)), l, 70 + i, (.03 * math.cos(a), -.03), .024, .05, PINK) for i, (a, l) in enumerate(((3.4, .26), (4.3, .42), (5.1, .36), (5.9, .30)))]
-    # lit corner: the car print, small pictures and the brass wall lamp
-    P(.35, 1.17, 1.665, 'car_911', tilt=.01); P(.125, .87, 2.05, 'comic1', tilt=-.04); [card(.125, .15, (1.04 + i * .155, Y1 - .006, 2.065 - .012 * i), pic('polaroids', (k / 4 + .004, .01, (k + 1) / 4 - .004, .99)), (0, (-.05, .06, -.03)[i], 0), depth=.0015, boost=1.3) for i, k in enumerate((1, 3, 0))]; P(.095, .84, 1.30, 'notes', tilt=.05, tape=False)
-    tube([(.80, Y1, 1.62), (.80, 1.80, 1.66), (.84, 1.72, 1.67), (.90, 1.66, 1.63)], .008, mat(BRASS), 6); cyl(.03, .03, .012, (.80, Y1 - .008, 1.62), mat(BRASS), (pi / 2, 0, 0), 12)
-    sc = Vector((.93, 1.63, 1.57)); lathe([(.018, .07), (.03, .06), (.085, -.03), (.079, -.03), (.024, .05)], sc, mat('#e8b04a'), (.35, -.45, 0), 16); ball(.032, sc + Vector((.012, -.012, -.022)), glow('lamps', '#ffe6a8', 5), seg=10, emit='lamps__N'); spot('sconce', (.82, 1.52, 1.47), (1.04, 1.75, 1.69))
+    # lit corner: the corkboard of projects, small pictures and the brass wall lamp
+    P(.125, .815, 2.06, 'comic1', tilt=-.04); [card(.125, .15, (.955 + i * .150, Y1 - .006, 2.065 - .012 * i), pic('polaroids', (k / 4 + .004, .01, (k + 1) / 4 - .004, .99)), (0, (-.05, .06, -.03)[i], 0), depth=.0015, boost=1.3) for i, k in enumerate((1, 3, 0))]; P(.095, .83, 1.27, 'notes', tilt=.05, tape=False)
+    BX_, BZ_ = 1.165, 1.655
+    with at(BX_, Y1 - .001, BZ_):
+        for n_, (x_, z_, w_, h_) in corkboard().items(): spot('card_' + n_, (BX_ + x_ - w_ / 2, Y1 - .035, BZ_ + z_ - h_ / 2), (BX_ + x_ + w_ / 2, Y1 - .005, BZ_ + z_ + h_ / 2))
+    spot('board', (BX_ - .21, Y1 - .04, BZ_ - .30), (BX_ + .21, Y1, BZ_ + .30), (BX_ - .215, Y1 - .98, BZ_ + .05), (BX_, Y1, BZ_ + .025))
+    tube([(.80, Y1, 1.62), (.80, 1.80, 1.66), (.80, 1.72, 1.67), (.82, 1.66, 1.63)], .008, mat(BRASS), 6); cyl(.03, .03, .012, (.80, Y1 - .008, 1.62), mat(BRASS), (pi / 2, 0, 0), 12)
+    sc = Vector((.835, 1.63, 1.57)); lathe([(.018, .07), (.03, .06), (.075, -.03), (.069, -.03), (.024, .05)], sc, mat('#e8b04a'), (.35, -.45, 0), 16); ball(.032, sc + Vector((.012, -.012, -.022)), glow('lamps', '#ffe6a8', 5), seg=10, emit='lamps__N'); spot('sconce', (.74, 1.52, 1.47), (.94, 1.75, 1.69))
 
 # ============================================================ bed
 bx, by, bw, bl = -.78, .86, .96, 1.92
@@ -104,18 +109,20 @@ ground = ((6, 6, .1), (0, 0, -.05), (0, 0, 0))
 drape(1.34, 1.18, (bx + .20, by - .36, .64), [((bw, bl, .20), (bx, by, .44), (0, 0, 0)), ((bw + .05, bl, .32), (bx, by, .19), (0, 0, 0)), ground], pic('duvet'), (0, 0, .10), res=.05, seed=3, thick=.035, stiff=5, crumple=.10, name='duvet', boost=1.1)
 drape(.80, .62, (bx + .10, by + .10, .74), [((bw, bl, .28), (bx, by, .47), (0, 0, 0)), ground], mat('#5470b4', .22), (0, 0, -.3), res=.05, frames=45, seed=9, thick=.022, stiff=3, crumple=.12, name='throw')
 for w, h, x, y, z, m, ro, s in ((.52, .38, -1.02, 1.52, .66, CREAM, (.55, .05, .12), 1), (.50, .36, -.60, 1.56, .68, YELLOW, (.70, 0, -.12), 5), (.46, .34, -.98, 1.28, .63, '#f0cf86', (.30, .05, -.2), 3), (.32, .32, -.52, 1.33, .67, '#4a66b0', (.55, .1, -.4), 8), (.30, .26, -.40, 1.60, .70, CREAM, (.8, 0, -.5), 11)): pillow(w, h, .085, (x, y, z), mat(m, .14), ro, s, boost=.9)
-CX, CY = -.53, .16; catz = top(CX, CY)
-with at(CX, CY, catz + .016, 0, 0, .25, 1.12): cat()
-spot('cat', (CX - .22, CY - .20, catz), (CX + .22, CY + .20, catz + .20))
+CX, CY = -.565, .185; catz = max(top(CX + x, CY + y, 1.4) for x in (-.12, 0, .12) for y in (-.05, .05))
+with at(CX, CY, catz - .002, 0, 0, -.72, 1.12): cat(); hot['zzz'] = dict(c=tuple(lib._stack[-1] @ Vector((.12, 0, .19))))
+spot('cat', (CX - .30, CY - .24, catz - .02), (CX + .26, CY + .20, catz + .19))
 with at(-1.02, .52, top(-1.02, .52) + .005, 0, 0, .5): card(.19, .285, (0, 0, .004), pic('comic2'), (-pi / 2, 0, 0), depth=.006)
 # cabinet at the foot of the bed
 cx, cy, cz = -.80, -.32, .64; box((.86, .34, cz), (cx, cy, cz / 2), mat(NAVY, .16), .008); box((.90, .37, .028), (cx, cy, cz + .012), wn('x'), .005)
 for s in (-1, 1): box((.40, .014, .54), (cx + s * .21, cy - .172, .33), mat('#2d3568', .14), .006); cyl(.010, .010, .02, (cx + s * .04, cy - .186, .38), mat(BRASS), (pi / 2, 0, 0), 8)
 card(.13, .088, (cx + .30, cy - .181, .50), pic('hello'), (0, .08, 0), depth=.001, boost=1.4); card(.11, .11, (cx + .17, cy - .181, .27), pic('record2'), (0, -.2, 0), depth=.001); card(.10, .10, (cx + .31, cy - .181, .20), pic('stickers', (.68, .55, .98, .98)), (0, .15, 0), depth=.001, boost=1.4)
-ct = cz + .026; z = stack(-.82, cy + .02, ct, 2, 61, 1.1); mug(-.80, cy, z); card(.15, .225, (-.52, cy - .02, ct + .003), pic('comic3'), (-pi / 2, 0, .3), depth=.004, boost=1.3)
-salt = Vector((-1.10, cy, ct)); cyl(.06, .055, .03, salt + Vector((0, 0, .015)), wn('x'), seg=12); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.072)
+ct = cz + .026; z = stack(-.745, cy + .02, ct, 2, 61, .92); card(.15, .225, (-.52, cy - .02, ct + .003), pic('comic3'), (-pi / 2, 0, .3), depth=.004, boost=1.3)
+with at(-.965, cy + .035, ct, 0, 0, -.35, .98): dallah()
+spot('dallah', (-1.035, cy - .06, ct), (-.85, cy + .10, ct + .21))
+salt = Vector((-1.135, cy - .02, ct)); cyl(.06, .055, .03, salt + Vector((0, 0, .015)), wn('x'), seg=12); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.072)
 for v in bm.verts: v.co *= 1 + .22 * noise.noise(v.co * 22); v.co.z *= 1.35
-add(bm, glow('bedside', '#ff9a5c', 4), local=L(salt + Vector((0, 0, .115))), smooth=False, emit='bedside__core'); spot('salt', (-1.19, cy - .09, ct), (-1.01, cy + .09, ct + .22))
+add(bm, glow('bedside', '#ff9a5c', 4), local=L(salt + Vector((0, 0, .115))), smooth=False, emit='bedside__core'); spot('salt', (-1.215, cy - .10, ct), (-1.055, cy + .07, ct + .22))
 
 # ============================================================ desk
 dx0, dx1, dy0, dy1, dz = -.22, 1.24, 1.17, 1.84, .74; dc, dm = (dx0 + dx1) / 2, (dy0 + dy1) / 2
@@ -142,11 +149,12 @@ gl = ball(GR, GC, mat('#2f7ac8'), seg=32); objs.remove(gl); gl['proxy'] = 1; hot
 tube([(.20, 1.75, dz + .01), (.20, 1.75, dz + .36), (.18, 1.71, dz + .47), (.14, 1.62, dz + .52), (.09, 1.53, dz + .50), (.07, 1.48, dz + .46)], .009, mat(INK), 6); lathe([(0, 0), (.065, 0), (.06, .016), (0, .02)], (.20, 1.75, dz), mat(INK), seg=14)
 dl = Vector((.06, 1.45, dz + .42)); lathe([(.014, .06), (.026, .055), (.066, -.03), (.061, -.03), (.02, .045)], dl, mat('#c8323f'), (.40, .30, 0), 16); ball(.027, dl + Vector((-.004, -.012, -.02)), glow('lamps', '#ffe6a8', 5), seg=10, emit='lamps__core'); spot('desklamp', (-.03, 1.36, dz + .35), (.24, 1.79, dz + .54))
 z = pot(-.10, 1.64, dz, .055, .085, '#d7b59a'); bush(-.10, 1.64, z, 28, .20, .9, 31, LEAF[2:4] + LEAF[:1], fl=YELLOW); stack(.10, 1.68, dz, 3, 65, .72)
-mug(.25, 1.36, dz, TEAL); hot['steam'] = dict(c=(.25, 1.36, dz + .07))
-with at(.04, 1.315, dz + .002, 0, 0, .12): card(.33, .22, (0, 0, .004), pic('sketch'), (-pi / 2, 0, 0), depth=.008, boost=1.3); box((.34, .23, .004), (0, 0, .001), mat(INK), 0); cyl(.005, .005, .15, (.08, -.03, .014), mat(YELLOW), (pi / 2, 0, .9), 6)
+mug(.265, 1.375, dz, TEAL); hot['steam'] = dict(c=(.265, 1.375, dz + .07))
+with at(.055, 1.245, dz): breadboard()
+spot('circuit', (-.12, 1.20, dz), (.19, 1.30, dz + .06))
+with at(.02, 1.445, dz + .002, 0, 0, .10, .92): card(.33, .22, (0, 0, .004), pic('sketch'), (-pi / 2, 0, 0), depth=.008, boost=1.3); box((.34, .23, .004), (0, 0, .001), mat(INK), 0); cyl(.005, .005, .15, (.08, -.03, .014), mat(YELLOW), (pi / 2, 0, .9), 6)
 with at(1.12, 1.27, dz, 0, 0, -.35, .9): camera()
 lathe([(0, 0), (.030, 0), (.030, .085), (.026, .085), (.026, .01), (0, .01)], (.80, 1.72, dz), mat(TEAL), seg=12); [tube([(.80, 1.72, dz + .02), (.80 + .028 * math.cos(i * 1.3), 1.72 + .028 * math.sin(i * 1.3), dz + .15 + .01 * i)], .0035, mat(c), 4) for i, c in enumerate((RED, YELLOW, INK, ORANGE))]
-box((.09, .09, .010), (-.14, 1.27, dz + .005), mat(YELLOW, .05), 0, (0, 0, -.2))
 tube([(dx1 - .02, dy0 + .02, dz - .10), (dx1 - .02, dy0 - .05, dz - .10), (dx1 - .02, dy0 - .06, dz - .08)], .006, mat(INK), 5)
 with at(dx1 - .02, dy0 - .035, dz - .275, 0, 0, 0, .95): headphones()
 # chair: bent-wood seat and back on an office base
@@ -182,8 +190,10 @@ with group('W'):
     with at(X0, 0, 0, 0, 0, pi / 2):      # travel posters, sport and games between the shelves
         P = lambda *a, **k: poster(*a, y=-.002, **k)
         for i, (n_, t_) in enumerate((('city_paris', .012), ('city_istanbul', -.02), ('city_sf', .015), ('city_ad', -.01))): P(.40, -.35 - i * .43, 2.62 - .02 * (i % 2), n_, tilt=t_)
-        P(.38, -.35, 1.95, 'smash', tilt=-.02); P(.38, -.78, 1.93, 'game_ring', tilt=.015); P(.36, -.35, 1.34, 'goal', tilt=.02); framed(.15, .20, -.74, 1.42, 'subway', INK); P(.14, -.72, 1.12, 'dunes', tilt=-.05)
-        spot('polaroids', (.97, Y1 - .03, 1.955), (1.42, Y1 + .02, 2.155), (1.17, Y1 - .84, 2.05), (1.195, Y1, 2.045))
+        P(.38, -.35, 1.95, 'smash', tilt=-.02); P(.38, -.78, 1.93, 'game_ring', tilt=.015); P(.36, -.35, 1.34, 'goal', tilt=.02); P(.34, -1.225, 2.085, 'car_911', tilt=-.015)
+        with at(-.755, -.004, 1.335, 0, 0, 0, 1.12): mask()
+        spot('mask', (X0, -.90, 1.20), (X0 + .09, -.62, 1.56))
+        spot('polaroids', (.885, Y1 - .03, 1.965), (1.325, Y1 + .02, 2.155), (1.085, Y1 - .84, 2.05), (1.105, Y1, 2.045))
         spot('cities', (X0, -1.88, 2.30), (X0 + .03, -.14, 2.94), (.62, -1.02, 2.10), (X0, -1.0, 2.34))
     # ladder shelf
     ly = -1.36
@@ -240,12 +250,13 @@ with group('E'):
             if i == 0: books(0, .01, 0, .42, .25, .13, 430); stack(.58, 0, 0, 5, 431, .8); q = pot(.82, 0, 0, .05, .08); bush(.82, 0, q, 12, .19, .8, 432); framed(.13, .17, 1.05, .10, 'comic1', INK, -.02, boost=2)
             if i == 1: stack(.13, 0, 0, 4, 433, .8); q = pot(.36, 0, 0, .05, .08, ORANGE); bush(.36, 0, q, 12, .18, .8, 434); books(.50, .01, 0, .36, .24, .13, 435); books(.98, .01, 0, .22, .22, .13, 436)
             if i == 2: books(0, .01, 0, .50, .27, .13, 437); q = pot(.64, 0, 0, .055, .09); bush(.64, 0, q, 14, .2, .8, 438); books(.78, .01, 0, .40, .25, .13, 439)
-    for i, (y, z, l, f) in enumerate(((1.38, 1.80, .42, None), (.98, 2.17, .62, PINK), (1.08, 2.17, .85, PINK), (.90, 2.17, .40, None), (1.24, 1.45, .34, None), (.34, 2.10, .55, None), (1.68, 2.10, .60, None))): vine((X1 - .165, y, z), l, 440 + i, (-.045, 0), size=.072, fl=f)
+    for i, (y, z, l, f) in enumerate(((1.38, 1.80, .42, None), (.98, 2.17, .62, PINK), (1.08, 2.17, .85, PINK), (.90, 2.17, .40, None), (1.24, 1.45, .34, None), (.34, 2.10, .55, None), (1.30, 2.10, .40, None))): vine((X1 - .165, y, z), l, 440 + i, (-.045, 0), size=.072, fl=f)
     for y, z in ((1.50, 1.98), (.62, 1.98), (1.20, 1.26)):    # paper lanterns under the shelves
         tube([(X1 - .13, y, z + .10), (X1 - .13, y, z + .04)], .002, mat(INK), 3); box((.055, .055, .010), (X1 - .13, y, z + .042), mat(INK), 0); box((.055, .055, .010), (X1 - .13, y, z - .042), mat(INK), 0); box((.046, .046, .075), (X1 - .13, y, z), glow('fairy', '#ffb060', 3), 0, emit='fairy__E'); fairy.append(Vector((X1 - .19, y, z)))
     with at(X1, 0, 0, 0, 0, -pi / 2):
         P = lambda *a, **k: poster(*a, y=-.002, **k); P(.34, .06, 1.90, 'film_leap', tilt=.015); P(.30, .10, 1.36, 'film_interstellar', tilt=-.02)
 with at(kc - .045, .0, .80, 0, 0, -pi / 2, .92): turntable()
+hot['notes'] = dict(c=(kc - .06, .02, .98))
 spot('turntable', (kc - .23, -.20, .80), (kc + .14, .20, .95), (.60, -.46, 1.42), (kc - .02, .04, .90))
 with at(kc + .02, -.32, .80, 0, 0, -pi / 2 - .1, .84): speaker()
 # television turned to the bed, with the console and both controllers plugged in
@@ -337,7 +348,8 @@ garland((X0 + .06, Y1 - .04, ZL - .10), (X1 - .04, Y1 - .04, ZR - .06), 4, .07, 
 # ============================================================ lights: each group is baked on its own and coloured by the website
 def light(name, kind, loc, energy, color, grp_, size=.1, aim=None, sy=None, cone=2.):
     l = bpy.data.lights.new(name, kind); l.energy = energy; l.color = color
-    if kind == 'AREA': l.shape = 'RECTANGLE'; l.size = size; l.size_y = sy or size
+    if kind == 'SUN': l.angle = size
+    elif kind == 'AREA': l.shape = 'RECTANGLE'; l.size = size; l.size_y = sy or size
     else: l.shadow_soft_size = size
     if kind == 'SPOT': l.spot_size = cone; l.spot_blend = .6
     o = bpy.data.objects.new(name, l); o.location = loc; o['group'] = grp_; bpy.context.scene.collection.objects.link(o)
@@ -353,6 +365,8 @@ light('floorlamp', 'POINT', (LX, LY, lh - .02), 17, Wn, 'lamps', .09); light('tu
 light('salt', 'POINT', salt + Vector((0, 0, .115)), 7, Wn, 'bedside', .07); light('hearth', 'POINT', (-.1, -.6, 1.5), 9, Wn, 'bedside', .3)   # soft bounce so the front of the room feels lived in
 [light(f'neon{i}', 'POINT', (nx + (i - 1) * .18, Y1 - .07, nz), 3.2, Wn, 'neon', .06) for i in range(3)]
 light('screen', 'AREA', Vector(c_) + Vector((0, -.05, 0)), 2.6, Wn, 'screen', .20, (-.10, -1, -.10), .14)
+# afternoon: low sun through the window and the skylight, with blue sky around it
+light('sun', 'SUN', (0, 4, 5), 9., (1, .74, .42), 'day', .012, (-.05, -1, -.70)); light('daysky', 'AREA', (wc, Y1 - .03, (WZ0 + WZ1) / 2), 24, (.80, .88, 1), 'day', ww - .1, (0, -1, -.15), WZ1 - WZ0 - .1); light('dayroof', 'AREA', (0, SKY[1], SKY[2] + .02), 10, (.80, .88, 1), 'day', .8, (0, 0, -1), 1.1)
 w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); bpy.context.scene.collection.objects.link(cam); bpy.context.scene.camera = cam
 bpy.context.scene['walls'] = json.dumps({'N': [0, 1, Y1], 'E': [1, 0, X1], 'S': [0, -1, -Y0], 'W': [-1, 0, -X0], 'C': [ZL, (ZR - ZL) / (X1 - X0), X0, X1]})

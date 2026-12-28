@@ -94,6 +94,7 @@ vi = np.empty(nl, 'i'); me.loops.foreach_get('vertex_index', vi); vg = np.zeros(
 co = np.empty(len(vg) * 3, 'f'); me.vertices.foreach_get('co', co); far = co.reshape(-1, 3).copy(); far[:, 0] += vg * 200.; me.vertices.foreach_set('co', far.ravel()); me.update()
 alone = denoise(run('alone', LP, max(8, SPP // 3), LIT, 'none', ((.42, .44, .85), .17))); me.vertices.foreach_set('co', co); me.update()
 save('light_base', enc(np.maximum(base, alone)))
+save('light_day', enc(np.maximum(denoise(run('day', LP, SPP, LIT, 'day')), alone)))
 save('light_lamps', enc(np.stack([denoise(run(g, LP, SPP, LIT, g)).mean(-1) for g in ('lamps', 'fairy', 'bedside')], -1)))
 save('light_extra', enc(np.stack([denoise(run(g, LP, SPP, LIT, g)).mean(-1) for g in ('fill', 'neon', 'screen+tv')], -1)))
 

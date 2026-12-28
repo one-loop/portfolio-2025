@@ -1,5 +1,6 @@
 """Reusable furniture and objects for the room. Everything is drawn at the current origin of lib.at()."""
 from lib import *; import lib
+from lib import _base, _mats, _paint, _stack
 R = random.Random(77)
 NAVY, INK, CREAM, WHITE = '#232a55', '#191a38', '#ecd9b0', '#e6e0dc'
 OAK, WALNUT, DARK, BRASS = '#c98144', '#8a4c38', '#2a2f58', '#d69a3e'
@@ -169,15 +170,123 @@ def backpack(c='#3a5a8a', a=ORANGE):
 def camera():
     box((.135, .050, .080), (0, 0, .040), mat('#2a2b44', .08), .006); box((.135, .052, .020), (0, 0, .070), mat('#c9cede', .06), .004); box((.045, .045, .022), (0, 0, .090), mat('#c9cede', .06), .005); cyl(.034, .032, .050, (0, -.045, .040), mat(INK), (pi / 2, 0, 0), 16); cyl(.026, .026, .004, (0, -.071, .040), mat('#5f7fd0', 0), (pi / 2, 0, 0), 14); cyl(.010, .010, .010, (.045, 0, .085), mat(RED), seg=8)
     tube([(-.068, 0, .06), (-.11, -.03, .02), (-.10, -.12, .006), (.02, -.15, .006), (.12, -.10, .006), (.10, -.02, .03), (.068, 0, .06)], .0055, mat(ORANGE), 5)
+def blob(parts, voxel=.007, keep=.32):
+    """Melts balls and tubes into one soft body. parts: (centre, radii) or a list of (point, radius)."""
+    bm = bmesh.new()
+    for p in parts:
+        if isinstance(p, tuple): bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1, matrix=Matrix.Translation(p[0]) @ Matrix.Diagonal((*p[1], 1))); continue
+        P = [(Vector(q), r) for q, r in p]
+        for (q0, r0), (q1, r1) in zip(P, P[1:]):
+            n = max(2, int((q1 - q0).length / .008))
+            for i in range(n + 1): t = i / n; bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r0 + (r1 - r0) * t, matrix=Matrix.Translation(q0.lerp(q1, t)))
+    me = bpy.data.meshes.new('blob'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('blob', me); bpy.context.scene.collection.objects.link(o)
+    m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = voxel; m = o.modifiers.new('s', 'SMOOTH'); m.factor = .6; m.iterations = 7; m = o.modifiers.new('d', 'DECIMATE'); m.ratio = keep
+    bpy.context.view_layer.update(); out = bmesh.new(); out.from_mesh(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()); bpy.data.objects.remove(o); bmesh.ops.triangulate(out, faces=out.faces); return out
+def smoothpath(pts, n=6):
+    P = [Vector(p) for p in pts]; P = [P[0]] + P + [P[-1]]; out = []
+    for a, b, c, d in zip(P, P[1:], P[2:], P[3:]): out += [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for t in [i / n for i in range(n)]]
+    return out + [P[-1]]
+def decal(tree, path, width, look, m, lift=.0016, across=4, **k):
+    """A painted stroke with round ends, laid onto a surface along the direction look."""
+    path = smoothpath(path, 7); look = Vector(look).normalized(); n = len(path); L_ = [0]
+    for a, b in zip(path, path[1:]): L_.append(L_[-1] + (b - a).length)
+    bm = bmesh.new(); rows = []
+    for i, p in enumerate(path):
+        t = (path[min(n - 1, i + 1)] - path[max(0, i - 1)]).normalized(); side = t.cross(look).normalized(); e = min(L_[i], L_[-1] - L_[i]) / (width / 2); w = width / 2 * math.sqrt(max(.02, 1 - (1 - min(1, e)) ** 2)); row = []
+        for j in range(across + 1):
+            q = p + side * w * (2 * j / across - 1); hit = tree.ray_cast(q - look * .3, look)
+            row.append(bm.verts.new(hit[0] + hit[1] * lift) if hit[0] else None)
+        rows.append(row)
+    for a, b in zip(rows, rows[1:]):
+        for j in range(across):
+            f = (a[j], a[j + 1], b[j + 1], b[j])
+            if all(f): bm.faces.new(f)
+    bm.normal_update()
+    if sum((f.normal.dot(look) * f.calc_area() for f in bm.faces)) > 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    return add(bm, m, keep=True, **k)
+def fade(name, c1, c2, a, b):
+    """Paint that runs from colour c1 at point a to c2 at point b."""
+    if ('f', name) not in _mats:
+        m, nt, bs = _base(name); N, L_ = nt.nodes, nt.links; a, b = (_stack[-1] @ Vector(q) for q in (a, b)); d = b - a; g = N.new('ShaderNodeNewGeometry'); s = N.new('ShaderNodeVectorMath'); s.operation = 'SUBTRACT'; s.inputs[1].default_value = a; t = N.new('ShaderNodeVectorMath'); t.operation = 'DOT_PRODUCT'; t.inputs[1].default_value = d / d.length_squared
+        r = N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color = hexc(c1); r.color_ramp.elements[1].color = hexc(c2); L_.new(g.outputs['Position'], s.inputs[0]); L_.new(s.outputs[0], t.inputs[0]); L_.new(t.outputs['Value'], r.inputs[0]); _paint(nt, r.outputs[0], bs, .06, (5, 5, 5)); _mats[('f', name)] = m
+    return _mats[('f', name)]
 def cat():
-    """Tabby asleep in a curl, nose towards -y."""
-    o, cr, st = '#e39244', '#f7e3c0', '#b9622c'; m = mat(o, .12)
-    with breathe(lambda p: p.z / .16):
-        ball(.135, (0, .02, .072), m, (1.18, .98, .60), seg=20, oid=970); ball(.075, (.085, .055, .070), m, (1, 1.05, .80), seg=14, oid=970); [tube([(x + .10 * math.sin(t) * .35, .02 + .118 * math.sin(t) * (1 - abs(x) * 1.6), .078 + .080 * math.cos(t) * (1 - abs(x) * 1.4)) for t in [-.95 + i * .32 for i in range(7)]], .0068, mat(st), 5) for x in (-.075, -.025, .030, .08)]
-    ball(.062, (-.095, -.082, .060), m, (1.06, .95, .86), seg=16, oid=971); ball(.026, (-.108, -.132, .046), mat(cr), (1.15, .8, .75), seg=10, oid=971); ball(.007, (-.110, -.154, .053), mat('#c25a6a'), seg=6)
-    for s in (-1, 1): cyl(.024, .003, .042, (-.095 + s * .034, -.066, .118), m, (0, s * .18, 0), 5, oid=971); tube([(-.101 + s * .027 + q * .011, -.1355 + abs(q) * .002, .068 - .005 * (1 - q * q)) for q in (-1, -.5, 0, .5, 1)], .0024, mat(INK, 0), 4); ball(.024, (-.035 + s * .035 - .02, -.130, .020), mat(cr), (1, 1.35, .75), seg=10)
-    [tube([(-.095 + q * .018, -.105, .113 - abs(q) * .003), (-.095 + q * .015, -.080, .116)], .004, mat(st), 4) for q in (-1, 0, 1)]
-    tube([(.13, .08, .035), (.185, .0, .028), (.155, -.085, .026), (.07, -.128, .026), (.0, -.150, .026)], [.024, .024, .022, .020, .012], m, 8)
+    """Ginger tabby flat out on its belly, head towards +x, tail curled round to -y."""
+    from mathutils.bvhtree import BVHTree
+    fur = fade('fur', '#d2521a', '#f7a040', (-.14, 0, 0), (.13, 0, .06)); st, cr, pk = mat('#b8360e', .04), mat('#ffe9c8', .03), mat('#ee6f58', .03)
+    tail = smoothpath([(-.125, 0, .044), (-.200, .012, .036), (-.268, -.018, .027), (-.302, -.086, .024), (-.286, -.158, .023), (-.236, -.206, .023), (-.186, -.226, .023)], 5); tr = [.030 - .008 * min(1, i / 9) for i in range(len(tail))]
+    body = blob([((-.080, 0, .070), (.092, .098, .070)), ((-.010, 0, .070), (.100, .092, .070)), ((.055, 0, .064), (.085, .084, .064)), ((.118, 0, .066), (.072, .086, .064)), ((.150, 0, .044), (.046, .056, .040)), ((-.090, -.070, .046), (.058, .040, .046)), ((-.090, .070, .046), (.058, .040, .046)),
+        [((-.090, -.088, .028), .028), ((-.066, -.132, .022), .022), ((-.052, -.142, .021), .021)], [((-.090, .088, .028), .028), ((-.084, .134, .022), .022), ((-.070, .146, .021), .021)],
+        [((.060, -.060, .028), .026), ((.116, -.098, .022), .022), ((.146, -.108, .021), .021)], [((.060, .060, .028), .026), ((.122, .096, .022), .022), ((.160, .102, .021), .021)], [(p, r) for p, r in zip(tail, tr)]], keep=.25)
+    tree = BVHTree.FromBMesh(body); q = dict(oid=970); down = (0, 0, -1)
+    with breathe(lambda p: .04 + max(0, p.z - .03) / .13 * math.exp(-((p.x + .02) / .12) ** 2)):
+        add(body, fur, name='cat', boost=1.5, **q)
+        for x, y0, y1, b in ((-.098, .058, -.066, .016), (-.048, .066, -.074, .018), (.002, .058, -.062, .016)): decal(tree, [(x - b + b * 1.6 * math.sin(pi * t) - b * .5 * t, y0 + (y1 - y0) * t, 0) for t in [i / 6 for i in range(7)]], .030, down, st, across=6, **q)
+        for i in range(5, len(tail) - 2, 4):      # tail rings
+            p, t = tail[i], (tail[i + 1] - tail[i - 1]).normalized(); n = Vector((-t.y, t.x, 0)); decal(tree, [p + n * tr[i] * .84 * u for u in (-1, -.5, 0, .5, 1)], .021, down, st, .0014, boost=2, **q)
+    for x, y, r in ((-.046, -.147, .0215), (-.064, .152, .0215), (.156, -.110, .0205), (.170, .104, .0205)): ball(r, (x, y, .0205), cr, (1.12, 1, .96), seg=14, **q)
+    face = Vector((-.80, 0, -.60))
+    for s in (-1, 1):
+        decal(tree, [(.150, s * .024, .088), (.158, s * .036, .079), (.158, s * .049, .076)], .0115, face, mat('#4a1018', 0), .0022, boost=3, **q)
+        decal(tree, [(.150, s * .056, .056), (.150, s * .068, .056)], .028, face, pk, .0012, across=6, boost=3, **q)
+        with at(.092, s * .056, .110, 0, .16, s * .34, 1.32):      # ears: a rounded triangle with a pink inside
+            o = [(.030 * math.cos(t) * (1 - .58 * max(0, math.sin(t)) ** 1.6), .046 * math.sin(t) if math.sin(t) > 0 else .014 * math.sin(t)) for t in [2 * pi * i / 22 for i in range(22)]]
+            with at(0, 0, 0, -s * .20, 0, pi / 2): prism(o, .017, (0, -.0085, 0), mat('#f9a640', .04), bevel=.0025, oid=971); prism([(x * .50, z * .54 + .008) for x, z in o], .002, (0, -.0098, 0), mat('#e0553c', .03), oid=970)
+    ball(.0085, (.1935, 0, .058), mat('#b8342c', .02), (.7, 1.3, .8), seg=10, boost=3, **q); ball(.013, (.190, -.006, .026), mat('#ff8fa0', .02), (1.1, 1, .55), seg=10, boost=3, oid=972)
+def dallah():
+    """Brass coffee pot with a beak, .21 m tall, spout towards +x, and two small cups."""
+    b = mat('#e0a63f', .10); hi = mat('#a86c26', .08)
+    lathe([(0, 0), (.044, 0), (.050, .008), (.056, .030), (.052, .058), (.032, .088), (.024, .104), (.027, .122), (.036, .138), (.038, .143), (.031, .148), (.012, .168), (.006, .176), (.009, .184), (.0055, .192), (.003, .206), (0, .208)], (0, 0, 0), b, seg=22, boost=1.6, oid=977)
+    for r, z in ((.0565, .034), (.0265, .104), (.0385, .142)): tube([(r * math.cos(a), r * math.sin(a), z) for a in [2 * pi * i / 22 for i in range(22)]], .0022, hi, 4, True, oid=978)
+    tube([(.022, 0, .098), (.050, 0, .118), (.072, 0, .134), (.094, 0, .138), (.106, 0, .128)], [.015, .013, .010, .0075, .004], b, 8, boost=1.5, oid=979); tube([(-.034, 0, .136), (-.066, 0, .140), (-.082, 0, .112), (-.072, 0, .070), (-.050, 0, .046)], [.006, .007, .007, .006, .005], hi, 6)
+    for x, y in ((.098, -.034), (.062, -.080)): lathe([(0, 0), (.012, 0), (.021, .026), (.018, .026), (.010, .006), (0, .006)], (x, y, 0), mat('#f6f1e6', .04), seg=12, boost=1.4); tube([(x + .0192 * math.cos(a), y + .0192 * math.sin(a), .020) for a in [2 * pi * i / 12 for i in range(12)]], .0014, mat('#c8323f', 0), 4, True)
+def tuktuk():
+    """Three-wheeler from Colombo, .20 m long, front towards +x, wheels on z = 0."""
+    red, yel, blk = mat('#d8282f', .06), mat('#ffc83a', .05), mat('#1c1b2c', .04); w = .092
+    prism([(-.096, .026), (-.096, .066), (-.080, .072), (-.030, .072), (-.026, .034), (.034, .034), (.046, .040), (.060, .066), (.074, .066), (.092, .036), (.090, .024), (.030, .020), (-.060, .020)], w, (0, -w / 2, 0), red, bevel=.004, boost=1.8, oid=981)
+    for s in (-1, 1): box((.056, .0016, .007), (-.062, s * (w / 2 + .0006), .058), yel, 0, oid=982); box((.120, .0016, .005), (-.002, s * (w / 2 + .0006), .027), yel, 0, oid=982); [tube([(x0, s * .041, .066), (x1, s * .041, .122)], .0022, blk, 5) for x0, x1 in ((-.088, -.084), (-.030, -.030), (.066, .046))]; tube([(-.084, s * .043, .086), (-.030, s * .043, .086)], .0016, mat(BRASS), 4)
+    prism([(-.098, .110), (-.094, .128), (-.070, .138), (.010, .140), (.044, .134), (.060, .120), (.054, .118), (.036, .126), (.0, .131), (-.070, .129), (-.088, .118), (-.090, .070), (-.097, .070)], w + .008, (0, -w / 2 - .004, 0), blk, bevel=.003, boost=1.6, oid=983)      # hood
+    for s in (-1, 1): tube([(-.096, s * (w / 2 + .005), .114), (-.070, s * (w / 2 + .005), .134), (.010, s * (w / 2 + .005), .1365), (.058, s * (w / 2 + .005), .121)], .0024, yel, 5)
+    prism([(.067, .070), (.049, .118), (.051, .119), (.069, .071)], .078, (0, -.039, 0), mat('#a9d8ee', .02), boost=1.4); box((.030, .074, .012), (-.052, 0, .078), mat('#7a3a2c', .1), .003); box((.008, .074, .032), (-.076, 0, .096), mat('#7a3a2c', .1), .003); box((.022, .030, .010), (.014, 0, .064), mat('#7a3a2c', .1), .003); tube([(.056, -.022, .084), (.050, 0, .078), (.056, .022, .084)], .0022, blk, 5)
+    for x, y in ((-.062, -.044), (-.062, .044), (.074, 0)): cyl(.0205, .0205, .013, (x, y, .0205), blk, (pi / 2, 0, 0), 16, .003, oid=984); cyl(.010, .010, .0145, (x, y, .0205), mat('#d9dce8', .03), (pi / 2, 0, 0), 12, oid=985)
+    prism([(.052, .034), (.060, .046), (.078, .050), (.094, .044), (.100, .030), (.094, .034), (.078, .042), (.062, .038)], .022, (0, -.011, 0), red, bevel=.002, oid=986); [ball(.0065, (.086, s * .026, .050), mat('#fff3b8', 0), seg=8) for s in (-1, 1)]; ball(.0075, (.090, 0, .058), mat('#fff3b8', 0), seg=8); box((.0016, .034, .009), (.0935, 0, .070 - .046), mat('#ffd84a', 0), 0)
+def mask():
+    """Raksha mask, .22 x .30 m, on the wall behind the origin, facing -y."""
+    red, grn, yel, wht, blk, blu = mat('#e2432c', .06), mat('#1f9a6a', .05), mat('#ffc83a', .05), mat('#fbf4e4', .03), mat('#201830', .02), mat('#2f6fd0', .05)
+    ball(.082, (0, -.004, 0), red, (1, .62, 1.12), seg=24, oid=987, boost=1.6)
+    for s in (-1, 1):
+        ball(.028, (s * .040, -.046, -.026), mat('#f26a38', .04), (1.1, .7, .9), seg=14, oid=987); ball(.026, (s * .034, -.045, .022), yel, (1.08, .55, 1), seg=14, oid=988); ball(.0215, (s * .034, -.052, .022), wht, (1, .7, 1), seg=14, oid=989); ball(.0095, (s * .034, -.0655, .020), blk, (1, .5, 1), seg=10, oid=990)
+        tube([(s * .008, -.056, .044), (s * .030, -.056, .058), (s * .058, -.044, .054), (s * .072, -.030, .036)], [.005, .009, .008, .004], grn, 8); cyl(.004, .0006, .030, (s * .030, -.054, -.058), wht, (.10, s * .15, 0), 8, oid=993)
+        ball(.034, (s * .094, .0, .006), grn, (.62, .30, 1.05), seg=14, oid=991); ball(.018, (s * .096, -.010, .004), yel, (.7, .4, 1.1), seg=10, oid=992); ball(.013, (s * .098, -.004, -.044), blu, seg=10); ball(.008, (s * .098, -.004, -.062), yel, seg=8)
+    ball(.017, (0, -.062, -.006), red, (1.25, .9, .85), seg=12); tube([(-.050, -.044, -.036), (-.026, -.058, -.048), (.026, -.058, -.048), (.050, -.044, -.036)], .013, blk, 8, oid=994)
+    [box((.0085, .006, .010), (-.036 + i * .0103, -.066 + .0052 * abs(i - 3.5) ** 1.4 * .28, -.041 + abs(i - 3.5) * .0014), wht, .001, oid=993) for i in range(8)]; ball(.014, (0, -.062, -.066), mat('#ff7f8e', .02), (1, .5, 1.3), seg=10)
+    tube([(.080 * math.cos(a), -.034 * math.sin(a) - .010, .070 + .012 * math.sin(a)) for a in [pi * i / 10 for i in range(11)]], .008, yel, 8); [ball(.0055, (.078 * math.cos(a), -.034 * math.sin(a) - .019, .070 + .012 * math.sin(a)), (blu, mat('#e2432c', .06))[i % 2], seg=8) for i, a in enumerate([pi * (i + 1) / 8 for i in range(7)])]
+    for i, (x, h, t) in enumerate(((0, .098, 0), (-.034, .082, -.30), (.034, .082, .30), (-.064, .058, -.62), (.064, .058, .62))):      # cobras rising from the crown
+        c = (grn, blu, blu, grn, grn)[i]
+        with at(x, -.006 - .004 * (i == 0), .074, 0, t, 0): tube([(0, .004, 0), (0, -.004, h * .5), (0, .0, h * .8)], [.010, .008, .008], c, 8); ball(.020, (0, -.003, h * .78), c, (1.05, .38, 1.35), seg=12); ball(.012, (0, -.009, h * .74), yel, (.8, .3, 1.5), seg=10); ball(.0095, (0, -.014, h + .010), c, (.9, 1.2, .75), seg=10); [ball(.0028, (s * .005, -.023, h + .013), mat('#fff3b8', 0), seg=6) for s in (-1, 1)]
+def corkboard(w=.41, h=.585):
+    """Board on the wall behind the origin, facing -y. Returns project -> (x, z, width, height)."""
+    card(w, h, (0, -.010, 0), pic('cork'), depth=.010, boost=1.2); r = .016
+    for q in (-1, 1): box((r, .022, h + r), (q * w / 2, -.011, 0), wood('#7d4a30', 'z'), .003); box((w + r, .022, r), (0, -.011, q * h / 2), wood('#7d4a30', 'x'), .003)
+    P = {'adventrip': (-.095, .212, .172, -.03), 'fieldnotes': (.097, .206, .168, .04), 'redlookit': (.094, .068, .174, -.03), 'lotus': (-.098, .074, .166, .05), 'unlearning': (-.096, -.068, .174, -.02), 'worldle': (.096, -.072, .168, .03), 'room': (-.146, -.196, .086, .05), 'agent': (-.048, -.226, .082, -.07), 'focus': (.052, -.198, .084, .04), 'paper': (.148, -.228, .082, -.05)}
+    out = {}; pins_ = {}
+    for i, (n, (x, z, cw, t)) in enumerate(P.items()):
+        p = pic('pin_' + n); ch = cw / p.aspect; y = -.0125 - .0014 * (i % 3); out[n] = (x, z, cw, ch)
+        with at(x, y, z, 0, t, 0): sheet(lambda u, v: ((u - .5) * cw, -.007 * max(0, .45 - v) ** 1.6 * (1 + .6 * u), (v - .5) * ch), 3, 3, p, .001, boost=2.2, name='pin', oid=1000 + i); q = Vector((0, -.010, ch * .47)); c = mat((RED, YELLOW, TEAL, BLUE)[i % 4], 0); ball(.0045, q, c, seg=8, boost=4); cyl(.0024, .0034, .007, q + Vector((0, .005, 0)), c, (pi / 2, 0, 0), 6, boost=4); pins_[n] = Vector((x, y - .006, z + ch * .47))
+    tube([pins_[a].lerp(pins_[b], t) + Vector((0, -.001, -.010 * math.sin(pi * t))) for a, b in (('adventrip', 'fieldnotes'), ('fieldnotes', 'lotus'), ('lotus', 'worldle')) for t in [i / 6 for i in range(7)]], .0013, mat('#e0303c', 0), 4, oid=NO_INK, boost=4)      # string between ideas
+    return out
+def breadboard():
+    """A circuit somebody stopped halfway: board .165 x .055 m, small controller to its left. The red light is its own glowing piece."""
+    box((.165, .055, .009), (0, 0, .0045), mat('#efece2', .02), .001, boost=2); card(.163, .053, (0, 0, .0093), pic('breadboard'), (-pi / 2, 0, 0), depth=.0004, boost=2.4, oid=NO_INK); t = .0095
+    for x, l in ((-.030, .024), (.034, .017)): box((l, .0085, .005), (x, 0, t + .0035), mat('#1c1b2c', .03), .0006, boost=4); [box((.0012, .0120, .003), (x - l / 2 + .003 + i * .0054, 0, t + .0015), mat('#c9cede', 0), 0, oid=NO_INK) for i in range(int(l / .0054))]
+    ball(.0042, (.062, .011, t + .012), glow('led', '#ff4030', 6), (1, 1, 1.35), seg=10, emit='led__core'); [cyl(.0005, .0005, .009, (.062 + s * .0015, .011, t + .0045), mat('#c9cede', 0), seg=4, oid=NO_INK) for s in (-1, 1)]; cyl(.0046, .0046, .0018, (.062, .011, t + .0078), mat('#a83024', 0), seg=10)
+    for x, c in ((.050, '#4fc07a'), (.074, '#ffd34a')): ball(.0040, (x, .011, t + .009), mat(c, 0), (1, 1, 1.35), seg=8, boost=4)
+    for x, y, a in ((.012, .012, 0), (.056, -.011, .2), (-.060, .012, pi / 2)):
+        with at(x, y, t + .004, 0, 0, a): cyl(.0021, .0021, .008, (0, 0, 0), mat('#d9b98a', 0), (0, pi / 2, 0), 8, boost=4); tube([(-.009, 0, -.004), (-.0085, 0, 0), (.0085, 0, 0), (.009, 0, -.004)], .0005, mat('#c9cede', 0), 4, oid=NO_INK); [cyl(.0023, .0023, .001, (q, 0, 0), mat(c, 0), (0, pi / 2, 0), 8, boost=4) for q, c in ((-.002, RED), (0, INK), (.002, ORANGE))]
+    with at(-.128, .004, 0, 0, 0, .22): box((.068, .050, .0025), (0, 0, .006), mat('#1b7f94', .04), .0006, boost=4); box((.013, .012, .011), (-.030, .012, .013), mat('#c9cede', .03), .001, boost=3); box((.012, .010, .009), (-.031, -.014, .012), mat('#1c1b2c', .02), .001); box((.012, .012, .003), (.012, -.004, .009), mat('#1c1b2c', .02), 0); [box((.052, .003, .008), (.006, q * .022, .011), mat('#1c1b2c', .02), 0, boost=4) for q in (-1, 1)]; [ball(.0016, (.024, -.012 + i * .007, .009), mat(c, 0), seg=6, boost=4) for i, c in enumerate(('#6fe08a', '#ffd34a'))]
+    for i, (c, a, b, up) in enumerate(((RED, (-.110, .026, .013), (-.052, .019, t), .040), (INK, (-.122, .024, .013), (-.044, .022, t), .050), (YELLOW, (-.104, -.018, .013), (-.030, -.014, t), .034), ('#3fae6a', (-.116, -.020, .013), (.016, -.012, t), .046), (ORANGE, (-.012, .010, t), (.030, .012, t), .022), (BLUE, (.030, -.012, t), (.050, .008, t), .026))): a, b = Vector(a), Vector(b); tube(smoothpath([a, a + Vector((.002, 0, .012)), a.lerp(b, .5) + Vector((0, (-1) ** i * .006, up)), b + Vector((-.002, 0, .012)), b], 4), .0016, mat(c, 0), 5, boost=4)
+    tube(smoothpath([(.068, -.020, t), (.072, -.022, .024), (.092, -.034, .020), (.108, -.044, .004), (.128, -.036, .003)], 4), .0016, mat(PINK, 0), 5, boost=4); tube(smoothpath([(.058, .021, t), (.064, .026, .026), (.092, .036, .016), (.112, .026, .003), (.130, .034, .003)], 4), .0016, mat(TEAL, 0), 5, boost=4)      # two wires going nowhere yet
+    tube(smoothpath([(-.160, .010, .014), (-.182, .008, .010), (-.196, .030, .004), (-.176, .066, .003), (-.196, .110, .003)], 4), .0024, mat('#d9dce8', .03), 6, boost=4)
 def suitcase(): box((.52, .17, .36), (0, 0, .20), mat(WALNUT, .15), .022, seg=2); card(.50, .34, (0, -.0865, .20), pic('stickers'), depth=.001); [box((.030, .176, .366), (x, 0, .20), mat('#d9a05a'), .003) for x in (-.262, .262)]; tube([(-.06, 0, .385), (-.055, 0, .415), (.055, 0, .415), (.06, 0, .385)], .009, mat(INK), 6); [box((.03, .012, .03), (x, -.088, .345), mat(BRASS), .003) for x in (-.15, .15)]
 def pizza(): box((.34, .34, .035), (0, 0, .018), mat('#d9b384', .08), 0); 
 def beanbag(c):

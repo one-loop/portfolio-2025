@@ -20,9 +20,11 @@ B=/Applications/Blender.app/Contents/MacOS/Blender
 
 # only when the artwork changed (add NE_JSON=<natural earth ne_110m_admin_0_countries.geojson> to redraw the globe)
 python3 make_art.py /tmp/room-art
+# only the corkboard cards (art_src/pins.py) and the two cities. The rest of the atlas stays as it is
+python3 make_art.py /tmp/room-art pins
 
 $B -b --factory-startup --python build_room.py
-$B -b room.blend --python render.py -- 1 /tmp/front.png "0.1,-5,1.75,0,.45,1.4,42"   # x,y,z, look x,y,z, field of view
+$B -b room.blend --python render.py -- 1 /tmp/front.png "0.1,-5,1.75,0,.45,1.4,42"   # x,y,z, look x,y,z, field of view. DAY=1 in front shows the afternoon
 $B -b room.blend --python bake.py -- 4096 2048 48 /tmp/bake                            # 12 to 30 minutes on an M1
 python3 publish.py /tmp/bake
 ```
@@ -35,6 +37,8 @@ To swap one picture for another of the same shape, save it as `art_src/pictures/
 
 - Everything belongs to a wall group (`N`, `E`, `S`, `W`, ceiling `C`) or `core`. A wall dissolves when the camera is outside it.
 - Lamps are baked one group at a time as brightness only (`light_lamps`: lamps, fairy lights, bedside; `light_extra`: room fill, neon, Macintosh and television). The site colours, dims and switches them (`src/ComicRoom/room.js`).
+- The afternoon is the exception: `light_day` holds the sun and sky in colour and replaces the window light. It and `city_day` are only downloaded when somebody picks Afternoon.
+- A corkboard card is a drawing in `art_src/pins.py`, a place on the board in `props.py` and a link in `src/data/pinnedProjects.js`, all under the same name.
 - `with sway(...)` and `with breathe(...)` store how much each point moves; `with part(name, pivot)` exports a piece that moves by itself (clock hands, record, football, basketball).
 - `spot(name, lo, hi, cam, look)` marks something clickable. What a click does lives in `src/components/Room/RoomHero.js`.
 - Glowing things are `glow(kind, ...)` with `emit='<kind>__<group>'`. Lamps are listed under `glow` in `room.js`; the window (`city`), skylight (`sky`), Macintosh (`screen`) and television (`tv`) have their own shaders. The game on the television is `src/ComicRoom/TvScreen.js`.

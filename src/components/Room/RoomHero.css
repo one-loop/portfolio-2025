@@ -54,12 +54,12 @@
 .room-more { background: var(--paper); color: var(--ink); }
 .room-more:hover { background: #ffe3a8; color: var(--ink); }
 
-/* the list of cities sits beside the globe when there is room */
+/* the list of cities or projects sits beside the globe or corkboard when there is room */
 @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
-  .room-globe .room-panel { left: auto; right: 40px; bottom: auto; top: 108px; width: 300px; align-items: flex-end; transform: none; animation-name: room-slide; }
-  .room-globe .room-row { justify-content: flex-end; }
-  .room-globe .room-row > * { min-height: 32px; padding: 0 12px; font-size: 13px; }
-  .room-globe .room-panel p { text-align: left; }
+  :is(.room-globe, .room-board) .room-panel { left: auto; right: 40px; bottom: auto; top: 108px; width: 300px; align-items: flex-end; transform: none; animation-name: room-slide; }
+  :is(.room-globe, .room-board) .room-row { justify-content: flex-end; }
+  :is(.room-globe, .room-board) .room-row > * { min-height: 32px; padding: 0 12px; font-size: 13px; }
+  :is(.room-globe, .room-board) .room-panel p { text-align: left; }
 }
 @keyframes room-slide { from { opacity: 0; transform: translateX(16px); } }
 
@@ -114,6 +114,8 @@
   .room-places::-webkit-scrollbar { display: none; }
   .room-places > * { flex: none; }
   .room-caption { font-size: 12px; }
+  .room-tools button { padding: 0 13px; }
+  .room-tools button:first-child span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the icon is enough here, screen readers still get the words */
 }
 @media (max-height: 620px) and (min-aspect-ratio: 5/4) {
   .room-name { font-size: 4.2rem; }

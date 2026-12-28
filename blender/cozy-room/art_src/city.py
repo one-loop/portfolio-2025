@@ -29,3 +29,19 @@ def near():
     for x, y, t, c in ((250, 452, 'HOTEL', '#ff5fa8'), (1130, 470, 'DINER', '#4ff0ff')): a.rect(x - 22, y - 30, 44, 176, '#120f36', 6, stroke=c, stroke_width=4); [a.text(x, y + 2 + i * 31, ch, 32, c, 'DIN Condensed', font_weight='bold') for i, ch in enumerate(t)]
     a.rect(660, 388, 196, 88, '#120f36', 6, stroke='#ffd84a', stroke_width=5); a.text(758, 450, 'one-loop', 48, '#ffd84a', 'Marker Felt'); [a.rect(x, 476, 7, 60, '#120f36') for x in (690, 820)]; return a
 A.update(city_sky=sky(), city_far=far(), city_near=near())
+
+# The same buildings on a sunny afternoon: repainted by colour, so every roof and window stays where it was.
+SUN = {'#6a4f9e': '#a9bfd8', '#4a3c86': '#8ea6c4', '#3c3278': '#8197b8', '#ffc98f': '#c6d8e8', '#c98ac0': '#d8e4ee', '#ffd98a': '#e9f0f2', '#ffe9b0': '#cfe2ee', '#ffb765': '#ffe3b0', '#8fe0f0': '#a9d2e6', '#ff8a9a': '#e88a7a',
+       '#231d56': '#b8694a', '#2a2260': '#d08d5c', '#1d1a4c': '#9c5a48', '#30245e': '#c9a27a', '#171440': '#5b4a5c', '#4a3a86': '#f0bd84', '#5a3a52': '#94583c', '#120f36': '#4a3548', '#ff5fa8': '#f0899c', '#4ff0ff': '#8fd6d8'}
+def repaint(a):
+    b = Clear(W, H); t = ''.join(a.out)
+    for k, v in SUN.items(): t = t.replace(k, v)
+    b.out = [t]; return b
+def day_sky():
+    a = Art(W, H, '#4fa3e0', 5, .03); a.rect(0, 0, W, H, a.grad([(0, '#3f8fd8'), (.40, '#74b8ea'), (.68, '#b5dcf0'), (.86, '#fbe6bf'), (1, '#ffd79a')])); rn = random.Random(9); a.dots('#ffffff', 15, lambda u, v: max(0, v - .55) * 1.1, op=.35)
+    for k in range(13):      # heaped clouds with a warm underside
+        x = (k * 137 + rn.uniform(-40, 40)) % W; y = 90 + (k * 97) % 330; s = rn.uniform(.6, 1.25) * (1.25 - y / H); puffs = [(rn.uniform(-90, 90) * s, rn.uniform(-26, 4) * s, rn.uniform(24, 46) * s) for _ in range(9)]
+        for dx in (-W, 0, W):
+            for q, c in ((9 * s, '#e9c9b4'), (0, '#ffffff')): [a.circle(x + dx + px, y + py + q, r, c) for px, py, r in puffs]; a.rect(x + dx - 112 * s, y - 14 * s + q, 224 * s, 26 * s, c, 13 * s)
+    return a
+DAY = dict(city_sky=day_sky(), city_far=repaint(A['city_far']), city_near=repaint(A['city_near']))

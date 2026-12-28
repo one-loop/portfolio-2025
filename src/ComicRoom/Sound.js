@@ -143,6 +143,13 @@ export default class Sound {
     if (name === 'click') this.hit(t, 2600, 0.03, 0.35, this.master);
     if (name === 'ball') [0, 0.52, 0.88, 1.12].forEach((d, i) => this.kick(t + d, this.master, 170, 0.9 * 0.6 ** i));
     if (name === 'swish') { this.hit(t + 0.8, 3200, 0.2, 0.3, this.master); [1.35, 1.97, 2.39].forEach((d, i) => this.kick(t + d, this.master, 210, 0.5 * 0.55 ** i)); }
+    if (name === 'horn') [0, 0.24].forEach((d) => [392, 494].forEach((f) => this.blip(f, t + d, 0.17))); // two-tone tuk-tuk horn
+    if (name === 'coo') [[0, 0.2], [0.28, 0.42]].forEach(([d, length]) => { // a pigeon: two soft, falling hoots
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(300, t + d); o.frequency.linearRampToValueAtTime(355, t + d + length * 0.35); o.frequency.linearRampToValueAtTime(270, t + d + length);
+      g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.22, t + d + 0.05); g.gain.linearRampToValueAtTime(0, t + d + length);
+      o.connect(g).connect(this.master); o.start(t + d); o.stop(t + d + length + 0.02);
+    });
     if (name === 'shot') { this.kick(t, this.master, 190, 0.6); this.hit(t, 1400, 0.05, 0.25, this.master); }
     if (name === 'miss') [220, 175].forEach((f, i) => this.blip(f, t + i * 0.16, 0.15));
     if (name === 'cheer') {

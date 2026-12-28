@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { roomVertex, roomFragment, glowFragment, cityFragment, skyFragment, screenFragment, tvFragment, steamFragment, printVertex, printFragment, haloFragment } from './shaders';
+import { roomVertex, roomFragment, glowFragment, cityFragment, skyFragment, screenFragment, tvFragment, steamFragment, cutoutFragment, printVertex, printFragment, haloFragment } from './shaders';
 import Lighting from './lighting';
 import Globe from './Globe';
 import Polaroids, { loadPhoto, shortPlace } from './Polaroids';
+import Floaters from './Floaters';
+import Pigeon from './Pigeon';
 import MacScreen from './MacScreen';
 import TvScreen from './TvScreen';
 
@@ -15,6 +17,7 @@ const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const MAX_DPR = 2;
 const MAX_PIXELS = 2.7e6; // more than this costs a lot and cannot be seen under the ink and dots
 const LIFE_FPS = 12; // plants, rain and the cat move "on twos", like the films. It is also what keeps an idle page cheap.
+const BLINK = ['10', '1000', '1010101000101000000000']; // rhythms for the light on the breadboard. The last one is Morse code.
 const FLIGHT = 1.25; // seconds to a close-up and back
 
 /**
@@ -87,6 +90,8 @@ export default class ComicRoom {
     this.dotSize = { value: 8 };
     this.clock = { value: this.time };
     this.nightMix = { value: 0 };
+    this.dayMix = { value: 0 };
+    this.cityDay = { value: null };
     this.lights = { value: config.lights.map(() => new THREE.Vector3()) };
     this.walls = {}; // name -> { fade, meshes }
     this.parts = {}; // moving pieces by name
@@ -173,14 +178,16 @@ export default class ComicRoom {
     draco.dispose();
     if (this.disposed) return;
     this.info = info;
+    this.loadMore = tex;
     this.textures = [albedo, art, baseLight, lamps, extra, city, map];
     city.wrapS = THREE.RepeatWrapping;
     this.mac = new MacScreen(desktop, code, screenInfo);
     this.tv = new TvScreen((name) => this.on.onSound?.(name));
     this.weatherOn = []; // glass that shows rain and snow
 
-    const common = { tNoise: { value: this.noise }, uTime: this.clock, uGrow: { value: 0 }, uDotSize: this.dotSize, uNightMix: this.nightMix, uLight: this.lights };
-    this.shared = { ...common, uAlbedo: { value: albedo }, uArt: { value: art }, uBase: { value: baseLight }, uLamps: { value: lamps }, uExtra: { value: extra }, uComic: { value: 1 }, uGain: { value: new THREE.Vector3() } };
+    this.cityDay.value = city;
+    const common = { tNoise: { value: this.noise }, uTime: this.clock, uGrow: { value: 0 }, uDotSize: this.dotSize, uNightMix: this.nightMix, uDay: this.dayMix, uLight: this.lights };
+    this.shared = { ...common, uAlbedo: { value: albedo }, uArt: { value: art }, uBase: { value: baseLight }, uSun: { value: baseLight }, uSunGain: { value: new THREE.Vector4() }, uLamps: { value: lamps }, uExtra: { value: extra }, uComic: { value: 1 }, uGain: { value: new THREE.Vector3() } };
     const shader = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: roomVertex, fragmentShader, uniforms, defines, side: THREE.DoubleSide });
 
     this.print3d = (picture, wall) => shader(roomFragment, { ...this.shared, uArt: { value: picture }, uFade: this.walls[wall].fade }, { BAKED: 1, ART: 1 });
@@ -196,7 +203,7 @@ export default class ComicRoom {
         mesh.material = shader(glowFragment, { ...glowing, uGrow: { value: g.grow || 0 }, uTwinkle: { value: g.twinkle || 0 }, uHot: { value: g.hot ?? 0.6 }, uColor: { value: vec3(g.color) }, uOff: { value: vec3(g.off) } });
         this.glows.push({ settings: g, uniforms: mesh.material.uniforms });
       } else if (kind === 'city') {
-        mesh.material = shader(cityFragment, { ...glowing, uSeed: { value: 0.72 }, uCity: { value: city }, uRain: { value: 1 }, uSnow: { value: 0 }, uWindow: { value: new THREE.Vector4(...info.window) } });
+        mesh.material = shader(cityFragment, { ...glowing, uSeed: { value: 0.72 }, uCity: { value: city }, uCityDay: this.cityDay, uRain: { value: 1 }, uSnow: { value: 0 }, uWindow: { value: new THREE.Vector4(...info.window) } });
         this.weatherOn.push(mesh.material.uniforms);
       } else if (kind === 'sky') {
         mesh.material = shader(skyFragment, { ...glowing, uSeed: { value: 0.77 }, uRain: { value: 1 }, uSnow: { value: 0 } });
@@ -222,11 +229,17 @@ export default class ComicRoom {
     this.steam = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.2).translate(0, 0.1, 0), shader(steamFragment, { ...common, uFade: { value: 1 }, uOn: { value: 1 }, uSeed: { value: 1 } }));
     this.steam.position.set(...info.steam.c);
     this.scene.add(this.steam);
+    const cutout = (fade, seed) => (map) => shader(cutoutFragment, { ...common, uFade: fade || { value: 1 }, uOn: { value: 1 }, uSeed: { value: seed }, uMap: { value: map }, uCell: { value: new THREE.Vector2() }, uTint: { value: new THREE.Vector3(1, 1, 1) } });
+    this.floaters = new Floaters(this.scene, cutout(null, 0.33));
+    const [left, right, sill] = info.window;
+    this.pigeon = new Pigeon(this.scene, cutout(this.walls.N.fade, 0.6), [left, right, sill + 0.045], this.config.pigeonDepth);
+    this.cards = Object.entries(info.spots).filter(([k]) => k.startsWith('card_')).map(([k, s]) => ({ name: k.slice(5), box: new THREE.Box3(vec3(s.min), vec3(s.max)).expandByScalar(0.004) }));
     this.spots = Object.fromEntries(Object.entries(info.spots).filter(([k]) => this.config.spots[k]).map(([k, s]) => [k, { ...s, wall: this.config.spots[k], box: new THREE.Box3(vec3(s.min), vec3(s.max)) }]));
     this.ballHome = this.parts.ball?.[0].position.clone();
     this.hoopHome = this.parts.hoopball?.[0].position.clone();
     this.scene.updateMatrixWorld(true);
     this.setClock();
+    if (this.reduceMotion) [0.12, 0.42, 0.68].forEach((still) => this.snore({ still }));
     this.syncLights();
     this.renderer.compile(this.scene, this.camera);
   }
@@ -234,6 +247,26 @@ export default class ComicRoom {
   // ------------------------------------------------------------ what the page can ask for
   /** Changes lights, weather or time of day: set({ night: 1, rain: 0 }) */
   set(next) { Object.assign(this.goal, next); this.wake(); }
+
+  /** 'day', 'dusk' or 'night'. The afternoon has its own light and view, fetched the first time. Resolves to false if that fails. */
+  async setTime(name) {
+    this.hour = name;
+    if (name === 'day' && !this.sunny) {
+      const size = this.lite ? '_sm' : '';
+      try {
+        await this.ready;
+        const [sun, city] = await Promise.all([this.loadMore(`light_day${size}`, false), this.loadMore(`city_day${size}`)]);
+        if (this.disposed) { sun.dispose(); city.dispose(); return false; }
+        city.wrapS = THREE.RepeatWrapping;
+        for (const t of [sun, city]) { this.textures.push(t); this.renderer.initTexture(t); }
+        this.shared.uSun.value = sun;
+        this.cityDay.value = city;
+        this.sunny = true;
+      } catch (e) { console.warn(e); return false; }
+    }
+    if (this.hour === name) this.set({ day: +(name === 'day'), night: +(name === 'night') }); // unless another one was picked while it loaded
+    return true;
+  }
 
   wake() { this.sceneDirty = true; }
 
@@ -262,7 +295,36 @@ export default class ComicRoom {
     this.wake();
   }
 
-  play(on) { this.spinGoal = on ? 1 : 0; }
+  /** record: is it turning, beat: is the boombox on. Both let notes out. */
+  play(record, beat = false) {
+    this.spinGoal = record ? 1 : 0;
+    this.beating = beat;
+    if (this.reduceMotion && this.floaters) { this.floaters.clear('note', 'notes'); if (record) [0.3, 0.62].forEach((still, i) => this.sing('record', { still }, i)); this.wake(); }
+  }
+
+  sing(from, options, i = Math.floor(Math.random() * 4)) {
+    const at = from === 'record' ? vec3(this.info.notes.c) : this.spots.boombox.box.getCenter(new THREE.Vector3()).add(new THREE.Vector3(0.1, 0.1, 0.08));
+    at.x += (Math.random() - 0.5) * 0.16;
+    this.floaters.add(i % 2 ? 'notes' : 'note', at, { color: [[1, 0.84, 0.36], [1, 0.52, 0.74], [0.5, 0.92, 1], [0.78, 0.98, 0.6]][i], size: 0.15 + Math.random() * 0.03, rise: 0.62, drift: from === 'record' ? -0.16 : 0.1, life: 3.4, ...options });
+  }
+
+  snore(options) { this.floaters.add('z', vec3(this.info.zzz.c), { color: [1, 0.97, 0.86], size: 0.15, rise: 0.46, drift: 0.2, life: 3.6, ...options }); }
+
+  /** Stroke the cat: a few hearts instead of z's. */
+  pet() {
+    if (this.reduceMotion) return;
+    this.floaters.clear('z', 'heart');
+    this.sleepy = 2.4;
+    const at = vec3(this.info.zzz.c);
+    [0, 0.1, -0.09].forEach((x, i) => this.floaters.add('heart', at.clone().add(new THREE.Vector3(x, i * 0.05 - 0.04, 0)), { color: [1, 0.42, 0.52], size: 0.13 - i * 0.015, rise: 0.36 + i * 0.05, drift: x, life: 1.7 + i * 0.3 }));
+  }
+
+  /** Next rhythm for the light on the breadboard. Returns its number, or true or false when it is only switched on or off (reduced motion). */
+  tinker() {
+    if (this.reduceMotion) { this.lit = this.lit === 0 ? 1 : 0; this.wake(); return this.lit === 1; }
+    this.rhythm = ((this.rhythm || 0) + 1) % BLINK.length; this.blinkFrom = this.time;
+    return this.rhythm;
+  }
 
   kick() { if (!this.bounce) this.bounce = 0.0001; }
 
@@ -432,6 +494,8 @@ export default class ComicRoom {
       return hit ? { name: 'screen', detail: this.mac.at(hit.uv), uv: hit.uv } : null;
     }
     if (this.focused === 'tv') return this.ray.intersectObject(this.television)[0] ? { name: 'game' } : null;
+    if (this.focused === 'board') { const card = this.cards.find(({ box }) => ray.intersectsBox(box)); return card ? { name: 'card', detail: card.name } : null; }
+    if (this.focused === 'window' && this.pigeon.mesh.visible) { const hit = this.ray.intersectObject(this.pigeon.mesh)[0]; if (hit && Math.abs(hit.uv.x - 0.5) < 0.34) return { name: 'pigeon' }; }
     if (this.focused === 'globe') { const pin = this.globe.hit(ray); return pin === null ? null : { name: 'pin', detail: pin }; }
     let best = null, near = Infinity;
     for (const [name, s] of Object.entries(this.spots)) {
@@ -515,6 +579,13 @@ export default class ComicRoom {
   live(dt) {
     this.mac.update(dt);
     if (!this.tv.active) this.tv.update(dt);
+    this.lit = +BLINK[this.rhythm || 0][Math.floor(Math.max(0, this.time - (this.blinkFrom || 0)) * (this.rhythm === 2 ? 5 : 1.6)) % BLINK[this.rhythm || 0].length];
+    this.sleepy = (this.sleepy ?? 1) - dt;
+    if (this.sleepy <= 0) { this.sleepy = 1.25; this.snore(); }
+    this.humming = (this.humming || 0) - dt;
+    if (this.humming <= 0) { this.humming = 0.8; if (this.spinGoal) this.sing('record'); if (this.beating) this.sing('boombox', { size: 0.13, rise: 0.4 }); }
+    this.floaters.update(dt);
+    this.pigeon.update(dt, this.time, this.now.night < 0.5 && !this.blocks('N'), this.focused === 'window' && this.camera.aspect > 1.2 ? 0.83 : 0.42); // clear of the buttons in the close-up, and of the Macintosh from further away
     this.spin += ((this.spinGoal || 0) - this.spin) * Math.min(1, dt * 1.6);
     if (this.spin > 0.01) this.parts.vinyl?.forEach((m) => { m.rotation.y -= this.spin * dt * 3.49; m.updateMatrix(); m.updateMatrixWorld(true); });
   }
@@ -580,13 +651,17 @@ export default class ComicRoom {
   }
 
   syncLights() {
-    const { now, config, lighting } = this, p = this.print.uniforms, u = this.shared, night = now.night;
+    const { now, config, lighting } = this, p = this.print.uniforms, u = this.shared, night = now.night, { day } = now;
+    this.dayMix.value = day;
     this.nightMix.value = p.uNightMix.value = night;
     u.uComic.value = p.uComic.value = now.comic;
-    p.uGlow.value = config.halo * lighting.glow;
+    p.uGlow.value = config.halo * lighting.glow * (1 - 0.72 * day);
+    p.uDots.value.forEach((c, i) => c.lerpVectors(vec3(config.dots[i]), vec3(config.sunDots[i]), day));
+    const clouds = Math.max(0, 1 - 0.85 * now.rain - 0.6 * now.snow);
+    u.uSunGain.value.set(config.sky * lighting.brightness * (0.75 + 0.25 * clouds), ...lighting.color('day').map((c) => c * clouds));
     u.uGain.value.lerpVectors(vec3(lighting.color('dusk')), vec3(lighting.color('night')), night);
-    config.lights.forEach((l, i) => this.lights.value[i].fromArray(lighting.color(l.name)).multiplyScalar((l.on ? now[l.on] : 1) * THREE.MathUtils.lerp(1, l.night ?? 1, night)));
-    for (const { settings, uniforms } of this.glows) { uniforms.uOn.value = now[settings.on] * lighting.lit(settings.on); uniforms.uColor.value.fromArray(lighting.bulb(settings)); }
+    config.lights.forEach((l, i) => this.lights.value[i].fromArray(lighting.color(l.name)).multiplyScalar((l.on ? now[l.on] : 1) * THREE.MathUtils.lerp(1, l.night ?? 1, night) * THREE.MathUtils.lerp(1, l.day ?? 1, day)));
+    for (const { settings, uniforms } of this.glows) { uniforms.uOn.value = settings.blink ? this.lit ?? 1 : now[settings.on] * lighting.lit(settings.on); uniforms.uColor.value.fromArray(lighting.bulb(settings)); }
     for (const u2 of this.weatherOn) { u2.uRain.value = now.rain; u2.uSnow.value = now.snow; }
   }
 
@@ -598,6 +673,7 @@ export default class ComicRoom {
       this.steam.quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, Math.atan2(this.camera.position.x - this.steam.position.x, this.camera.position.z - this.steam.position.z));
       this.steam.updateMatrixWorld(true);
       this.camera.updateMatrixWorld();
+      this.floaters.face(this.camera);
       this.print.uniforms.uFocus.value = Math.max(this.focused ? 0.5 : 2.5, this.camera.position.distanceTo(this.controls.target));
       renderer.setRenderTarget(this.buffer);
       renderer.render(this.scene, this.camera);
@@ -622,6 +698,8 @@ export default class ComicRoom {
     this.mac?.dispose();
     this.tv?.dispose();
     this.polaroids?.dispose();
+    this.floaters?.dispose();
+    this.pigeon?.dispose();
     this.textures?.forEach((t) => t.dispose());
     this.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
     this.printQuad.geometry.dispose();

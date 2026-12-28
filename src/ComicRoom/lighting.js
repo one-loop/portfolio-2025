@@ -1,5 +1,5 @@
 // Live adjustments on top of the lighting in room.js. Nothing here is saved; asText() writes the numbers to paste back.
-export const KEYS = ['dusk', 'night', 'lamps', 'fairy', 'bedside', 'fill', 'neon', 'screens'];
+export const KEYS = ['dusk', 'night', 'day', 'lamps', 'fairy', 'bedside', 'fill', 'neon', 'screens'];
 const round = (n) => Math.round(n * 1000) / 1000;
 const fromHex = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const list = (color) => `[${color.map(round).join(', ')}]`;
@@ -14,7 +14,8 @@ export default class Lighting {
   }
 
   original(key) {
-    if (key === 'dusk' || key === 'night') return this.config.gain[key === 'night' ? 1 : 0];
+    const outside = KEYS.indexOf(key);
+    if (outside < 3) return this.config.gain[outside];
     return this.config.lights.find((l) => l.name === key).color;
   }
 
@@ -31,22 +32,23 @@ export default class Lighting {
 
   /** Bulbs take on a picked color, a little paler than the light they give. */
   bulb({ on, color }) {
-    const picked = this.lights[on].color;
+    const picked = this.lights[on]?.color;
     return picked ? fromHex(picked).map((v) => v * 0.85 + 0.15) : color;
   }
 
   /** How lit a bulb looks. It only fades in the lower half, so a dimmed lamp still reads as on. */
-  lit(key) { return Math.min(1, this.lights[key].level * 2); }
+  lit(key) { return key ? Math.min(1, this.lights[key].level * 2) : 1; }
 
   asText() {
     const { config } = this;
-    const bulbs = Object.entries(config.glow).filter(([, g]) => this.lights[g.on].color).map(([k, g]) => `//   ${k}: color: ${list(this.bulb(g))}`);
+    const bulbs = Object.entries(config.glow).filter(([, g]) => this.lights[g.on]?.color).map(([k, g]) => `//   ${k}: color: ${list(this.bulb(g))}`);
     return [
       '// Paste over the same settings in src/ComicRoom/room.js',
-      `gain: [${list(this.color('dusk'))}, ${list(this.color('night'))}],`,
+      `gain: [${list(this.color('dusk'))}, ${list(this.color('night'))}, ${list(this.color('day'))}],`,
+      `sky: ${round(config.sky * this.brightness)},`,
       `halo: ${round(config.halo * this.glow)},`,
       'lights: [',
-      ...config.lights.map((l) => `  { name: '${l.name}', color: ${list(this.color(l.name))}${l.on ? `, on: '${l.on}'` : ''}${l.night === undefined ? '' : `, night: ${l.night}`} },`),
+      ...config.lights.map((l) => `  { name: '${l.name}', color: ${list(this.color(l.name))}${l.on ? `, on: '${l.on}'` : ''}${l.night === undefined ? '' : `, night: ${l.night}`}${l.day === undefined ? '' : `, day: ${l.day}`} },`),
       '],',
       ...(bulbs.length ? ['// and these colors inside glow:', ...bulbs] : []),
     ].join('\n');

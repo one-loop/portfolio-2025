@@ -96,13 +96,13 @@ export default function Portfolio2027() {
         <section id="the-room" className="ub-section">
           <h2><span>01</span>The room</h2>
           <p>
-            I wanted the home page to feel like a place rather than a résumé with a nice font. The first version did that with somebody else’s room. This one is mine, and it’s meant to say something about me: the badminton rackets, the football, the globe, the NYU pennant, the books and the mess are all there on purpose.
+            I wanted the home page to feel like a place rather than a résumé with a nice font. The first version did that with somebody else’s room. This one is loosely based on my real room, and it’s meant to say something about me: the badminton rackets, the football, the globe, the NYU pennant, the tuk-tuk above the window, the half-finished circuit on the desk and the mess are all there on purpose.
           </p>
           <p>
             The look comes from the Spider-Verse films, which I love for how much they look like a printed page that happens to move. The room is about 3 by 4 meters, and I kept it that size, because a small room full of things feels cozier than a big one.
           </p>
           <p>
-            I modeled the original room myself in Blender, over about a month in the summer of 2023: the sloped roof, the window above the desk, the bed under the shelves, and the clutter.
+            I modeled the original room myself in Blender, over about a month in the summer of 2023. It isn’t an exact copy of my room, but that’s where it started: the sloped roof, the window above the desk, the bed under the shelves, and the clutter.
           </p>
           <figure className="ub-fig">
             <div className="pf-pair">
@@ -119,7 +119,7 @@ export default function Portfolio2027() {
         <section id="scripts" className="ub-section">
           <h2><span>02</span>Rebuilt by script</h2>
           <p>
-            The new version isn’t a file somebody sculpts. Every object is made by a Python script that Blender runs from start to finish: the walls, the cat, the record player, each leaf on the plants. The posters, book spines, record sleeves and the city outside are drawn in code too, then packed together into one big picture.
+            The new version isn’t a file somebody sculpts. Every object is made by a Python script that Blender runs from start to finish: the walls, the cat, the record player, each leaf on the plants. The book spines, the record sleeves, the project cards on the corkboard and the city outside are drawn in code too, then packed together with the posters into one big picture.
           </p>
           <p>
             It sounds like a slow way to work, but it makes changes cheap. When I decided the door belonged on a different wall, that meant changing a few numbers and running the script again, and the room came back with everything else still in place.
@@ -142,7 +142,7 @@ export default function Portfolio2027() {
             <figcaption><span>Figure 3.</span> The room unwrapped onto flat squares. In the last one, red is the lamps, green is the fairy lights and blue is the salt lamp.</figcaption>
           </figure>
           <p>
-            Paint and light are baked separately, and each group of lamps is stored on its own, only as brightness. The color is added in the browser. That leaves a very short sum:
+            Paint and light are baked separately, and each group of lamps is stored on its own, only as brightness. The color is added in the browser. The afternoon has a light map of its own, because the sun comes in at an angle no lamp does, and it’s only downloaded if you ask for it. That leaves a very short sum:
           </p>
           <pre className="ub-code" aria-label="The sum of all lights in the room’s shader"><code>{LIGHT_SHADER}</code></pre>
           <p>
@@ -167,7 +167,7 @@ export default function Portfolio2027() {
         <section id="touch" className="ub-section">
           <h2><span>05</span>Things to touch</h2>
           <p>
-            A room you can only look at gets old quickly, so a lot of it does something. The Macintosh scrolls through code and has icons that open the other pages. The globe has a pin for each city in my photo gallery. You can put on a record, pet the cat, kick the ball, and turn off any lamp by clicking it.
+            A room you can only look at gets old quickly, so a lot of it does something. The Macintosh scrolls through code and has icons that open the other pages. The globe has a pin for each city in my photo gallery. The corkboard has a card for each of my projects. You can put on a record, pet the cat, kick the ball, change the time of day, and turn off any lamp by clicking it. If you wait at the window, a train goes by, and sometimes a pigeon stops on the sill.
           </p>
           <figure className="ub-fig">
             <div className="pf-things">
@@ -186,7 +186,7 @@ export default function Portfolio2027() {
         <section id="speed" className="ub-section">
           <h2><span>06</span>Keeping it fast</h2>
           <p>
-            The whole room is about 54,000 triangles in 30 pieces. The version I exported in 2023 had about 81,000. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 5 MB on a computer. Phones get smaller textures and need about half that.
+            The whole room is about 66,000 triangles in 31 pieces. The version I exported in 2023 had about 81,000. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 6 MB on a computer. Phones get smaller textures and need less than half that.
           </p>
           <p>
             In the browser, the room only does work when it has to. If nothing moves, it doesn’t draw at 60 frames a second. If your computer can’t keep up while you turn the room, it lowers the resolution a little, which is hard to notice under all that ink.
