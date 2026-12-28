@@ -12,7 +12,7 @@ A 3.1 × 3.9 m attic bedroom, built entirely by script, shown by `src/ComicRoom`
 | `overlaps.py` | Lists objects that sink into or pass through each other, with the line in `build_room.py` that placed them. `$B -b room.blend --python overlaps.py -- 10` shows those deeper than 10 mm |
 | `bake.py` | Unwraps, bakes colour and light, removes faces no camera can see, exports `room.glb` and `room.json` |
 | `hpc/` | Runs `bake.py` on an A100 of NYU Abu Dhabi's Jubail cluster and brings the result back |
-| `publish.py` | Compresses a bake into `public/room-cozy`, plus half-size textures for phones |
+| `publish.py` | Compresses a bake into `public/room-cozy`, plus half-size textures for phones. Needs `cwebp` (`brew install webp`) for the smallest files |
 
 ## Change something
 
