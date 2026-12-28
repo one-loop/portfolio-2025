@@ -27,7 +27,7 @@ def books(x, y, z, width, maxh=.24, d=.15, seed=0, fill=1.):
     while u < width * fill - .015:
         t = r.uniform(.020, .046); h = r.uniform(.66, 1) * maxh; tilt = r.uniform(.10, .24) if r.random() < .10 else 0
         if u + t + tilt * h > width: break
-        with at(x + u + t / 2 + (tilt * h * .5), y + r.uniform(0, .02), z, 0, -tilt, 0): book(t, d, h, r.randrange(32), boost=1.25)
+        with at(x + u + t / 2 + math.sin(tilt) * h, y + r.uniform(0, .02), z, 0, -tilt, 0): book(t, d, h, r.randrange(32), boost=1.25)
         u += t + .001 + tilt * h
 def stack(x, y, z, n, seed=0, s=1.):
     r = random.Random(seed)
@@ -172,6 +172,12 @@ def backpack(c='#3a5a8a', a=ORANGE):
     loft([ring(0, .14, .075), ring(.02, .165, .092), ring(.18, .172, .100), ring(.33, .160, .088), ring(.42, .120, .062, .012), ring(.45, .060, .030, .018)], m); loft([ring(.045, .115, .035, -.105), ring(.06, .125, .046, -.108), ring(.19, .122, .044, -.106), ring(.215, .11, .030, -.10)], mat(a, .14))
     tube([(-.115, -.150, .185), (0, -.158, .190), (.115, -.150, .185)], .004, mat(INK), 5); tube([(-.150, -.06, .30), (-.10, -.082, .385), (0, -.075, .425), (.10, -.082, .385), (.150, -.06, .30)], .005, mat(YELLOW), 5); tube([(-.03, .02, .445), (-.025, .02, .49), (.025, .02, .49), (.03, .02, .445)], .008, mat(INK), 6)
     [tube([(s * .08, .08, .40), (s * .12, .16, .28), (s * .13, .15, .12), (s * .13, .07, .04)], .015, mat(INK), 6) for s in (-1, 1)]; ball(.018, (.09, -.150, .13), mat(RED), seg=8)
+def tub(x, y):
+    """Open plastic storage tub with a rolled rim."""
+    bm = bmesh.new(); ring = lambda w, d, z: [bm.verts.new((x + a * w / 2, y + b * d / 2, z)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; R_ = [ring(.29, .25, .002), ring(.31, .27, .285), ring(.335, .295, .285), ring(.335, .295, .312), ring(.295, .255, .312), ring(.275, .235, .02)]
+    for a, b in zip(R_, R_[1:]):
+        for i in range(4): j = (i + 1) % 4; bm.faces.new([a[i], a[j], b[j], b[i]])
+    bm.faces.new(R_[0][::-1]); bm.faces.new(R_[-1]); add(bm, mat('#7884b2'), smooth=False)
 def camera():
     box((.135, .050, .080), (0, 0, .040), mat('#2a2b44', .08), .006); box((.135, .052, .020), (0, 0, .070), mat('#c9cede', .06), .004); box((.045, .045, .022), (0, 0, .090), mat('#c9cede', .06), .005); cyl(.034, .032, .050, (0, -.045, .040), mat(INK), (pi / 2, 0, 0), 16); cyl(.026, .026, .004, (0, -.071, .040), mat('#5f7fd0', 0), (pi / 2, 0, 0), 14); cyl(.010, .010, .010, (.045, 0, .085), mat(RED), seg=8)
     tube([(-.068, 0, .06), (-.11, -.03, .02), (-.10, -.12, .006), (.02, -.15, .006), (.12, -.10, .006), (.10, -.02, .03), (.068, 0, .06)], .0055, mat(ORANGE), 5)

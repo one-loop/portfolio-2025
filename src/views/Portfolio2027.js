@@ -167,7 +167,7 @@ export default function Portfolio2027() {
         <section id="touch" className="ub-section">
           <h2><span>05</span>Things to touch</h2>
           <p>
-            A room you can only look at gets old quickly, so a lot of it does something. The Macintosh scrolls through code and has icons that open the other pages. The globe has a pin for each city in my photo gallery. The corkboard has a card for each of my projects. You can put on a record, pet the cat, kick the ball, change the time of day, and turn off any lamp by clicking it. If you wait at the window, a train goes by, and sometimes a pigeon stops on the sill.
+            A room you can only look at gets old quickly, so a lot of it does something. The Macintosh scrolls through code and has icons that open the other pages. The globe has a pin for each city in my photo gallery. The corkboard has a card for each of my projects. The TV has four small games. You can put on a record, pet the cat, kick the ball, change the time of day, and turn the lamps and the air conditioner on and off by clicking them. If you wait at the window, a train goes by, and sometimes a pigeon stops on the sill.
           </p>
           <figure className="ub-fig">
             <div className="pf-things">
@@ -179,14 +179,14 @@ export default function Portfolio2027() {
             <figcaption><span>Figure 5.</span> A penalty shootout on the TV, rain on the window, a hoop on the door, and the moon through the skylight.</figcaption>
           </figure>
           <p>
-            The sound is made on the spot as well. There are no audio files: the rain, the record and the purring are all generated in the browser. It stays silent until you turn it on.
+            The sound is made on the spot as well. There are no audio files: the rain, the record, the purring and the hum of the air conditioner are all generated in the browser. It stays silent until you turn it on.
           </p>
         </section>
 
         <section id="speed" className="ub-section">
           <h2><span>06</span>Keeping it fast</h2>
           <p>
-            The whole room is about 75,000 triangles in 33 pieces. The version I exported in 2023 had about 81,000. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 6 MB on a computer. Phones get smaller textures and need less than half that.
+            The whole room is about 76,000 triangles in 35 pieces. The version I exported in 2023 had about 81,000. Before exporting, the script checks which surfaces no camera could ever see, such as the back of the bookshelf, and deletes them. The download is about 6 MB on a computer. Phones get smaller textures and need less than half that.
           </p>
           <p>
             In the browser, the room only does work when it has to. If nothing moves, it doesn’t draw at 60 frames a second. If your computer can’t keep up while you turn the room, it lowers the resolution a little, which is hard to notice under all that ink.

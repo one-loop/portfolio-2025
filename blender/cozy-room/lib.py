@@ -1,6 +1,7 @@
 """Small modelling toolkit on top of bmesh. Units are metres, Z is up."""
-import bpy, bmesh, math, os, random, json
+import bpy, bmesh, math, os, random, json, sys
 from mathutils import Matrix, Vector, Euler, noise
+from mathutils.bvhtree import BVHTree
 from contextlib import contextmanager
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, 'art')
 pi = math.pi
@@ -117,7 +118,20 @@ def thicken(bm, t):
         g = bm.faces.new([b, a, back[a], back[b]])
         for q, src in zip(g.loops, (l.link_loop_next, l, l, l.link_loop_next)):
             for u in uvs: q[u].uv = src[u].uv
-_n = [0]
+_n = [0]; _calls = []
+def source():
+    """What is being modelled right now, as 'line in build_room.py:object:number'. overlaps.py uses it to tell things apart."""
+    f = sys._getframe(2); thing = None; line = 0
+    while f:
+        n = os.path.basename(f.f_code.co_filename)
+        if n == 'props.py': thing = f
+        if n == 'build_room.py':
+            if not line: line = f.f_lineno
+            if f.f_code.co_name not in ('<module>', '<listcomp>', '<lambda>', 'ngon', 'garland', 'P') and thing is None: thing = f
+        f = f.f_back
+    if thing is None: return f'{line}:loose:{_n[0]}'
+    if not any(c is thing for c in _calls[-3:]): _calls.append(thing)
+    return f'{line}:{thing.f_code.co_name}:{next(i for i in range(len(_calls) - 1, -1, -1) if _calls[i] is thing)}'
 NO_INK = 778       # object id for details too fine to outline
 def add(bm, m, name='part', boost=1., oid=None, emit=None, smooth=True, local=None, keep=False):
     """Turn a bmesh into an object: applies the transform stack and tags it."""
@@ -142,7 +156,7 @@ def add(bm, m, name='part', boost=1., oid=None, emit=None, smooth=True, local=No
         f.smooth = smooth
         for lp in f.loops: lp[idl].uv = (r, .5)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.use_auto_smooth = True; me.auto_smooth_angle = math.radians(38); me.materials.append(m)
-    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o['boost'] = boost; o['grp'] = _group[-1]; o['art'] = int(is_pic); o['part'] = _part[-1] or ''
+    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o['boost'] = boost; o['grp'] = _group[-1]; o['art'] = int(is_pic); o['part'] = _part[-1] or ''; o['src'] = source()
     (emissive.setdefault(emit, []) if emit else objs).append(o); return o
 
 def L(loc=(0, 0, 0), rot=(0, 0, 0)): return Matrix.Translation(loc) @ Euler(rot).to_matrix().to_4x4()
@@ -227,12 +241,12 @@ def pillow(w, h, t, loc, m, rot=(0, 0, 0), seed=0, **k):
                 q = [V[i][j], V[i + 1][j], V[i + 1][j + 1], V[i][j + 1]]; bm.faces.new(q if s > 0 else q[::-1])
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); return add(bm, m, local=L(loc, rot), **k)
 
-def drape(w, h, loc, colliders, m, rot=(0, 0, 0), res=.03, frames=55, seed=0, thick=.012, stiff=6, img=False, crumple=.03, **k):
-    """Run a real cloth simulation over box colliders [(size, loc, rot)] and keep the result."""
+def drape(w, h, loc, colliders, m, rot=(0, 0, 0), res=.03, frames=55, seed=0, thick=.012, stiff=6, img=False, crumple=.03, gap=.008, **k):
+    """Run a real cloth simulation over box colliders [(size, loc, rot)] and keep the result. The cloth is thickened inwards, so gap should be about as large as thick."""
     sc = bpy.context.scene; tmp = []; W = _stack[-1]
     for size, l, r in colliders:
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=size, verts=bm.verts); bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(.02, min(size) * .3), segments=2, affect='EDGES', profile=.5)
-        bm.transform(W @ L(l, r)); me = bpy.data.meshes.new('col'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('col', me); sc.collection.objects.link(o); o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = .008; o.collision.cloth_friction = 25; tmp.append(o)
+        bm.transform(W @ L(l, r)); me = bpy.data.meshes.new('col'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('col', me); sc.collection.objects.link(o); o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = gap; o.collision.cloth_friction = 25; tmp.append(o)
     nu, nv = int(w / res), int(h / res); bm = bmesh.new(); uv = [bm.loops.layers.uv.new(n) for n in ('atlas', 'img')][1]; V = []
     for i in range(nu + 1):
         row = []
@@ -276,3 +290,63 @@ def top(x, y, z=3.):
     """Height of whatever is below (x, y), so loose things can rest on it."""
     bpy.context.view_layer.update(); p = _stack[-1] @ Vector((x, y, z)); hit = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), p, Vector((0, 0, -1)))
     return (_stack[-1].inverted() @ hit[1]).z if hit[0] else 0.
+
+def rest(x, y, w, h, rz=0, n=9, above=1.5):
+    """Where a flat thing of w x h comes to lie on whatever is below: arguments for at()."""
+    c, s = math.cos(rz), math.sin(rz); P = [((i / (n - 1) - .5) * w, (j / (n - 1) - .5) * h) for i in range(n) for j in range(n)]; z = [top(x + u * c - v * s, y + u * s + v * c, above) for u, v in P]
+    a, b = sum(u * q for (u, _), q in zip(P, z)) / sum(u * u for u, _ in P), sum(v * q for (_, v), q in zip(P, z)) / sum(v * v for _, v in P)
+    return x, y, max(q - a * u - b * v for (u, v), q in zip(P, z)) + .002, math.atan(b), -math.atan(a), rz
+
+# ---- keeping things out of each other
+_tree = {}
+def _solid(o):
+    if o.name not in _tree:
+        v = [p.co.copy() for p in o.data.vertices]; _tree[o.name] = (BVHTree.FromPolygons(v, [tuple(p.vertices) for p in o.data.polygons]), [min(p[i] for p in v) for i in range(3)], [max(p[i] for p in v) for i in range(3)])
+    return _tree[o.name]
+_dirs = [Vector(d).normalized() for d in ((.31, .87, .39), (-.72, .11, .68), (.13, -.44, -.89))]
+def _within(t, p):
+    odd = 0
+    for d in _dirs:
+        n, s = 0, p.copy()
+        while n < 40:
+            h = t.ray_cast(s, d)
+            if h[0] is None: break
+            n += 1; s = h[0] + d * 1e-5
+        odd += n % 2
+    return odd >= 2
+def settle(o, others, gap=.003, rounds=3):
+    """Presses a soft thing out of the solid things it sinks into. Returns how far its points had to move at most."""
+    far = 0; me = o.data
+    for _ in range(rounds):
+        moved = False; lo, hi = [min(v.co[i] for v in me.vertices) for i in range(3)], [max(v.co[i] for v in me.vertices) for i in range(3)]
+        for q in others:
+            if q is o: continue
+            t, a, b = _solid(q)
+            if any(a[i] > hi[i] or b[i] < lo[i] for i in range(3)): continue
+            for v in me.vertices:
+                p = v.co
+                if all(a[i] < p[i] < b[i] for i in range(3)) and _within(t, p):
+                    near = t.find_nearest(p); out = near[0] - p; far = max(far, out.length); v.co = near[0] + (out.normalized() if out.length > 1e-6 else near[1]) * gap; moved = True
+        if not moved: break
+    me.update(); _tree.pop(o.name, None); return far
+def tidy_leaves(lo, hi, deepest=.06):
+    """Bends leaves and flowers away from walls and furniture. The few that are too far in, or still go through something, are removed. lo and hi are the corners of the room."""
+    plants = [o for o in objs if o['src'].split(':')[1] in ('leaf', 'flower', 'bush', 'vine') or o.data.materials[0].name in ('c_#4b7f48', 'c_#6f7a3e')]; solid = [o for o in objs if o not in plants]; bent = gone = 0
+    for o in plants:
+        if len(o.data.polygons) > 12: continue      # stems stay
+        before = [v.co.copy() for v in o.data.vertices]
+        for v in o.data.vertices: v.co = [max(lo[i] + .004, min(hi[i] - .004, v.co[i])) for i in range(3)]
+        A, B = [min(v.co[i] for v in o.data.vertices) for i in range(3)], [max(v.co[i] for v in o.data.vertices) for i in range(3)]
+        close = [q for q in solid if all(_solid(q)[1][i] < B[i] + .01 and _solid(q)[2][i] > A[i] - .01 for i in range(3))]; bad = settle(o, close, .004) > deepest
+        if not bad:
+            for q in close:
+                if any(_within(_solid(q)[0], v.co) for v in o.data.vertices): bad = True; break
+                for e in o.data.edges:
+                    a, b = (o.data.vertices[i].co for i in e.vertices); d = b - a; l = d.length
+                    if l < .012: continue
+                    h = _solid(q)[0].ray_cast(a, d / l, l)
+                    if h[0] is not None and min(h[3], l - h[3]) > .005: bad = True; break
+                if bad: break
+        if bad: objs.remove(o); bpy.data.objects.remove(o); gone += 1
+        elif any((v.co - b).length > .001 for v, b in zip(o.data.vertices, before)): bent += 1
+    print('@@ leaves bent', bent, 'removed', gone, 'of', len(plants))

@@ -20,7 +20,15 @@ const TIMES = [['day', 'Afternoon', Sun], ['dusk', 'Dusk', Sunset], ['night', 'L
 const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
 const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', board: 'See my projects', skylight: 'Look up', cities: 'See the posters', polaroids: 'See my photos', hoop: 'Shoot some hoops' };
-const LABELS = { ...STOPS, ps2: STOPS.tv, game: 'Shoot', hoopball: 'Throw the ball', floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi' };
+const LABELS = { ...STOPS, ps2: STOPS.tv, ac: 'Air conditioner', hoopball: 'Throw the ball', floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi' };
+// The games on the television: button, how to play, and what a click on the picture does.
+const GAMES = {
+  penalties: { name: 'Penalties', how: 'Stop the target where you want the ball to go. Five penalties each round.', action: 'Shoot' },
+  race: { name: 'Night race', how: 'Change lanes and pass as many cars as you can.', action: 'Steer', keys: [['left', 'Left'], ['right', 'Right']] },
+  pigeon: { name: 'City pigeon', how: 'Flap to stay between the rooftops and the billboards.', action: 'Flap' },
+  snake: { name: 'Snake', how: 'Catch the mice without biting your tail. The edges are open.', action: 'Turn', keys: [['left', 'Left'], ['up', 'Up'], ['down', 'Down'], ['right', 'Right']] },
+};
+const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down' };
 const timeOf = (goal) => (goal.day ? 'day' : goal.night ? 'night' : 'dusk');
 
 const localTime = () => {
@@ -39,6 +47,7 @@ export default function RoomHero() {
   const pinLabel = useRef(null);
   const markers = useRef({});
   const back = useRef(null);
+  const controls = useRef(null);
   const cameFrom = useRef(null);
   const sound = useRef(null);
   const [progress, setProgress] = useState(seen ? 1 : 0);
@@ -54,6 +63,8 @@ export default function RoomHero() {
   const [audible, setAudible] = useState(false);
   const [music, setMusic] = useState(false);
   const [beat, setBeat] = useState(false);
+  const [cooling, setCooling] = useState(true); // the air conditioner
+  const [game, setGame] = useState('penalties');
   const [photos, setPhotos] = useState([]); // places on the polaroids
   const [shuffling, setShuffling] = useState(false);
 
@@ -88,7 +99,7 @@ export default function RoomHero() {
       onProgress: (p) => setProgress((old) => Math.max(old, p * 0.99)),
       onReady: () => { setProgress(1); kept.current.setClock(localTime()); },
       onError: (e) => { console.error(e); setFailed(true); setProgress(1); },
-      onFocus: (name) => { setFocus(name); if (name !== 'globe') setPlace(-1); },
+      onFocus: (name) => { if (name === 'tv') setGame(kept.current.tv.name); setFocus(name); if (name !== 'globe') setPlace(-1); },
       onSound: (name) => sound.current?.play(name),
       onHover: (name, detail, at) => act.current.hover(name, detail, at),
       onPick: (name, detail, at) => act.current.pick(name, detail, at),
@@ -108,6 +119,7 @@ export default function RoomHero() {
         const { goal } = kept.current;
         setTime(kept.current.hour || timeOf(goal));
         setOn({ lamps: goal.lamps, fairy: goal.fairy, bedside: goal.bedside, neon: goal.neon });
+        setCooling(!!goal.ac);
         const month = new Date().getMonth();
         const first = kept.current.weather || (month === 11 || month === 0 ? 'snow' : 'rain'); // snow around the new year
         setWeather(first);
@@ -145,16 +157,18 @@ export default function RoomHero() {
     if (!(await r.setTime(next)) && kept.current === r && r.hour === next) { r.hour = before; setTime(before); }
   };
   const chooseWeather = (w) => { if (room()) room().weatherBefore = null; setWeather(w); if (room()) room().weather = w; room()?.set({ rain: +(w === 'rain'), snow: +(w === 'snow') }); sound.current?.set({ weather: w }); };
-  const tune = ({ audible: a = audible, music: m = music, beat: b = beat }) => {
+  const tune = ({ audible: a = audible, music: m = music, beat: b = beat, cooling: c = cooling }) => {
     if (a && !sound.current) sound.current = new Sound();
-    sound.current?.set({ weather, music: m, drums: b });
+    sound.current?.set({ weather, music: m, drums: b, cooling: c });
     if (a !== audible) { if (a) sound.current.start(); else sound.current.stop(); }
-    setAudible(a); setMusic(m); setBeat(b);
+    setAudible(a); setMusic(m); setBeat(b); setCooling(c);
+    room()?.set({ ac: +c });
     room()?.play(a && m, a && b);
   };
   // Music needs sound, so starting a record also turns the sound on.
   const toggleMusic = () => tune(audible && music ? { music: false } : { audible: true, music: true });
   const toggleBeat = () => tune(audible && beat ? { beat: false } : { audible: true, beat: true });
+  const toggleCooling = () => { tune(cooling ? { cooling: false } : { audible: true, cooling: true, music: audible && music, beat: audible && beat }); sound.current?.play('beep'); };
   const toggleSound = () => tune(audible ? { audible: false } : { audible: true, music: true });
 
   useEffect(() => {
@@ -168,12 +182,13 @@ export default function RoomHero() {
   const leave = useCallback(() => kept.current?.leave(), [kept]);
   const visit = (i) => { setPlace(i); room()?.globe?.flyTo(i); room()?.wake(); };
   const shoot = (at) => { if (!room()?.shoot()) return; sound.current?.play('swish'); if (at) setTimeout(() => say('swish!', at), 850); };
+  const play = (name) => { room()?.tv.choose(name); setGame(name); setTimeout(() => controls.current?.focus({ preventScroll: true })); }; // so the space bar plays the game instead of picking it again
   const openCard = (card) => { if (!card) return; if (card.href.startsWith('/')) router.push(card.href); else window.open(card.href, '_blank', 'noopener,noreferrer'); };
   const say = (text, at) => { setPop({ text, at, key: Date.now() }); };
 
   act.current = {
     hover: (name, detail, at) => {
-      const text = !name ? null : name === 'clock' ? `${spokenTime()} in ${currentDetails.cityLong}` : name === 'pin' ? places[detail]?.name : name === 'screen' ? null : name === 'card' ? pinned.find((p) => p.key === detail)?.name : LABELS[name];
+      const text = !name ? null : name === 'clock' ? `${spokenTime()} in ${currentDetails.cityLong}` : name === 'pin' ? places[detail]?.name : name === 'screen' ? null : name === 'game' ? GAMES[game].action : name === 'ac' ? `${LABELS.ac}: ${cooling ? 'on' : 'off'}` : name === 'card' ? pinned.find((p) => p.key === detail)?.name : LABELS[name];
       setHover(text || null);
       if (text && tip.current && at) tip.current.style.transform = `translate(${at.x}px, ${at.y}px)`;
     },
@@ -189,7 +204,8 @@ export default function RoomHero() {
       if (name === 'ball') { room().kick(); sound.current?.play('ball'); return; }
       if (name === 'boombox') { toggleBeat(); say(audible && beat ? 'click' : 'boom bap', at); return; }
       if (name === 'clock') { say(`${spokenTime()} in ${currentDetails.cityLong}`, at); return; }
-      if (name === 'game') { room().tv.press(); return; }
+      if (name === 'game') { room().tv.tap(...detail); return; }
+      if (name === 'ac') { toggleCooling(); setHover(`${LABELS.ac}: ${cooling ? 'off' : 'on'}`); return; }
       if (name === 'hoopball' || (name === 'hoop' && focus === 'hoop')) { shoot(at); return; }
       if (name === 'ps2') { go('tv'); return; }
       if (STOPS[name]) go(name);
@@ -211,11 +227,23 @@ export default function RoomHero() {
 
   useEffect(() => {
     if (!focus) { cameFrom.current?.focus({ preventScroll: true }); cameFrom.current = null; return undefined; }
-    back.current?.focus({ preventScroll: true });
-    const key = (e) => { if (e.key === 'Escape') leave(); };
+    (focus === 'tv' ? controls : back).current?.focus({ preventScroll: true });
+    // Arrow keys steer and space presses the game's button, unless another button is selected.
+    const ours = (e) => focus === 'tv' && e.key === ' ' && (!e.target.closest?.('a, button') || e.target.closest('.room-controls'));
+    const key = (e) => {
+      if (e.key === 'Escape') { leave(); return; }
+      if (focus !== 'tv' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const { tv } = kept.current, way = ARROWS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (!way && !(ours(e) && !e.target.dataset?.way)) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (way && GAMES[tv.name].keys) tv.steer(way); else if (!way || way === 'up') tv.press();
+    };
+    const lift = (e) => { if (ours(e) && !e.target.dataset?.way) e.preventDefault(); }; // or the button would count the same press again
     window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [focus, leave]);
+    window.addEventListener('keyup', lift);
+    return () => { window.removeEventListener('keydown', key); window.removeEventListener('keyup', lift); };
+  }, [focus, leave, kept]);
 
   useEffect(() => {
     if (!pop) return undefined;
@@ -263,12 +291,21 @@ export default function RoomHero() {
               <div className="room-row room-places">{places.map((p, i) => <button key={p.name} type="button" aria-pressed={i === place} onClick={() => visit(i)}>{p.name}</button>)}</div>
               <Link className="room-more" href="/photos">See the photos</Link>
             </>)}
-            {focus === 'tv' && (<><p>Stop the target where you want the ball to go. Five penalties each round.</p><div className="room-row"><button type="button" onClick={() => room()?.tv.press()}>Shoot</button></div></>)}
+            {focus === 'tv' && (<>
+              <p>{GAMES[game].how}</p>
+              <div className="room-row room-controls">
+                {GAMES[game].keys
+                  ? GAMES[game].keys.map(([way, label], i) => <button key={way} ref={i ? undefined : controls} type="button" data-way={way} onClick={() => room()?.tv.steer(way)}>{label}</button>)
+                  : <button ref={controls} type="button" onClick={() => room()?.tv.press()}>{GAMES[game].action}</button>}
+              </div>
+              <div className="room-row">{Object.entries(GAMES).map(([k, { name }]) => <button key={k} type="button" aria-pressed={k === game} onClick={() => play(k)}>{name}</button>)}</div>
+            </>)}
             {focus === 'hoop' && <div className="room-row"><button type="button" onClick={() => shoot()}>Throw the ball</button></div>}
             {(focus === 'window' || focus === 'skylight') && (
               <div className="room-row">
                 {WEATHER.map(([k, label, Icon]) => <button key={k} type="button" aria-pressed={k === weather} onClick={() => chooseWeather(k)}><Icon />{label}</button>)}
                 {TIMES.map(([k, label, Icon]) => <button key={k} type="button" aria-pressed={k === time} onClick={() => chooseTime(k)}><Icon />{label}</button>)}
+                {focus === 'window' && <button type="button" aria-pressed={cooling} onClick={toggleCooling}>A/C</button>}
               </div>
             )}
             {focus === 'turntable' && (

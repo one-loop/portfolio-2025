@@ -1,4 +1,4 @@
-// Everything you hear is made here: rain on the window, a crackling record with slow chords, a purring cat.
+// Everything you hear is made here: rain on the window, a crackling record with slow chords, a purring cat, a humming air conditioner.
 const CHORDS = [[220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [130.81, 196, 246.94, 329.63], [146.83, 196, 220, 293.66]]; // Am7 Fmaj7 Cmaj7 Dsus
 const SCALE = [440, 523.25, 587.33, 659.25, 783.99, 880];
 const BEAT = 60 / 66;
@@ -8,6 +8,7 @@ export default class Sound {
     this.weather = 'rain';
     this.music = false;
     this.drums = false;
+    this.cooling = false;
   }
 
   get on() { return !!this.ctx && this.playing; }
@@ -59,6 +60,10 @@ export default class Sound {
     this.dust = this.loop(dust, 'highpass', 900, 0.5);
     const lfo = ctx.createOscillator(), depth = ctx.createGain(); // wind rises and falls
     lfo.frequency.value = 0.07; depth.gain.value = 140; lfo.connect(depth).connect(this.wind.filter.frequency); lfo.start();
+    // the air conditioner: a low mains hum under a soft rush of air
+    this.air = this.loop(buf, 'lowpass', 430, 0.3);
+    this.hum = ctx.createGain(); this.hum.gain.value = 0; this.hum.connect(this.master);
+    [[60, 0.28], [120, 0.32], [120.6, 0.2], [180, 0.12], [240, 0.08]].forEach(([f, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = v; o.connect(g).connect(this.hum); o.start(); });
     this.band = ctx.createGain();
     this.band.gain.value = 0;
     const warm = ctx.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 1500;
@@ -78,10 +83,11 @@ export default class Sound {
   set(next) { Object.assign(this, next); if (this.ctx) this.mix(); }
 
   mix() {
-    const t = this.ctx.currentTime, to = (p, v) => p.setTargetAtTime(v, t, 0.8), { weather, music, drums } = this;
+    const t = this.ctx.currentTime, to = (p, v) => p.setTargetAtTime(v, t, 0.8), { weather, music, drums, cooling } = this;
     to(this.rain.gain, weather === 'rain' ? 0.2 : 0); to(this.taps.gain, weather === 'rain' ? 0.5 : 0);
     to(this.wind.gain, weather === 'snow' ? 0.32 : weather === 'clear' ? 0.18 : 0.12);
     to(this.dust.gain, music ? 0.35 : 0); to(this.band.gain, music ? 0.5 : 0); to(this.kit.gain, drums ? 0.6 : 0);
+    to(this.air.gain, cooling ? 0.13 : 0); to(this.hum.gain, cooling ? 0.05 : 0);
   }
 
   schedule() {
@@ -129,9 +135,9 @@ export default class Sound {
   }
 
   /** Beep of the game console. */
-  blip(f, t, length) {
+  blip(f, t, length, type = 'square') {
     const { ctx } = this, o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'square'; o.frequency.value = f;
+    o.type = type; o.frequency.value = f;
     g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.0001, t + length);
     o.connect(g).connect(this.master); o.start(t); o.stop(t + length);
   }
@@ -141,6 +147,11 @@ export default class Sound {
     if (!this.on) return;
     const { ctx } = this, t = ctx.currentTime + 0.01;
     if (name === 'click') this.hit(t, 2600, 0.03, 0.35, this.master);
+    if (name === 'beep') [880, 1175].forEach((f, i) => this.blip(f, t + i * 0.11, 0.09, 'sine'));
+    if (name === 'tick') this.blip(660, t, 0.05);
+    if (name === 'flap') this.hit(t, 900, 0.07, 0.3, this.master);
+    if (name === 'eat') [520, 780].forEach((f, i) => this.blip(f, t + i * 0.06, 0.06));
+    if (name === 'crash') { this.hit(t, 500, 0.35, 0.4, this.master); [196, 147, 98].forEach((f, i) => this.blip(f, t + i * 0.12, 0.14)); }
     if (name === 'ball') [0, 0.52, 0.88, 1.12].forEach((d, i) => this.kick(t + d, this.master, 170, 0.9 * 0.6 ** i));
     if (name === 'swish') { this.hit(t + 0.8, 3200, 0.2, 0.3, this.master); [1.35, 1.97, 2.39].forEach((d, i) => this.kick(t + d, this.master, 210, 0.5 * 0.55 ** i)); }
     if (name === 'horn') [0, 0.24].forEach((d) => [392, 494].forEach((f) => this.blip(f, t + d, 0.17))); // two-tone tuk-tuk horn

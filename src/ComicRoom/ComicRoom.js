@@ -470,6 +470,10 @@ export default class ComicRoom {
     c.addEventListener('pointerdown', (e) => {
       this.press = { ...at(e), moved: 0, id: e.pointerId };
       if (this.focused === 'globe') { c.setPointerCapture(e.pointerId); this.globe.velocity = 0; }
+      if (this.focused === 'tv' && !this.flight) { // games react when the finger comes down, not when it lifts
+        const hit = this.look(at(e));
+        if (hit) { this.press = null; this.on.onPick?.(hit.name, hit.detail, at(e)); }
+      }
     });
     c.addEventListener('pointermove', (e) => {
       const p = at(e);
@@ -502,7 +506,7 @@ export default class ComicRoom {
       const hit = this.ray.intersectObject(this.screen)[0];
       return hit ? { name: 'screen', detail: this.mac.at(hit.uv), uv: hit.uv } : null;
     }
-    if (this.focused === 'tv') return this.ray.intersectObject(this.television)[0] ? { name: 'game' } : null;
+    if (this.focused === 'tv') { const hit = this.ray.intersectObject(this.television)[0]; return hit ? { name: 'game', detail: [hit.uv.x, hit.uv.y] } : null; }
     if (this.focused === 'board') { const card = this.cards.find(({ box }) => ray.intersectsBox(box)); return card ? { name: 'card', detail: card.name } : null; }
     if (this.focused === 'window' && this.pigeon.mesh.visible) { const hit = this.ray.intersectObject(this.pigeon.mesh)[0]; if (hit && Math.abs(hit.uv.x - 0.5) < 0.34) return { name: 'pigeon' }; }
     if (this.focused === 'globe') { const pin = this.globe.hit(ray); return pin === null ? null : { name: 'pin', detail: pin }; }
@@ -684,6 +688,7 @@ export default class ComicRoom {
     u.uGain.value.lerpVectors(vec3(lighting.color('dusk')), vec3(lighting.color('night')), night);
     config.lights.forEach((l, i) => this.lights.value[i].fromArray(lighting.color(l.name)).multiplyScalar((l.on ? now[l.on] : 1) * THREE.MathUtils.lerp(1, l.night ?? 1, night) * THREE.MathUtils.lerp(1, l.day ?? 1, day)));
     for (const { settings, uniforms } of this.glows) { uniforms.uOn.value = settings.blink ? this.lit ?? 1 : now[settings.on] * lighting.lit(settings.on); uniforms.uColor.value.fromArray(lighting.bulb(settings)); }
+    this.turn('vent', 'x', -0.85 * now.ac); // the flap of the air conditioner
     for (const u2 of this.weatherOn) { u2.uRain.value = now.rain; u2.uSnow.value = now.snow; }
   }
 

@@ -37,7 +37,7 @@ export default class Lighting {
   }
 
   /** How lit a bulb looks. It only fades in the lower half, so a dimmed lamp still reads as on. */
-  lit(key) { return key ? Math.min(1, this.lights[key].level * 2) : 1; }
+  lit(key) { return this.lights[key] ? Math.min(1, this.lights[key].level * 2) : 1; }
 
   asText() {
     const { config } = this;

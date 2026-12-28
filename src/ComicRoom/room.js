@@ -22,15 +22,16 @@ const room = {
     shade: { color: [1, 0.76, 0.36], hot: 0.5, off: [0.66, 0.58, 0.6], on: 'lamps' },
     bedside: { color: [1, 0.62, 0.34], hot: 0.4, off: [0.62, 0.4, 0.38], on: 'bedside' },
     led: { color: [1, 0.26, 0.2], hot: 0.35, off: [0.42, 0.12, 0.14], blink: true }, // on the breadboard, not a lamp
+    acled: { color: [0.49, 1, 0.6], hot: 0.4, off: [0.2, 0.3, 0.34], on: 'ac' },
   },
   camera: { fov: 42, target: [0, 1.4, 0], distance: 7.25, polar: 81, azimuth: 8, fitAspect: 0.86, min: 0.9, max: 9, polarLimits: [14, 91.5] },
   // Things you can touch, and the wall each hangs on. A spot is ignored while its wall is dissolved.
   spots: {
-    window: 'N', boombox: 'N', clock: 'N', neon: 'N', sconce: 'N', polaroids: 'N', board: 'N', tuktuk: 'N', cities: 'W', hoop: 'S', fairyswitch: 'S', skylight: 'C',
+    window: 'N', boombox: 'N', clock: 'N', neon: 'N', sconce: 'N', polaroids: 'N', board: 'N', tuktuk: 'N', ac: 'N', cities: 'W', hoop: 'S', fairyswitch: 'S', skylight: 'C',
     mac: 'core', globe: 'core', turntable: 'core', desklamp: 'core', salt: 'core', cat: 'core', ball: 'core', tv: 'core', ps2: 'core', floorlamp: 'core', hoopball: 'core', circuit: 'core',
   },
   pigeonDepth: -1.963, // between the window frame and the glass
   polaroids: { size: [3072, 3936], rect: [2124, 2660, 800, 240], order: [1, 3, 0] }, // where they are in the artwork (atlas.json), and which three hang on the wall, left to right
-  start: { night: 0, day: 0, lamps: 1, fairy: 1, bedside: 1, neon: 1, comic: 1, rain: 1, snow: 0 },
+  start: { night: 0, day: 0, lamps: 1, fairy: 1, bedside: 1, neon: 1, ac: 1, comic: 1, rain: 1, snow: 0 },
 };
 export default room;
