@@ -21,6 +21,12 @@ body
     text-rendering: optimizeLegibility;
 }
 
+/* Only the page itself scrolls. "hidden" makes the body a second scroll area inside it, and when its height
+   is a fraction of a pixel off, that area catches the swipe and the page seems stuck. */
+body {
+    overflow-x: clip;
+}
+
 /* Modern Minimalist Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

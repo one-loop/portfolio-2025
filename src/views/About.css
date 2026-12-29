@@ -8,10 +8,6 @@
     left: 110px;
 } */
 
-html, body {
-    overflow-x: hidden;
-}
-
 
 h1 .emphasize {
     color: var(--color-accent-cyan);    
