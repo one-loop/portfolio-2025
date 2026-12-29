@@ -95,8 +95,8 @@ export default class ComicRoom {
       uNightMix: { value: 0 }, uComic: { value: 1 }, uFrame: { value: 0 }, uGlow: { value: 1 }, uReveal: { value: 1 },
     });
     const { tColor, uRes, uDpr, uFocus } = this.print.uniforms;
-    this.halo = this.pass(haloFragment, { tColor, uRes, uDpr, uFocus, uReach: { value: 260 } });
-    this.haloSoft = this.pass(haloFragment, { tColor: { value: this.haloRaw.texture }, uRes, uDpr, uFocus, uReach: { value: 125 } });   // blends the 16 taps of the first pass together
+    this.halo = this.pass(haloFragment, { tColor, uRes, uDpr, uFocus, uReach: { value: 260 }, uClose: { value: 0.5 } });
+    this.haloSoft = this.pass(haloFragment, { tColor: { value: this.haloRaw.texture }, uRes, uDpr, uFocus, uReach: { value: 90 }, uClose: { value: 0 } });   // blends the 16 taps of the first pass together
     this.printScene = new THREE.Scene();
     this.printQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.print);
     this.printQuad.frustumCulled = false;
@@ -422,7 +422,7 @@ export default class ComicRoom {
   /** Camera for a close-up, further back when the screen is narrow. */
   closeUp(s) {
     const look = vec3(s.look), away = vec3(s.cam).sub(look), screen = s === this.spots.mac, wide = screen ? 0.62 : s.max[0] - s.min[0] > 1 ? 1.35 : 0.9;
-    let back = Math.max(screen ? 0.76 : 1, wide / this.camera.aspect); // the computer has to be readable
+    let back = Math.max(screen ? 0.88 : 1, wide / this.camera.aspect); // the computer has to be readable
     if (away.y < 0) back = Math.min(back, (look.y - 0.35) / -away.y); // looking up: stay above the floor
     return { target: look, position: away.multiplyScalar(back).add(look) };
   }
@@ -799,7 +799,7 @@ export default class ComicRoom {
     this.dawnMix.value = dawn;
     this.nightMix.value = p.uNightMix.value = night;
     u.uComic.value = p.uComic.value = now.comic;
-    p.uGlow.value = config.halo * lighting.glow * (1 - mix(0.72, 0.5, low) * day);
+    p.uGlow.value = config.halo * lighting.glow * mix(mix(2.4, 2.8, night), mix(0.28, 0.6, low), day);
     p.uDots.value.forEach((c, i) => c.lerpVectors(vec3(config.dots[i]), vec3(config.sunDots[i]).lerp(vec3(config.low.late.dots[i]).lerp(vec3(config.low.dawn.dots[i]), dawn), low), day));
     const clouds = Math.max(0, 1 - 0.85 * now.rain - 0.6 * now.snow);
     u.uSunGain.value.set(config.sky * lighting.brightness * (0.75 + 0.25 * clouds), ...lighting.color('day').map((c) => c * clouds));

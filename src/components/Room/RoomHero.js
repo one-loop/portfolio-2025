@@ -18,10 +18,10 @@ import './RoomHero.css';
 const PAGES = ['/about', '/projects', '/experience', '/photos', '/contact']; // where the apps on the computer lead
 const WEATHER = [['rain', 'Rain', Rain], ['snow', 'Snow', Snow], ['clear', 'Clear', Clear]];
 const TIMES = [['dawn', 'Early morning', Sunrise], ['day', 'Midday', Sun], ['late', 'Afternoon', LowSun], ['dusk', 'Dusk', Sunset], ['night', 'Late night', Moon]];
-const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
+const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', mushroom: 'bedside', orb: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
 const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', board: 'See my projects', skylight: 'Look up', cities: 'See the posters', polaroids: 'See my photos', hoop: 'Shoot some hoops' };
-const LABELS = { ...STOPS, ps2: STOPS.tv, ac: 'Air conditioner', hoopball: STOPS.hoop, floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi', plane: 'Pull the plane', fan: 'Fan', jet: 'Model airplane' };
+const LABELS = { ...STOPS, ps2: STOPS.tv, ac: 'Air conditioner', hoopball: STOPS.hoop, floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', mushroom: 'Lamp', orb: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi', plane: 'Pull the plane', fan: 'Fan', jet: 'Model airplane' };
 // The games on the television: button, how to play, and what a click on the picture does.
 const GAMES = {
   penalties: { name: 'Penalties', how: 'Stop the target where you want the ball to go. Five penalties each round.', action: 'Shoot' },
@@ -361,7 +361,7 @@ export default function RoomHero() {
       {focus && (
         <>
           <button ref={back} type="button" className="room-back" onClick={leave}><Back />Back to the room</button>
-          <div className="room-panel" role="group" aria-label={STOPS[focus]}>
+          <div className="room-panel" data-spot={focus} role="group" aria-label={STOPS[focus]}>
             {focus === 'mac' && (<>
               {!screen.app && <p>Pick an icon on the screen to open it.</p>}
               {/* the screen is a picture, so the keyboard and screen readers get the same buttons here */}

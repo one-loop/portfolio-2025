@@ -94,12 +94,12 @@ export const roomFragment = /* glsl */ `
     }
     vec3 light = outside + lamps.r * uLight[0] + lamps.g * uLight[1] + lamps.b * uLight[2] + extra.r * uLight[3] + extra.g * uLight[4] + extra.b * uLight[5];
 
-    float hot = luma(light); light = mix(light, vec3(hot) * vec3(1.10, 1., .84), smoothstep(.9, 3.2, hot) * .55);   // very bright spots turn cream, not yellow
+    float hot = luma(light); light = mix(light, vec3(hot) * vec3(1.10, 1., .84), mix(smoothstep(.45, 2., hot) * .62, smoothstep(.9, 3.2, hot) * .55, uDay));   // very bright spots turn cream, not yellow
 
     // surface-anchored 2D coordinates, so brush marks and hatching stick to objects
     vec3 an = abs(vWN); vec2 q = an.y > max(an.x, an.z) ? vP.xz : (an.x > an.z ? vP.zy : vP.xy);
-    light *= mix(1., clamp(pow(max(luma(light), .001) / .55, .38), .45, 1.5), .85);   // deepen shadows, push lights
-    float tone = 1. - exp(-luma(light) * mix(1.5, 2.3, uNightMix));
+    light *= mix(1., clamp(pow(max(luma(light), .001) / .55, mix(.52, .38, uDay)), mix(.30, .45, uDay), 1.5), .85);   // deepen shadows, push lights
+    float tone = 1. - exp(-luma(light) * mix(mix(1.2, 1.15, uNightMix), 1.5, uDay));   // darker in the evening, so that every lamp makes its own pool of light
     // light falls off in brushy steps instead of a smooth gradient
     float brush = grain(q * vec2(9., 26.)) * .6 + grain(q * vec2(31., 70.)) * .4 - .5;
     float stepped = clamp((floor(tone * 6. + brush * .9) + .5) / 6., .04, 1.);
@@ -108,7 +108,13 @@ export const roomFragment = /* glsl */ `
     // shadows drift to violet, lights to warm
     vec3 graded = light * mix(mix(vec3(.90, .84, 1.22), mix(vec3(1., .90, 1.02), mix(vec3(1.10, .92, .82), vec3(1.08, .89, .95), uDawn), uLow), uDay), mix(vec3(1.06, 1.01, .92), mix(vec3(1.10, 1.01, .84), mix(vec3(1.14, 1.02, .78), vec3(1.12, 1., .88), uDawn), uLow), uDay), smoothstep(.1, .6, t2));
     light = mix(light, graded, uComic);
-    vec3 c = albedo * light; float l = luma(c); c = max(mix(vec3(l), c, 1. + .16 * uComic), 0.);
+    #ifdef ART
+    light = mix(light, luma(light) * vec3(1.12, 1., .84), .6 * (1. - uDay));      // pictures and logos keep their colours under warm lamps
+    float warm = 0.;
+    #else
+    float warm = clamp((light.r - light.b) / max(light.r, .05), 0., 1.) * smoothstep(.25, .85, t2) * smoothstep(.02, .16, albedo.b - albedo.r) * (1. - uDay);      // near a lamp the blue walls turn amber
+    #endif
+    vec3 c = mix(albedo, luma(albedo) * vec3(2.1, 1.02, .86) + .015, warm * .62 * uComic) * light; float l = luma(c); c = max(mix(vec3(l), c, 1. + .16 * uComic), 0.);
     c = c * (1. + c * .12) / (1. + c * .32);
     // sunbeams: a flat, golden shape with a hard edge. The low sun washes colors out to a pale yellow or pink
     vec3 noon = c * vec3(1.18, 1.12, .92) + (albedo * .5 + .06) * uSunGain.yzw * vec3(.105, .074, .034), low = (albedo * .62 + .40) * uLowGain[4];
@@ -360,10 +366,11 @@ export const printVertex = /* glsl */ `
 export const haloFragment = /* glsl */ `
   layout(location = 0) out vec4 outColor;
   in vec2 vUv;
-  uniform sampler2D tColor; uniform vec2 uRes; uniform float uDpr, uFocus, uReach;
+  uniform sampler2D tColor; uniform vec2 uRes; uniform float uDpr, uFocus, uReach, uClose;
   void main() {
     vec3 halo = vec3(0.); float R = uReach / uFocus * uDpr;
-    for (int i = 0; i < 16; i++) { float a = float(i) * 2.4, q = sqrt((float(i) + .5) / 16.) * R; vec4 h = texture(tColor, vUv + vec2(cos(a), sin(a)) * q / uRes); halo += step(.985, h.a) * h.rgb; }
+    for (int i = 0; i < 16; i++) { float a = float(i) * 2.4, q = sqrt((float(i) + .5) / 16.) * R; vec4 h = texture(tColor, vUv + vec2(cos(a), sin(a)) * q / uRes); halo += step(.985, h.a) * h.rgb;
+      if (uClose > 0.) { h = texture(tColor, vUv + vec2(cos(a), sin(a)) * q * .24 / uRes); halo += step(.985, h.a) * h.rgb * uClose; } }      // a second, closer ring, or small lamps would hardly glow
     outColor = vec4(halo / 16., 1.);
   }
 `;
@@ -410,7 +417,7 @@ export const printFragment = /* glsl */ `
     }
 
     // Colour plates slip apart away from the focal plane: this replaces lens blur.
-    float slip = (.55 + 3.4 * smoothstep(.10, .75, abs(d0 - uFocus) / uFocus)) * uDpr; if (sky) slip = 1.5 * uDpr;
+    float slip = (.55 + 3.4 * smoothstep(.10, .75, abs(d0 - uFocus) / uFocus)) * uDpr; if (sky) slip = 1.5 * uDpr; if (base.a > .957) slip = 0.;   // lamps stay whole, or thin ones like the neon lose their colour
     vec2 off = vec2(.92, .38) * slip * px; vec3 c = plain;
     vec2 pr = vUv + off, pb = vUv - off; float zr = dist(pr), zb = dist(pb);
     if (zr < uFar * .98) { c.r = texture(tColor, pr).r; if (sky) alpha = max(alpha, .75); }
@@ -430,8 +437,8 @@ export const printFragment = /* glsl */ `
     }
 
     // Light sources bleed into the page as printed dots rather than a soft bloom
-    if (base.a < .98) {
-      vec3 halo = texture(tHalo, vUv).rgb * uGlow;
+    if (base.a < .957) {
+      vec3 halo = texture(tHalo, vUv).rgb * uGlow; halo /= 1. + luma(halo) * .8;   // small bulbs glow too, without the big shade taking over
       float hl = luma(halo); mat2 r = mat2(.819, .574, -.574, .819); vec2 f = fract(r * frag / 6.) - .5; float s = clamp(sqrt(hl * 3.), 0., 1.) * .62;
       float d = (1. - smoothstep(s - .1, s + .1, length(f))) * step(.004, hl); vec3 hue = halo / max(max(halo.r, max(halo.g, halo.b)), .001); hue = mix(vec3(luma(hue)), hue, 1.35);
       vec3 add = clamp(hue, 0., 1.) * (d * .34 + min(hl * 1.5, .40)) * mix(.85, 1.05, uNightMix);
@@ -439,10 +446,12 @@ export const printFragment = /* glsl */ `
       c = 1. - (1. - c) * (1. - add); alpha = max(alpha, luma(add));
     }
 
+    else c = clamp(mix(vec3(luma(c)), c, 1.3) * 1.06, 0., 1.);   // the lamps themselves
+
     // Ink: hand-wobbled, uneven, redrawn a few times a second ("on twos")
     vec2 w = vec2(grain(frag * .045 + uFrame * 7.3), grain(frag * .045 + 40. + uFrame * 5.1)) - .5; vec2 p = vUv + w * 2.2 * uDpr * px;
     float width = mix(.55, 1.25, grain(frag * .02 + 9.)) * uDpr; float e = edge(p, vec2(width, 0.) * px, dist(p));
-    e *= mix(.55, 1., grain(frag * .06 + uFrame * 3.)); if (base.a > .98) e *= .3;   // light swallows the ink line
+    e *= mix(.55, 1., grain(frag * .06 + uFrame * 3.)); if (base.a > .957) e *= .3;   // light swallows the ink line
     float far = smoothstep(uFocus * 1.9, uFocus * .7, d0);
     vec3 ink = mix(vec3(.13, .06, .20), vec3(.05, .03, .14), uNightMix); e = clamp(e, 0., 1.) * (sky ? .86 : mix(.45, .86, far)); c = mix(c, ink, e); alpha = max(alpha, e);
 

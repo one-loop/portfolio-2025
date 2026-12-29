@@ -35,6 +35,7 @@ for n, a, w, hh, s in items:        # skyline packing: sky lists [x, height, wid
     sky = sorted(new); x, y = sx + PAD, sy + PAD; rects[n] = [x, y, w, hh]
     h += f'<div style="position:absolute;left:{x - PAD}px;top:{y - PAD}px;width:{w + 2 * PAD}px;height:{hh + 2 * PAD}px;overflow:hidden"><div style="position:absolute;left:{PAD}px;top:{PAD}px;transform:scale({s});transform-origin:0 0">{a.svg().replace("<svg ", "<svg overflow=visible ", 1)}</div></div>'
 rects['comic3'] = [1552, 2676, 228, 342]      # free corner under the other comics, filled from art_src/pictures
+rects.update(sticker_mlh=[2730, 12, 330, 152], sticker_claude=[2730, 184, 256, 256], sticker_python=[2730, 460, 256, 258], sticker_falcons=[2730, 738, 256, 255])      # stickers, in the free column on the right
 H = max(q[1] for q in sky); H += -H % 4; pin_strip(shot('atlas', W, H, h).convert('RGB'), rects, H); print('atlas', W, H, len(rects), 'pictures')
 import swap_art; swap_art.paste()      # real pictures go over the drawn ones
 streets()

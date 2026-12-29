@@ -12,7 +12,7 @@ def squeeze(im, path, q=62, q_small=70):
 def paste():
     rects = json.load(open(os.path.join(here, 'art', 'atlas.json')))['rects']; im = Image.open(atlas).convert('RGB')
     for p in sorted(glob.glob(os.path.join(here, 'art_src', 'pictures', '*.webp'))):
-        x, y, w, h = rects[os.path.splitext(os.path.basename(p))[0]]; pic = Image.open(p).convert('RGB')
+        x, y, w, h = rects[os.path.splitext(os.path.basename(p))[0]]; pic = Image.open(p).convert('RGBA'); pic = Image.alpha_composite(Image.new('RGBA', pic.size, 'white'), pic).convert('RGB')
         im.paste(pic.resize((w + 2 * PAD, h + 2 * PAD), Image.LANCZOS), (x - PAD, y - PAD))      # a margin, so neighbours do not bleed in
         im.paste(pic.resize((w, h), Image.LANCZOS), (x, y))
     im.save(atlas); return im

@@ -146,9 +146,10 @@ for i, (c, h) in enumerate((('#d07a68', .34), ('#b8635c', .30), (WHITE, .24))): 
 # Macintosh, turned slightly to the room
 MX, MY, MS = .52, 1.42, 1.20
 with at(MX, MY, dz, 0, 0, -.10, MS):
-    macintosh(); poster(.042, -.078, .066, 'notes', 0, .06, False)
+    macintosh()
+    with at(-.1212, .085, 0, 0, 0, -pi / 2): poster(.042, 0, .235, 'notes', 0, .06, False)      # on the side
     with at(.02, .13, .345): stack(0, 0, .008, 2, 71, .55)
-    c_ = lib._stack[-1] @ Vector((0, 0, .345 / 2 + .010 + .062)); f_ = lib._stack[-1] @ Vector((0, -.40, .345 / 2 + .074)); spot('mac', (MX - .17, MY - .02, dz), (MX + .17, MY + .33, dz + .43), tuple(f_), tuple(c_))
+    c_ = lib._stack[-1] @ Vector((0, 0, .345 / 2 + .010 + .062)); f_ = lib._stack[-1] @ Vector((0, -.43, .345 / 2 + .0255)); s_ = lib._stack[-1] @ Vector((0, 0, .345 / 2 + .0235)); spot('mac', (MX - .17, MY - .02, dz), (MX + .17, MY + .33, dz + .43), tuple(f_), tuple(s_))      # a little below the screen, so the stickers show
 with at(MX + .02, MY - .155, dz, 0, 0, .03, 1.05): keyboard()
 with at(MX + .275, MY - .14, dz, 0, 0, -.2, 1.05): mouse()
 tube([(MX + .275, MY - .09, dz + .02), (MX + .28, MY + .02, dz + .006), (MX + .21, MY + .14, dz + .006)], .003, mat('#b3a688'), 4)
@@ -175,6 +176,8 @@ with at(.80, .74, 0, 0, 0, .42):
     for s in (-1, 1): tube([(s * .10, -.05, .40), (s * .13, -.20, .42), (s * .14, -.215, .55), (s * .14, -.215, .80)], .011, b, 6)
 
 # ============================================================ west wall: a wall of books
+def orb_at(x):
+    with at(x, -.015, 0): return orb()
 with group('W'):
     y0, y1, d, h = -.06, 1.86, .245, 2.98; xs = X0 + d / 2 + .003; lv = [.06, .42, .78, 1.12, 1.46, 1.80, 2.16, 2.54]
     for y in (y0, (y0 + y1) / 2, y1): box((d, .026, h), (xs, y, h / 2), wd('z'), .003)
@@ -188,7 +191,8 @@ with group('W'):
                 if gap:
                     xx = bay - .16; k = (i + b * 2) % 4
                     if k == 0: q = pot(xx, -.02, 0, .05, .08); bush(xx, -.02, q, 12, .17, .8, 200 + n)
-                    if k == 1: stack(xx, 0, 0, 4, 201 + n, .85)
+                    if (b, i) == (0, 1): reading = orb_at(xx)
+                    elif k == 1: stack(xx, 0, 0, 4, 201 + n, .85)
                     if k == 2: framed(.12, .15, xx, .096, 'leafprint', WALNUT, -.03, boost=2)
                     if k == 3: q = pot(xx, -.04, 0, .05, .08, ORANGE); bush(xx, -.04, q, 10, .16, .8, 202 + n); vine((xx, -.11, .10), .34, 203 + n, (0, -.05), size=.05)
     with at(X0 + d / 2 + .003, y0 - .015, 0): poster(.19, 0, 2.30, 'cassette', tilt=.03); poster(.165, .005, 1.92, 'comic0', tilt=-.05); poster(.17, -.005, 1.64, 'hello', tilt=.07, tape=False); poster(.17, 0, 1.36, 'leafprint', tilt=-.03)
@@ -209,7 +213,9 @@ with group('W'):
         dp = .44 - z * .19; box((dp, .54, .022), (X0 + .02 + dp / 2, ly, z), wd('y'), .003)
         with at(X0 + .03 + dp / 2, ly - .25, z + .011, 0, 0, pi / 2):
             if i == 0: books(0, .02, 0, .30, .26, .18, 301); framed(.13, .18, .40, .109, 'leafprint', INK, -.05, boost=2)
-            if i == 1: q = pot(.12, -.04, 0, .055, .09); bush(.12, -.04, q, 12, .24, .7, 302, w=.32); stack(.36, 0, 0, 4, 303, .9)
+            if i == 1: q = pot(.12, -.04, 0, .055, .09); bush(.12, -.04, q, 12, .24, .7, 302, w=.32)
+            if i == 1:
+                with at(.375, -.02, 0): amber = mushroom()
             if i == 2: stack(.13, 0, 0, 5, 304, .9); books(.27, .02, 0, .22, .23, .15, 305)
             if i == 3: q = pot(.12, 0, 0, .05, .08, ORANGE); bush(.12, 0, q, 12, .18, .8, 306); books(.24, .01, 0, .25, .21, .13, 307)
     vine((X0 + .30, ly + .12, 1.55), .50, 310, (.04, 0), size=.06)
@@ -363,6 +369,8 @@ for i, (x, y, z, tilt, s) in enumerate(((-.62, .28, 2.34, (.55, .25, .7), 1.25),
             for f in ((0, 2, 1), (0, 3, 2), (0, 4, 3), (0, 5, 4)): bm.faces.new([v[k] for k in f])
             add(bm, mat('#ffffff', .04), local=Matrix.Translation((x, y, z)) @ Euler(tilt).to_matrix().to_4x4() @ Matrix.Scale(s, 4), keep=True, smooth=False)
 
+for n_, p, r in (('mushroom', amber, .11), ('orb', reading, .075)): spot(n_, tuple(p - Vector((r, r, r if n_ == 'orb' else .14))), tuple(p + Vector((r, r, r))))
+
 # ============================================================ fairy lights
 def garland(a, b, sags, depth, n, grp):
     a, b = Vector(a), Vector(b)
@@ -370,6 +378,11 @@ def garland(a, b, sags, depth, n, grp):
         path = [a.lerp(b, i / (sags * 6)) - Vector((0, 0, depth * abs(math.sin(pi * i / 6)))) for i in range(sags * 6 + 1)]; tube(path, .003, mat(INK), 4)
         for i in range(n): k = (i + .5) / n * (len(path) - 1); bulb(path[int(k)].lerp(path[min(len(path) - 1, int(k) + 1)], k % 1) - Vector((0, 0, .025)))
 garland((X0 + .06, Y1 - .075, ZL - .10), (X1 - .04, Y1 - .075, ZR - .06), 4, .07, 14, 'N'); garland((X1 - .03, Y1 - .05, ZR - .06), (X1 - .03, Y0 + .1, ZR - .06), 4, .09, 13, 'E'); garland((X1 - .05, Y0 + .04, ZR - .06), (X0 + .3, Y0 + .04, ZL - .24), 4, .08, 11, 'S'); garland((X0 + .04, -.12, ZL - .10), (X0 + .04, Y0 + .1, ZL - .10), 3, .09, 8, 'W')
+
+with group('W'):      # tiny lights along two shelves of the bookcase
+    for z in (2.150, 1.450):
+        a, b = Vector((X0 + .262, -.03, z)), Vector((X0 + .262, 1.80, z)); path = [a.lerp(b, i / 30) - Vector((0, 0, .055 * abs(math.sin(pi * i / 6)))) for i in range(31)]; tube(path, .002, mat(INK), 4)
+        for i in range(14): k = (i + .5) / 14 * 30; bulb(path[int(k)].lerp(path[int(k) + 1], k % 1) - Vector((0, 0, .014)), .011, 6, tiny)
 
 # ============================================================ lights: each group is baked on its own and coloured by the website
 def light(name, kind, loc, energy, color, grp_, size=.1, aim=None, sy=None, cone=2.):
@@ -382,13 +395,15 @@ def light(name, kind, loc, energy, color, grp_, size=.1, aim=None, sy=None, cone
     if aim: o.rotation_euler = Vector(aim).to_track_quat('-Z', 'Y').to_euler()
 Wn = (1, 1, 1)
 light('dusk', 'AREA', (wc, Y1 - .03, (WZ0 + WZ1) / 2), 26, (.62, .52, 1), 'base', ww - .1, (0, -1, -.12), WZ1 - WZ0 - .1); light('glowband', 'AREA', (wc, Y1 - .03, WZ0 + .3), 10, (1, .46, .46), 'base', ww - .1, (.1, -1, -.35), .4)
-light('viewer', 'AREA', (.1, Y0 + .25, 2.3), 17, Wn, 'fill', 1.8, (0, 1, -.45), 1.0)
-light('sconce', 'SPOT', sc + Vector((.03, -.04, -.05)), 36, Wn, 'lamps', .03, (.12, -.10, -1), cone=2.6); light('sconce2', 'POINT', sc + Vector((.03, -.07, -.06)), 7, Wn, 'lamps', .04)
-light('gooseneck', 'SPOT', dl + Vector((-.01, -.03, -.05)), 22, Wn, 'lamps', .03, (.05, -.20, -1), cone=2.7); light('gooseneck2', 'POINT', dl + Vector((-.02, -.05, -.07)), 5, Wn, 'lamps', .04)
+light('viewer', 'AREA', (.1, Y0 + .25, 2.3), 15, Wn, 'fill', 1.8, (0, 1, -.45), 1.0)
+light('sconce', 'SPOT', sc + Vector((.03, -.04, -.05)), 15, Wn, 'lamps', .03, (.12, -.10, -1), cone=2.6); light('sconce2', 'POINT', sc + Vector((.03, -.07, -.06)), 3, Wn, 'lamps', .04)
+light('gooseneck', 'SPOT', dl + Vector((-.01, -.03, -.05)), 15, Wn, 'lamps', .03, (.05, -.20, -1), cone=2.7); light('gooseneck2', 'POINT', dl + Vector((-.02, -.05, -.07)), 3, Wn, 'lamps', .04)
 for i, p in enumerate(fairy): light(f'f{i}', 'POINT', p + Vector((-.05 if p.x > 1.4 else (.05 if p.x < -1.4 else 0), -.05 if p.y > 1.7 else (.05 if p.y < -1.8 else 0), -.01)), .75, Wn, 'fairy', .025)
 light('moon', 'SPOT', (-.95, .45, 6.6), 5200, (.66, .70, 1), 'base', .10, (.10 + .95, -.42 - .45, -6.6), cone=.62); light('skyglow', 'AREA', (0, SKY[1], SKY[2] + .02), 7, (.55, .52, 1), 'base', .8, (0, 0, -1), 1.1)
-light('floorlamp', 'POINT', (LX, LY, lh - .02), 17, Wn, 'lamps', .09); light('tube', 'AREA', vc + (vq.to_3x3() @ Vector((0, -.05, 0))), 3.2, Wn, 'tv', .26, tuple(vq.to_3x3() @ Vector((0, -1, -.12))), .20)
-light('salt', 'POINT', salt + Vector((0, 0, .115)), 7, Wn, 'bedside', .07); light('hearth', 'POINT', (-.1, -.6, 1.5), 9, Wn, 'bedside', .3)   # soft bounce so the front of the room feels lived in
+light('floorlamp', 'POINT', (LX, LY, lh - .02), 8, Wn, 'lamps', .12); light('floorlamp_down', 'SPOT', (LX, LY, lh + .02), 34, Wn, 'lamps', .08, (-.16, .22, -1), cone=2.1); light('floorlamp_up', 'SPOT', (LX, LY, lh - .02), 16, Wn, 'lamps', .08, (0, 0, 1), cone=1.9); light('tube', 'AREA', vc + (vq.to_3x3() @ Vector((0, -.05, 0))), 3.2, Wn, 'tv', .26, tuple(vq.to_3x3() @ Vector((0, -1, -.12))), .20)
+light('salt', 'POINT', salt + Vector((0, 0, .115)), 9, Wn, 'bedside', .07); light('hearth', 'POINT', (-.1, -.6, 1.5), 4, Wn, 'bedside', .3)   # soft bounce so the front of the room feels lived in
+light('mushroom', 'POINT', amber, 7, Wn, 'bedside', .07); light('orb', 'POINT', reading + Vector((.06, 0, 0)), 3.2, Wn, 'bedside', .05)      # in front of the books, so it reaches the bed
+for i, p in enumerate(tiny): light(f't{i}', 'POINT', p + Vector((.03, 0, 0)), .16, Wn, 'fairy', .02)
 [light(f'neon{i}', 'POINT', (nx + (i - 1) * .18, Y1 - .07, nz), 3.2, Wn, 'neon', .06) for i in range(3)]
 light('screen', 'AREA', Vector(c_) + Vector((0, -.05, 0)), 2.6, Wn, 'screen', .20, (-.10, -1, -.10), .14)
 # midday: sun through the window and the skylight, with blue sky around it (the afternoon and early morning are in bake_sun.py)

@@ -79,8 +79,8 @@ def framed(w, h, x, z, img, rim=DARK, y=0, tilt=0, boost=1.8):
     """Picture on the wall in front of the current origin, facing -y."""
     with at(x, y, z, 0, tilt, 0): box((w + .035, .022, h + .035), (0, 0, 0), mat(rim, .1), 0); card(w, h, (0, -.0135, 0), img if not isinstance(img, str) else pic(img), depth=.002, boost=boost)
 def mug(x, y, z, c=WHITE): lathe([(0, 0), (.032, 0), (.037, .07), (.032, .07), (.029, .012), (0, .012)], (x, y, z), mat(c), seg=14); tube([(x + .034 + .022 * math.sin(a), y, z + .037 + .021 * math.cos(a)) for a in [i * pi / 5 for i in range(6)]], .0045, mat(c), 5)
-def bulb(p, r=.017, seg=8): ball(r, p, glow('fairy', '#ffb060', 3), (1, 1, 1.2), seg=seg, emit='fairy__' + lib._group[-1]); fairy.append(Vector(p))
-fairy = []
+def bulb(p, r=.017, seg=8, to=None): ball(r, p, glow('fairy', '#ffb060', 3), (1, 1, 1.2), seg=seg, emit='fairy__' + lib._group[-1]); (fairy if to is None else to).append(Vector(p))
+fairy = []; tiny = []      # where the fairy lights are, and the small ones on the bookcase
 
 
 def poster(w, x, z, name, y=0, tilt=0, tape=True, boost=1.):
@@ -121,6 +121,17 @@ def sneaker(c, accent, side=1):
 def spraycan(c, cap=True):
     cyl(.031, .031, .15, (0, 0, .078), mat('#d9dce8', .06), seg=14, bevel=.004); cyl(.0318, .0318, .095, (0, 0, .078), mat(c, .08), seg=14); cyl(.030, .014, .018, (0, 0, .162), mat('#aeb4cc'), seg=14)
     cyl(.020, .019, .030, (0, 0, .184), mat(c), seg=12) if cap else cyl(.006, .006, .018, (0, 0, .178), mat(WHITE), seg=8)
+def sticker(name, x, z, w, tilt=0):
+    """A picture cut along its edge (art/stickers.json), on something that faces -y"""
+    p = pic(name); h = w / p.aspect; edge = json.load(open(os.path.join(lib.ART, 'stickers.json')))[name]
+    with at(x, 0, z, 0, tilt, 0): prism([((a - .5) * w, (b - .5) * h) for a, b in edge], .0016, (0, -.0020, 0), p, img=True, area=(-w / 2, -h / 2, w / 2, h / 2), boost=1.6)
+def mushroom(r=.088, h=.215):
+    """Amber glass table lamp. Returns where its light is, as a point in the room."""
+    lathe([(0, 0), (r * .62, 0), (r * .60, .012), (r * .30, .030), (r * .21, .075), (r * .24, h * .60)], (0, 0, 0), mat('#e0813f', .10), seg=18)
+    lathe([(r * .22, h * .55), (r * .96, h * .53), (r, h * .60), (r * .90, h * .78), (r * .60, h * .94), (r * .22, h), (0, h * 1.005)], (0, 0, 0), glow('amber', '#ffa04a', 3), seg=22, emit='amber__' + lib._group[-1]); return lib._stack[-1] @ Vector((0, 0, h * .62))
+def orb(r=.055):
+    """A small round lamp on a brass foot"""
+    lathe([(0, 0), (r * .80, 0), (r * .78, .010), (r * .30, .016), (r * .28, .030)], (0, 0, 0), mat(BRASS), seg=16); ball(r, (0, 0, r + .026), glow('amber', '#ffa04a', 3), seg=16, emit='amber__' + lib._group[-1]); return lib._stack[-1] @ Vector((0, 0, r + .026))
 def macintosh():
     """The 1984 compact computer, 24.6 x 34.5 x 27.7 cm, front on y = 0 facing -y. Screen is a separate glowing card."""
     c = '#dccfae'; m = mat(c, .07); dark = mat('#b3a688', .06); w, h, d = .246, .345, .277
@@ -132,6 +143,7 @@ def macintosh():
         box((w - .03, .006, .020), (0, .002, -h / 2 + .012), dark, .002); box((.10, .055, .010), (0, .15, h / 2 * .965 - .003), dark, .003)                                       # handle recess
         for i in range(7): box((.17, .006, .003), (0, .215 + i * .0085, h / 2 * .955 - i * .0052), dark, 0)
         [box((.003, .10, .004), (s * (w / 2 * .968), .12, .10 - i * .012), dark, 0) for s in (-1, 1) for i in range(5)]
+        sticker('sticker_claude', -.053, -.046, .052, -.16); sticker('sticker_falcons', -.066, -.103, .050, .10); sticker('sticker_python', -.007, -.084, .045, .12); sticker('sticker_mlh', .063, -.093, .076, -.07)
     box((.20, .20, .012), (0, .14, .006), dark, 0)
 def keyboard():
     m = mat('#dccfae', .07); loft([[(-.165, -.073, .0), (.165, -.073, 0), (.165, -.073, .014), (-.165, -.073, .014)], [(-.165, .073, 0), (.165, .073, 0), (.165, .073, .036), (-.165, .073, .036)]], m, smooth=False)
