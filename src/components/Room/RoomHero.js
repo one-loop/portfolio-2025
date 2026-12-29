@@ -380,7 +380,7 @@ export default function RoomHero() {
               <div className="room-row room-controls">
                 {GAMES[game].keys
                   ? GAMES[game].keys.map(([way, label], i) => <button key={way} ref={i ? undefined : controls} type="button" data-way={way} onClick={() => room()?.tv.steer(way)}>{label}</button>)
-                  : <button ref={controls} type="button" onClick={() => room()?.tv.press()}>{GAMES[game].action}</button>}
+                  : <button ref={controls} type="button" className="room-more" onClick={() => room()?.tv.press()}>{GAMES[game].action}</button>}
               </div>
               <div className="room-row">{Object.entries(GAMES).map(([k, { name }]) => <button key={k} type="button" aria-pressed={k === game} onClick={() => play(k)}>{name}</button>)}</div>
             </>)}
@@ -410,7 +410,7 @@ export default function RoomHero() {
             )}
             {focus === 'polaroids' && (<>
               <p aria-live="polite">{photos.length ? `Random photos from my gallery: ${photos.slice(0, -1).join(', ')} and ${photos[photos.length - 1]}.` : 'Photos from my trips.'}</p>
-              <div className="room-row"><button type="button" onClick={shuffle} aria-disabled={shuffling}>{shuffling ? 'Shuffling' : 'Shuffle'}</button><Link href="/photos">See the gallery</Link></div>
+              <div className="room-row"><button type="button" onClick={shuffle} aria-disabled={shuffling}>{shuffling ? 'Shuffling' : 'Shuffle'}</button><Link className="room-more" href="/photos">See the gallery</Link></div>
             </>)}
             {focus === 'board' && (<>
               <p>Things I have built. Pick a card to read about it.</p>
