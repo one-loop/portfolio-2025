@@ -1,16 +1,16 @@
 """Draws all artwork: packs prints into art/atlas.png + atlas.json and writes the view from the window, globe and Macintosh images.
 NE_JSON=<ne_110m_admin_0_countries.geojson> python3 make_art.py <temp folder>   (Mac with Google Chrome; the globe is skipped without NE_JSON)
-python3 make_art.py <temp folder> pins    redraws only the book spines and the corkboard strip
+python3 make_art.py <temp folder> pins    redraws only the book spines and the strip with the corkboard cards, the medals, the card game and the calendar
 python3 make_art.py <temp folder> street  redraws only the view from the window"""
 import json, os, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(here, 'art_src'); sys.path.insert(0, src); out = os.path.join(here, 'art'); tmp = os.path.abspath(sys.argv[1]); os.makedirs(out, exist_ok=True)
-import posters, mural, bits, town, globe, pins
+import posters, mural, bits, town, globe, pins, extras
 from PIL import Image
 def shot(name, w, h, body): p = f'{tmp}/{name}.html'; open(p, 'w').write(f'<body style="margin:0;background:transparent">{body}'); subprocess.run(['node', f'{src}/render.mjs', p, f'{tmp}/{name}.png', str(w), str(h), f'{tmp}/chrome-{name}'], check=True); return Image.open(f'{tmp}/{name}.png')
 def pin_strip(atlas, rects, top):
     """Adds the corkboard pictures below the packed ones, or replaces them, and draws the books."""
     h = ''
-    for n, (x, y, w) in pins.PLACE.items(): a = pins.A[n]; k = w / a.w; hh = round(a.h * k); rects[n] = [x, top + y, w, hh]; h += f'<div style="position:absolute;left:{x - 4}px;top:{y - 4}px;width:{w + 8}px;height:{hh + 8}px;overflow:hidden"><div style="position:absolute;left:4px;top:4px;transform:scale({k});transform-origin:0 0">{a.svg().replace("<svg ", "<svg overflow=visible ", 1)}</div></div>'
+    for n, (x, y, w) in {**pins.PLACE, **extras.PLACE}.items(): a = pins.A.get(n) or extras.A[n]; k = w / a.w; hh = round(a.h * k); rects[n] = [x, top + y, w, hh]; h += f'<div style="position:absolute;left:{x - 4}px;top:{y - 4}px;width:{w + 8}px;height:{hh + 8}px;overflow:hidden"><div style="position:absolute;left:4px;top:4px;transform:scale({k});transform-origin:0 0">{a.svg().replace("<svg ", "<svg overflow=visible ", 1)}</div></div>'
     im = Image.new('RGB', (atlas.width, top + pins.STRIP)); im.paste(atlas.crop((0, 0, atlas.width, top)), (0, 0)); im.paste(shot('pins', atlas.width, pins.STRIP, h).convert('RGB'), (0, top)); rects['spines2'] = [4, top + 396, 1536, 512]
     for n in ('spines', 'spines2'): x, y, w, hh = rects[n]; im.paste(shot(n, w, hh, bits.A[n].svg()).convert('RGB'), (x, y))      # on their own, or the paper filter of another picture frays them
     im.save(f'{out}/atlas.png'); json.dump({'size': list(im.size), 'rects': rects, 'top': top}, open(f'{out}/atlas.json', 'w'), indent=0)

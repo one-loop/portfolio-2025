@@ -36,6 +36,7 @@
 .room-caption { display: inline-block; padding: 6px 10px 7px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 3px 3px 0 rgba(23, 18, 43, .55); font: 600 13px/1.2 var(--font-inter), sans-serif; white-space: nowrap; }
 .room-tip { position: absolute; z-index: 4; left: 0; top: 0; pointer-events: none; }
 .room-tip .room-caption { transform: translate(16px, 14px); }
+.room-tip b { display: block; font-size: 14px; }
 .room-pop { position: absolute; z-index: 5; pointer-events: none; font: 700 30px/1 var(--font-shadows-into-light), cursive; color: var(--paper); text-shadow: 0 0 6px var(--ink), 2px 2px 0 var(--ink), -1px -1px 0 var(--ink); white-space: nowrap; animation: room-pop 1.5s cubic-bezier(.22, 1, .36, 1) forwards; }
 @keyframes room-pop { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.6) rotate(-6deg); } 18% { opacity: 1; transform: translate(-50%, -110%) scale(1.08) rotate(-6deg); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1) rotate(-3deg); } }
 

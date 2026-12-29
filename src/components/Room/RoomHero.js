@@ -11,17 +11,18 @@ import Footer from '../Footer';
 import LoadingScreen from './LoadingScreen';
 import { breathe, layout, SIDE_BY_SIDE } from '../../ComicRoom/framing';
 import LightPanel from './LightPanel';
-import { hourNow, localTime } from './daytime';
+import { hourNow, localDay, localTime } from './daytime';
 import { SoundOn, SoundOff, Rain, Snow, Clear, Moon, Sunset, Sunrise, LowSun, Sun, Sliders, Back } from './Icons';
 import './RoomHero.css';
 
 const PAGES = ['/about', '/projects', '/experience', '/photos', '/contact']; // where the apps on the computer lead
 const WEATHER = [['rain', 'Rain', Rain], ['snow', 'Snow', Snow], ['clear', 'Clear', Clear]];
 const TIMES = [['dawn', 'Early morning', Sunrise], ['day', 'Midday', Sun], ['late', 'Afternoon', LowSun], ['dusk', 'Dusk', Sunset], ['night', 'Late night', Moon]];
-const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', mushroom: 'bedside', orb: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
+const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', mushroom: 'bedside', lava: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
 const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', board: 'See my projects', skylight: 'Look up', cities: 'See the posters', polaroids: 'See my photos', hoop: 'Shoot some hoops' };
-const LABELS = { ...STOPS, ps2: STOPS.tv, ac: 'Air conditioner', hoopball: STOPS.hoop, floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', mushroom: 'Lamp', orb: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi', plane: 'Pull the plane', fan: 'Fan', jet: 'Model airplane' };
+const LABELS = { ...STOPS, ps2: STOPS.tv, ac: 'Air conditioner', hoopball: STOPS.hoop, floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', mushroom: 'Lamp', lava: 'Lava lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi', plane: 'Pull the plane', fan: 'Fan', jet: 'Model airplane', cube: 'Rubik’s cube', penny: 'Penny board' };
+const MEDALS = { medal_maths: 'A-Level Mathematics', medal_physics: 'A-Level Physics' };
 // The games on the television: button, how to play, and what a click on the picture does.
 const GAMES = {
   penalties: { name: 'Penalties', how: 'Stop the target where you want the ball to go. Five penalties each round.', action: 'Shoot' },
@@ -106,7 +107,7 @@ export default function RoomHero() {
     const arrange = () => { const { shift, drop } = layout(wide.matches); kept.current?.place(shift, drop); };
     const events = {
       onProgress: (p) => setProgress((old) => Math.max(old, p * 0.99)),
-      onReady: () => { setProgress(1); kept.current.setClock(localTime()); },
+      onReady: () => { setProgress(1); kept.current.setClock(localTime(), localDay()); },
       onError: (e) => { console.error(e); setFailed(true); setCovered(false); },
       onFocus: (name) => { if (name === 'tv') setGame(kept.current.tv.name); setFocus(name); if (name !== 'globe') setPlace(-1); },
       onSound: (name) => sound.current?.play(name),
@@ -147,7 +148,7 @@ export default function RoomHero() {
       } catch (e) { events.onError(e); }
     })();
     wide.addEventListener('change', arrange);
-    const minute = setInterval(() => { if (kept.current?.loaded) { kept.current.setClock(localTime()); act.current.follow(); } }, 20000);
+    const minute = setInterval(() => { if (kept.current?.loaded) { kept.current.setClock(localTime(), localDay()); act.current.follow(); } }, 20000);
     return () => {
       gone = true;
       wide.removeEventListener('change', arrange);
@@ -243,11 +244,11 @@ export default function RoomHero() {
       say(what === 'in' ? { rim: 'it dropped in!', board: 'off the board!' }[touched] || 'swish!' : { rim: 'off the rim', board: 'so close' }[touched] || 'airball', at);
     },
     hover: (name, detail, at) => {
-      const text = !name ? null : name === 'clock' ? `${spokenTime()} in ${currentDetails.cityLong}` : name === 'pin' ? places[detail]?.name : name === 'screen' ? null : name === 'game' ? GAMES[game].action : name === 'ac' ? `${LABELS.ac}: ${cooling ? 'on' : 'off'}` : name === 'fan' ? `${LABELS.fan}: ${fanning ? 'on' : 'off'}` : LABELS[name]; // cards have their own note
+      const text = !name ? null : name === 'clock' || name === 'alarm' ? `${spokenTime()} in ${currentDetails.cityLong}` : name === 'pin' ? places[detail]?.name : name === 'screen' ? null : name === 'game' ? GAMES[game].action : name === 'ac' ? `${LABELS.ac}: ${cooling ? 'on' : 'off'}` : name === 'fan' ? `${LABELS.fan}: ${fanning ? 'on' : 'off'}` : MEDALS[name] ? <><b>Highest mark in the world</b>{MEDALS[name]}</> : LABELS[name]; // cards have their own note
       setPointed(name === 'card' ? detail : null);
       setTapped(0);
       setHover(text || null);
-      if (text && tip.current && at) tip.current.style.transform = `translate(${at.x}px, ${at.y}px)`;
+      if (text && tip.current && at) tip.current.style.transform = `translate(${MEDALS[name] ? Math.max(0, Math.min(at.x, room().size.w - 250)) : at.x}px, ${at.y}px)`; // the longest one stays on the page
     },
     pick: (name, detail, at) => {
       if (name === 'screen') { if (detail) pressScreen(detail); return; }
@@ -265,6 +266,10 @@ export default function RoomHero() {
       if (name === 'game') { room().tv.tap(...detail); return; }
       if (name === 'ac') { toggleCooling(); setHover(`${LABELS.ac}: ${cooling ? 'off' : 'on'}`); return; }
       if (name === 'fan') { toggleFan(); setHover(`${LABELS.fan}: ${fanning ? 'off' : 'on'}`); return; }
+      if (MEDALS[name]) { act.current.hover(name, detail, at); return; } // for touch screens, which cannot hover
+      if (name === 'alarm') { room().ring(); sound.current?.play('ring'); say('brrring!', at); return; }
+      if (name === 'cube') { say('one day...', at); return; }
+      if (name === 'penny') { say('kickflip?', at); return; }
       if (name === 'jet') { say('now boarding!', at); return; }
       if (name === 'hoopball') { go('hoop'); return; }
       if (name === 'ps2') { go('tv'); return; }
@@ -332,7 +337,7 @@ export default function RoomHero() {
 
   return (
     <div className={`room ${focus ? `room-close room-${focus}` : ''} ${covered ? 'room-covered' : ''}`}>
-      <div ref={stage} className="room-stage" role="img" aria-label="3D comic-style bedroom: a bed under a wide window with a tree, a house with glowing windows and the lights of a city outside, a desk with an old Macintosh, a small fan with paper strips and a half-built circuit, a globe at the foot of the bed, a corkboard of projects, walls of books, an old television with a game console, film and travel posters, a skylight, plants and a sleeping cat." />
+      <div ref={stage} className="room-stage" role="img" aria-label="3D comic-style bedroom: a bed under a wide window with a tree, a house with glowing windows and the lights of a city outside, a desk with an old Macintosh, a small fan with paper strips and a half-built circuit, a globe at the foot of the bed, a corkboard of projects with two medals beside it, a wall calendar, walls of books with a lava lamp, an old television with a game console, film and travel posters, a skylight, plants and a sleeping cat." />
       {failed && <img className="room-still" src="/room-cozy/still.webp" alt="" />}
 
       <div className="room-intro" aria-hidden={focus ? 'true' : undefined}>

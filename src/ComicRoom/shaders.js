@@ -148,6 +148,27 @@ export const glowFragment = /* glsl */ `
   }
 `;
 
+// The lava lamp: soft blobs that rise, meet and part, worked out across the glass as the camera sees it.
+export const lavaFragment = /* glsl */ `
+  ${GLOW_IO}
+  uniform vec4 uLamp;   // middle x and z, bottom, height
+  void main() {
+    dissolve();
+    vec2 out2 = vP.xz - uLamp.xy, eye = normalize(cameraPosition.xz - uLamp.xy);
+    float x = dot(out2, vec2(-eye.y, eye.x)) / .035, h = (vP.y - uLamp.z) / uLamp.w;   // -1 to 1 across, 0 to 1 up
+    float wax = .34 / (.10 + h * 7.) + .10 / (.10 + (1. - h) * 9.);   // some always rests at the bottom, and a little at the top
+    for (int i = 0; i < 6; i++) {
+      float k = float(i), t = uTime * (.13 + .021 * k) + k * 1.9, r = .30 + .10 * sin(k * 2.4);
+      vec2 p = vec2(sin(t * 1.3 + k * 2.) * .34, .5 - .47 * cos(t + .35 * sin(t * 2.)));
+      vec2 d = vec2(x - p.x, (h - p.y) * 4.3 * (1. - .25 * abs(sin(t)))); wax += r * r / (dot(d, d) + .02);
+    }
+    float in1 = step(1., wax), rim = smoothstep(1., 2.4, wax);
+    vec3 liquid = mix(vec3(.93, .16, .40), vec3(.42, .09, .52), smoothstep(-.05, .95, h)), blob = mix(vec3(1., .52, .16), vec3(1., .86, .42), max(rim, 1. - h * 1.6));
+    vec3 lit = mix(liquid, blob, in1), dark = mix(vec3(.30, .17, .40), vec3(.62, .34, .36), in1);
+    gColor = vec4(mix(dark, lit, uOn), uOn > .5 ? 1. : .58); gData = vec4(normalize(vN).xy * .5 + .5, uSeed + in1 * .06, 0.);
+  }
+`;
+
 const DROPS = /* glsl */ `
   // moving and resting drops on the pane: xy bends the view, z marks the drop
   vec3 drops(vec2 p, float t) {

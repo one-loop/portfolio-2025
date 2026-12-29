@@ -188,6 +188,9 @@ export default class Sound {
     if (name === 'open') [0, 1, 2, 3].forEach((i) => this.snap(t + 0.05 + i * 0.075, { snap: 1500 + i * 500, v: 0.3, body: 420 * 1.26 ** i, thud: 0.13 + i * 0.03, length: 0.05 }));
     if (name === 'close') [0, 1, 2].forEach((i) => this.snap(t + 0.05 + i * 0.05, { snap: 2300 - i * 500, v: 0.3, body: 660 / 1.35 ** i, thud: 0.15 + i * 0.04, length: 0.05 }));
     if (name === 'beep') [880, 1175].forEach((f, i) => this.blip(f, t + i * 0.11, 0.09, 'sine'));
+    if (name === 'ring') { // two little bells and the hammer between them
+      for (let i = 0; i < 26; i += 1) [1, 2.76, 5.4].forEach((k, j) => { const o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * 0.047; o.type = 'sine'; o.frequency.value = (i % 2 ? 1480 : 1320) * k; g.gain.setValueAtTime(0.075 / (j * 1.6 + 1), at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.16 / (j + 1)); o.connect(g).connect(this.master); o.start(at); o.stop(at + 0.17); });
+    }
     if (name === 'tick') this.blip(660, t, 0.05);
     if (name === 'flap') this.hit(t, 900, 0.07, 0.3, this.master);
     if (name === 'eat') [520, 780].forEach((f, i) => this.blip(f, t + i * 0.06, 0.06));

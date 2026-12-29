@@ -9,6 +9,12 @@ export const localTime = (date = new Date()) => {
   return h + m / 60;
 };
 
+/** The date where I live, months counted from 0. */
+export const localDay = (date = new Date()) => {
+  const [year, month, day] = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date).split('-').map(Number);
+  return { year, month: month - 1, day };
+};
+
 /** Sunrise and sunset in the same hours, right to a few minutes. */
 export const sunTimes = (date = new Date()) => {
   const day = (date - Date.UTC(date.getUTCFullYear(), 0, 0)) / 864e5, b = (2 * Math.PI * (day - 81)) / 365;

@@ -549,3 +549,77 @@ def airliner():
             with at(0, 0, .008, s * .10, 0, 0): prism([(-.146, 0), (-.182, 0), (-.206, .072), (-.190, .072)], .004, (0, 0, s * .002), grey, (-s * pi / 2, 0, 0), .001, boost=1.2, oid=1206)
             cyl(.0125, .0105, .046, (.018, s * .072, -.022), mat('#3f6fc4', .05), (0, -pi / 2, 0), 14, .0015, boost=1.4, oid=1207); cyl(.0095, .0095, .002, (.0405, s * .072, -.022), mat(INK, 0), (0, pi / 2, 0), 12, oid=1202); box((.030, .004, .014), (.004, s * .072, -.012), grey, .001, oid=1204)
         prism([(-.128, .016), (-.186, .012), (-.214, .088), (-.188, .088)], .0045, (0, -.00225, 0), tail, bevel=.001, boost=1.3, oid=1208); prism([(-.1665, .048), (-.1995, .048), (-.2055, .064), (-.1758, .064)], .0052, (0, -.0026, 0), mat(YELLOW, 0), boost=1.3, oid=1209)
+def lavalamp():
+    """Lava lamp, .28 m tall. The wax moves on the website (lavaFragment in shaders.js). Returns where its light is."""
+    m = mat('#c9ccda', .06)
+    lathe([(0, 0), (.043, 0), (.045, .005), (.033, .038), (.027, .058), (.0335, .084), (.031, .086), (0, .086)], (0, 0, 0), m, seg=22, boost=1.6, oid=1201)
+    lathe([(.0305, .084), (.0350, .110), (.0345, .130), (.0290, .185), (.0225, .236)], (0, 0, 0), glow('lava', '#ff6a3a', 3), seg=26, emit='lava__' + lib._group[-1])
+    lathe([(.0235, .233), (.0245, .238), (.0175, .272), (.0155, .276), (0, .277)], (0, 0, 0), m, seg=22, boost=1.6, oid=1201); return lib._stack[-1] @ Vector((0, 0, .16))
+def pennyboard(c='#ff7d3b', w='#2fc4b8', l=.56):
+    """Small plastic cruiser standing on its tail: wheels towards -y, nose up."""
+    half = lambda v: .074 * max(.012, 1 - abs(2 * v - 1) ** 3.4) ** .5; even = lambda v: .5 - .5 * math.cos(pi * v)      # closer steps at the round ends
+    bend = lambda v: .034 * max(0, (.20 - v) / .20) ** 1.7 + .012 * max(0, (v - .86) / .14) ** 1.7
+    sheet(lambda u, v: ((2 * u - 1) * half(even(v)), bend(even(v)) + .004 * (2 * u - 1) ** 2, even(v) * l), 8, 24, mat(c, .07), .010, boost=1.6, oid=1202)
+    metal, wheel = mat('#dfe3ee', .06), mat(w, .06)
+    for z, s in ((.150, 1), (.430, -1)):
+        box((.050, .010, .072), (0, -.005, z), metal, .002, boost=1.5); [cyl(.0032, .0032, .003, (x, -.0115, z + q), mat(INK, 0), (pi / 2, 0, 0), 6) for x in (-.018, .018) for q in (-.028, .028)]
+        loft([[(x * a, y, z + s * dz + q * b) for x, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, a, b, dz in ((-.010, .018, .024, 0), (-.030, .020, .011, .006), (-.042, .014, .009, .010))], metal, boost=1.4); cyl(.0085, .0085, .094, (0, -.042, z + s * .010), metal, (0, pi / 2, 0), 10, boost=1.4)
+        for q in (-1, 1): cyl(.0285, .0285, .040, (q * .068, -.042, z + s * .010), wheel, (0, pi / 2, 0), 20, .007, boost=1.6, oid=1203); cyl(.0105, .0105, .003, (q * .0885, -.042, z + s * .010), mat('#fff4dc', 0), (0, pi / 2, 0), 12, boost=1.6)
+def rubik(s=.057, seed=7):
+    """A cube somebody gave up on"""
+    box((s, s, s), (0, 0, s / 2), mat('#15151d', .04), .003, boost=2); C = ['#f7f4ea', '#ffd22e', '#e3262e', '#ff8a1f', '#1f6fd6', '#22a350']; pool = [c for c in C for _ in range(9)]; random.Random(seed).shuffle(pool); k = s / 3; t = k * .84
+    for q, (rx, rz) in enumerate(((0, 0), (0, pi / 2), (0, pi), (0, -pi / 2), (-pi / 2, 0))):
+        with at(0, 0, s / 2, rx, 0, rz): [box((t, .0012, t), ((i - 1) * k, -s / 2 - .0004, (j - 1) * k), mat(C[q] if i == j == 1 else pool[q * 9 + i * 3 + j], .02), 0, boost=3) for i in range(3) for j in range(3)]
+def cardgame():
+    """The pack lying down, with a few cards slipped out of it"""
+    box((.064, .091, .021), (0, 0, .0106), mat('#e3262e', .04), .001, boost=2); card(.062, .089, (0, 0, .0220), pic('uno_box'), (-pi / 2, 0, 0), depth=.0008, boost=2.6)
+    for i, (k, x, y, a) in enumerate(((0, .066, -.030, -.35), (3, .080, .002, -.80), (2, .068, .030, -1.25), (1, .046, -.052, .10))): card(.056, .084, (x, y, .0010 + .0011 * i), pic('uno_cards', (k / 4 + .003, .01, (k + 1) / 4 - .003, .99)), (-pi / 2, 0, a), depth=.0008, boost=2.6)
+def medal(face, c1, c2='#fff4dc'):
+    """Gold medal hanging from a nail, facing -y with the wall at y = 0. The nail is the origin, the medal hangs .15 below."""
+    r = .034; cz = -.152; ball(.0052, (0, -.012, .002), mat(BRASS), seg=8, boost=2); cyl(.002, .002, .012, (0, -.006, .002), mat(BRASS), (pi / 2, 0, 0), 6)
+    for q in (-1, 1):      # the ribbon opens a little under the nail and comes together at the ring
+        with at(0, -.0045 - .0018 * (q > 0), 0): [prism([(q * (.001 + a), .004), (q * (.001 + b), .004), (q * (.004 + b * .8 + .003), -.055), (q * (b - .010), cz + r + .010), (q * (a - .010), cz + r + .010), (q * (.004 + a * .8 + .003), -.055)], .0012, (0, 0, 0), mat(c, .05), boost=2) for a, b, c in ((0, .007, c1), (.007, .012, c2), (.012, .019, c1))]
+    tube([(.0085 * math.cos(a), -.0055, cz + r + .006 + .0085 * math.sin(a)) for a in [2 * pi * i / 14 for i in range(14)]], .0016, mat(BRASS), 5, True, boost=2)
+    cyl(r, r, .005, (0, -.0045, cz), mat('#e8ae38', .05), (pi / 2, 0, 0), 32, .0014, boost=2, oid=1210); prism([((r - .0022) * math.cos(a), (r - .0022) * math.sin(a)) for a in [2 * pi * i / 32 for i in range(32)]], .001, (0, -.0080, cz), pic(face), img=True, boost=3, oid=1210); return Vector((0, 0, cz))
+def wallcalendar(w=.26):
+    """Spiral calendar on a nail, facing -y. The front page is a part of its own: the website prints the current month on it."""
+    h = w / pic('calendar').aspect; box((w - .004, .005, h - .004), (.001, -.0030, -.002), mat('#e9dfc6', .05), 0, boost=1.4); n = 13
+    with part('calendar', (0, -.008, 0)): sheet(lambda u, v: ((u - .5) * w, -.0068 - .010 * (1 - v) ** 3 * (1 + .5 * u), (v - .5) * h), 3, 6, pic('calendar'), .0010, boost=2.2, name='page')
+    for i in range(n): x = (i / (n - 1) - .5) * (w - .030); tube([(x + .0012 * math.sin(a), -.006 - .0072 * math.cos(a), h / 2 + .0005 + .0085 * math.sin(a)) for a in [2 * pi * k / 8 for k in range(8)]], .0013, mat('#23243c', 0), 4, True, boost=1.5, oid=NO_INK)
+    top_ = Vector((0, -.008, h / 2 + .046)); ball(.0045, top_ + Vector((0, -.003, 0)), mat(RED, 0), seg=8, boost=2); cyl(.0018, .0018, .010, top_ + Vector((0, .003, 0)), mat(BRASS), (pi / 2, 0, 0), 6); tube([(-.030, -.006, h / 2 + .008), top_, (.030, -.006, h / 2 + .008)], .0011, mat('#23243c', 0), 4); return h
+def alarmclock(c='#ff6a55'):
+    """Twin bell alarm clock, 13 cm tall, facing -y. Hands and bells move on the website."""
+    r, cz = .043, .055; m, metal = mat(c, .06), mat(BRASS, .06)
+    cyl(r, r, .034, (0, 0, cz), m, (pi / 2, 0, 0), 30, .005, boost=2, oid=1220); cyl(r - .006, r - .006, .003, (0, -.0170, cz), mat('#fffaf0', .02), (pi / 2, 0, 0), 30, boost=2.6)
+    for s in (-1, 1): tube([(s * .022, 0, cz - .033), (s * .034, -.002, 0.004)], .0042, metal, 6, boost=1.6); ball(.0052, (s * .034, -.002, .0052), metal, seg=8, boost=1.6)
+    for i in range(12): a = i * pi / 6; box((.0022 if i % 3 else .0034, .0012, .0040 if i % 3 else .0072), (.0310 * math.sin(a), -.0190, cz + .0310 * math.cos(a)), mat(INK, 0), 0, (0, a, 0), boost=2.6, oid=NO_INK)
+    for n, l, w, y in (('alarmhour', .021, .0042, .0202), ('alarmminute', .029, .0028, .0216)):
+        with part(n, (0, -y, cz)): box((w, .0010, l), (0, -y, cz + l / 2 - .004), mat(INK, 0), 0, boost=2.6)
+    cyl(.0034, .0034, .003, (0, -.0220, cz), mat(RED, 0), (pi / 2, 0, 0), 10, boost=2)
+    with part('bells', (0, 0, cz + .030)):
+        for s in (-1, 1):
+            with at(s * .026, 0, cz + .040, 0, s * .52, 0): lathe([(.0205, 0), (.0195, .008), (.0130, .0165), (.0040, .0195), (0, .0197)], (0, 0, 0), metal, seg=18, boost=2); cyl(.0202, .0202, .0015, (0, 0, .0007), metal, seg=18); ball(.0032, (0, 0, .0208), m, seg=8, boost=2); cyl(.0022, .0022, .012, (0, 0, -.005), metal, seg=6)
+        cyl(.0016, .0016, .026, (0, 0, cz + .054), metal, seg=6); box((.014, .007, .006), (0, 0, cz + .067), m, .0012, boost=2)
+def wallsocket():
+    """British double socket, as used in Abu Dhabi and Colombo, facing -y"""
+    p, d = mat('#f6f1e4', .03), mat(INK, 0); box((.150, .010, .088), (0, -.005, 0), p, .003, boost=2)
+    for s in (-1, 1): box((.0055, .001, .0110), (s * .037, -.0102, .012), d, 0, boost=2); [box((.0100, .001, .0050), (s * .037 + q * .0110, -.0102, -.012), d, 0, boost=2) for q in (-1, 1)]; box((.012, .005, .020), (s * .009, -.0110, .020), mat('#fffdf6', .02), .001, boost=2); box((.007, .0008, .0025), (s * .009, -.0139, .026), mat(RED, 0), 0, boost=2)
+def ukplug(m):
+    """Plug lying in a socket that faces up. The cable leaves towards +y. Returns that point in the room."""
+    prism([(-.0230, -.0190), (.0230, -.0190), (.0230, .0060), (.0110, .0220), (-.0110, .0220), (-.0230, .0060)], .0250, (0, 0, .0255), m, (-pi / 2, 0, 0), .0035, boost=1.6); cyl(.0050, .0036, .016, (0, .0290, .0130), m, (-pi / 2, 0, 0), 8, boost=1.5); return lib._stack[-1] @ Vector((0, .034, .0130))
+def extension(n=5, pitch=.066):
+    """Extension lead lying along x, sockets up. Returns the places of the sockets and where its own cable starts (left end)."""
+    l = n * pitch + .050; box((l, .064, .034), (0, 0, .017), mat('#f1ebdc', .04), .005, seg=2, boost=1.6); x0 = -l / 2 + .050 + pitch / 2
+    for i in range(n): x = x0 + i * pitch; box((.052, .052, .0012), (x, 0, .0343), mat('#d9d2c0', .03), .0002, boost=1.6); [box((w, d_, .001), (x + u, v, .0351), mat(INK, 0), 0, boost=2) for u, v, w, d_ in ((0, -.012, .0055, .0110), (-.011, .010, .010, .0050), (.011, .010, .010, .0050))]
+    box((.024, .017, .006), (-l / 2 + .025, 0, .0365), mat('#ff4a3d', 0), .001, boost=2); return [Vector((x0 + i * pitch, 0, .0352)) for i in range(n)], Vector((-l / 2, 0, .017))
+def pull(w=.12, m=None):
+    """Bar handle on two feet, screwed to a front at y = 0 and standing out towards -y"""
+    m = m or mat(BRASS, .08); [cyl(.0085, .0085, .003, (s * w / 2, -.0015, 0), m, (pi / 2, 0, 0), 12, boost=1.5, oid=1230) for s in (-1, 1)]
+    tube([(-w / 2, -.001, 0), (-w / 2, -.017, 0), (-w / 2 + .006, -.0235, 0), (w / 2 - .006, -.0235, 0), (w / 2, -.017, 0), (w / 2, -.001, 0)], .0048, m, 8, boost=1.5, oid=1230)
+def knob(m=None, s=1.):
+    """Turned knob on a front at y = 0, standing out towards -y"""
+    lathe([(0, 0), (.0115 * s, 0), (.0115 * s, .0025 * s), (.0050 * s, .0045 * s), (.0045 * s, .0120 * s), (.0120 * s, .0165 * s), (.0132 * s, .0215 * s), (.0095 * s, .0265 * s), (0, .0280 * s)], (0, 0, 0), m or mat(BRASS, .08), (pi / 2, 0, 0), 16, boost=1.5, oid=1231)
+def drawer(w, h, m, inner=None, handle=.12):
+    """Drawer front, .016 thick, its back at y = 0 and facing -y, with a raised panel and a handle in the middle of it"""
+    box((w, .016, h), (0, -.008, 0), m, .003, boost=1.3); box((w - .044, .006, h - .040), (0, -.0175, 0), inner or m, .0025, boost=1.3)
+    with at(0, -.0205, 0): pull(handle) if handle else knob()

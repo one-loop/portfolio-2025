@@ -23,7 +23,7 @@ B=/Applications/Blender.app/Contents/MacOS/Blender
 
 # only when the artwork changed (add NE_JSON=<natural earth ne_110m_admin_0_countries.geojson> to redraw the globe)
 python3 make_art.py /tmp/room-art
-# only the book spines (BOOKS in art_src/bits.py) and the corkboard cards (art_src/pins.py). The rest of the atlas stays as it is
+# only the book spines (BOOKS in art_src/bits.py) the corkboard cards (art_src/pins.py) and the small prints (art_src/extras.py: card game, medals, calendar page). The rest of the atlas stays as it is
 python3 make_art.py /tmp/room-art pins
 # only the view from the window (art_src/town.py). It is not part of the bake, so this is all it needs
 python3 make_art.py /tmp/room-art street && python3 publish.py street
@@ -72,11 +72,13 @@ The loading screen sketches the room before it arrives. After moving large thing
 
 - Everything belongs to a wall group (`N`, `E`, `S`, `W`, ceiling `C`) or `core`. A wall dissolves when the camera is outside it.
 - Lamps are baked one group at a time as brightness only (`light_lamps`: lamps, fairy lights, bedside; `light_extra`: room fill, neon, Macintosh and television). The site colours, dims and switches them (`src/ComicRoom/room.js`).
-- Which lamp is in which group (`build_room.py`, `light(...)`): wall, desk and floor lamp in `lamps`; the garlands and the tiny lights on the bookcase in `fairy`; salt lamp, mushroom lamp on the ladder shelf and round lamp between the books in `bedside`.
+- Which lamp is in which group (`build_room.py`, `light(...)`): wall, desk and floor lamp in `lamps`; the garlands and the tiny lights on the bookcase in `fairy`; salt lamp, mushroom lamp on the ladder shelf and lava lamp between the books in `bedside`.
 - Stickers on the Macintosh: `art_src/pictures/sticker_*.webp` with a transparent background. `python3 art_src/stickers.py` finds their outlines, `swap_art.py` puts the pictures in the atlas, and `sticker(...)` in `props.py` places them. A new outline or place needs a new bake.
 - The sunny times are the exception. `light_day` (midday) holds the sun and sky in colour and replaces the window light. `light_late` (afternoon) holds a lower sun, its bounced light and the glow of the window as brightness only, coloured by `low.late` in `room.js`. `light_dawn` (early morning) is the same with the sun from the other side, coloured by `low.dawn`. They and `street_day` are only downloaded when they are needed.
 - The room opens at the time of day it is in Abu Dhabi, worked out from sunrise and sunset in `src/components/Room/daytime.js`, and follows it until somebody picks another time.
 - The view from the window is five flat sheets behind the glass: the far city, the town, the big house, the garden, and a tree close by (`art_src/town.py`). The houses are drawn as solids at an angle. `art_src/street.py` has the drawing tools and an earlier view, a street with a big tree. `streetFragment` in `shaders.js` looks each up where the line of sight meets it, so they shift as the room turns, sways the leaves and adds snow, rain and night. Dusk and the day share one mask (`street_mask`): what is solid, and where snow settles. `python3 art_src/town.py <folder>` previews it from two places. Sizes and distances are in `LAYERS`, and repeated in the shader.
+- The page of the wall calendar (`wallcalendar` in `props.py`) is printed by the site: `src/ComicRoom/Calendar.js` draws this month and crosses out the days that have passed. Its place in the atlas is `calendar` in `room.js`; change that if the atlas is packed again. The hands of the alarm clock follow the wall clock.
+- The wax in the lava lamp is `lavaFragment` in `src/ComicRoom/shaders.js`. The lamp itself is baked still.
 - A corkboard card is a drawing in `art_src/pins.py`, a place on the board in `props.py` and a link in `src/data/pinnedProjects.js`, all under the same name.
 - `with sway(...)` and `with breathe(...)` store how much each point moves; `with part(name, pivot)` exports a piece that moves by itself (clock hands, record, football, basketball and its net, and the paper planes with their threads, and the blades and paper strips of the fan: `src/ComicRoom/Net.js`, `PaperPlanes.js` and `Fan.js`).
 - `spot(name, lo, hi, cam, look)` marks something clickable. What a click does lives in `src/components/Room/RoomHero.js`.

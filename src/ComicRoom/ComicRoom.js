@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { roomVertex, roomFragment, glowFragment, streetFragment, skyFragment, screenFragment, mirrorFragment, tvFragment, steamFragment, cutoutFragment, printVertex, printFragment, haloFragment } from './shaders';
+import { roomVertex, roomFragment, glowFragment, lavaFragment, streetFragment, skyFragment, screenFragment, mirrorFragment, tvFragment, steamFragment, cutoutFragment, printVertex, printFragment, haloFragment } from './shaders';
 import Lighting from './lighting';
 import Globe from './Globe';
 import Polaroids, { loadPhoto, shortPlace } from './Polaroids';
 import Floaters from './Floaters';
+import Calendar from './Calendar';
 import Mirror from './Mirror';
 import { breathe, opening } from './framing';
 import Net from './Net';
@@ -225,6 +226,10 @@ export default class ComicRoom {
       if (g) {
         mesh.material = shader(glowFragment, { ...glowing, uGrow: { value: g.grow || 0 }, uTwinkle: { value: g.twinkle || 0 }, uHot: { value: g.hot ?? 0.6 }, uColor: { value: vec3(g.color) }, uOff: { value: vec3(g.off) } });
         this.glows.push({ settings: g, uniforms: mesh.material.uniforms });
+      } else if (kind === 'lava') {
+        const box = new THREE.Box3().setFromObject(mesh), at = box.getCenter(new THREE.Vector3());
+        mesh.material = shader(lavaFragment, { ...glowing, uSeed: { value: 0.52 }, uLamp: { value: new THREE.Vector4(at.x, at.z, box.min.y, box.max.y - box.min.y) } });
+        this.glows.push({ settings: { on: 'bedside' }, uniforms: mesh.material.uniforms });
       } else if (kind === 'city') { // the pane of the window
         mesh.material = shader(streetFragment, { ...glowing, uSeed: { value: 0.72 }, uStreet: this.street.dusk, uStreetDay: this.street.day, uStreetMask: { value: mask }, uRain: { value: 1 }, uSnow: { value: 0 }, uWindow: { value: new THREE.Vector4(...info.window) } });
         this.weatherOn.push(mesh.material.uniforms);
@@ -261,6 +266,7 @@ export default class ComicRoom {
     this.pigeon = new Pigeon(this.scene, cutout(this.walls.N.fade, 0.6), [left, right, sill + 0.045], this.config.pigeonDepth);
     this.cards = Object.entries(info.spots).filter(([k]) => k.startsWith('card_')).map(([k, s]) => ({ name: k.slice(5), box: new THREE.Box3(vec3(s.min), vec3(s.max)).expandByScalar(0.004) }));
     this.spots = Object.fromEntries(Object.entries(info.spots).filter(([k]) => this.config.spots[k]).map(([k, s]) => [k, { ...s, wall: this.config.spots[k], box: new THREE.Box3(vec3(s.min), vec3(s.max)) }]));
+    if (this.parts.calendar) this.calendar = new Calendar(this.parts.calendar[0], this.config.calendar, (picture) => this.print3d(picture, 'N'));
     this.ballHome = this.parts.ball?.[0].position.clone();
     const lying = this.parts.hoopball?.[0].position.toArray();
     if (lying) { this.hoops = new Hoops(info.rim.c, lying, lying[1]); this.hoops.steady = this.reduceMotion; }
@@ -334,11 +340,24 @@ export default class ComicRoom {
   /** Moves the room sideways to leave space for text. */
   place(shift, drop = 0) { this.shift = this.shiftNow = shift; this.drop = drop; if (this.size) this.resize(); }
 
-  /** Turns the hands of the wall clock. */
-  setClock(hours = 10.2) { this.hours = hours; this.moveHands(); }
+  /** Turns the hands of both clocks. today is for the calendar: { year, month, day }, months counted from 0. */
+  setClock(hours = 10.2, today = null) {
+    this.hours = hours;
+    this.moveHands();
+    if (today && this.calendar?.show(today)) this.wake();
+  }
+
+  /** The alarm clock goes off for a moment. */
+  ring() { if (!this.reduceMotion) this.ringing = 1.3; }
+
+  shake(dt) {
+    this.ringing = Math.max(0, this.ringing - dt);
+    this.turn('bells', 'z', this.ringing ? 0.09 * Math.sin(this.ringing * 95) * Math.min(1, this.ringing * 3) : 0);
+    this.wake();
+  }
 
   moveHands() {
-    for (const [name, turns] of [['hour', this.hours / 12], ['minute', this.hours % 1]]) this.turn(name, 'z', -turns * Math.PI * 2);
+    for (const [name, turns] of [['hour', this.hours / 12], ['minute', this.hours % 1], ['alarmhour', this.hours / 12], ['alarmminute', this.hours % 1]]) this.turn(name, 'z', -turns * Math.PI * 2);
     this.wake();
   }
 
@@ -421,7 +440,7 @@ export default class ComicRoom {
 
   /** Camera for a close-up, further back when the screen is narrow. */
   closeUp(s) {
-    const look = vec3(s.look), away = vec3(s.cam).sub(look), screen = s === this.spots.mac, wide = screen ? 0.62 : s.max[0] - s.min[0] > 1 ? 1.35 : 0.9;
+    const look = vec3(s.look), away = vec3(s.cam).sub(look), screen = s === this.spots.mac, wide = screen ? 0.62 : s === this.spots.board ? 1.12 /* with the medals */ : s.max[0] - s.min[0] > 1 ? 1.35 : 0.9;
     let back = Math.max(screen ? 0.88 : 1, wide / this.camera.aspect); // the computer has to be readable
     if (away.y < 0) back = Math.min(back, (look.y - 0.35) / -away.y); // looking up: stay above the floor
     return { target: look, position: away.multiplyScalar(back).add(look) };
@@ -605,7 +624,7 @@ export default class ComicRoom {
       return hit ? { name: 'screen', detail: this.mac.at(hit.uv), uv: hit.uv } : null;
     }
     if (this.focused === 'tv') { const hit = this.ray.intersectObject(this.television)[0]; return hit ? { name: 'game', detail: [hit.uv.x, hit.uv.y] } : null; }
-    if (this.focused === 'board') { const card = this.cards.find(({ box }) => ray.intersectsBox(box)); return card ? { name: 'card', detail: card.name } : null; }
+    if (this.focused === 'board') { const card = this.cards.find(({ box }) => ray.intersectsBox(box)); if (card) return { name: 'card', detail: card.name }; const medal = ['medal_maths', 'medal_physics'].find((n) => this.spots[n] && ray.intersectsBox(this.spots[n].box)); return medal ? { name: medal } : null; }
     if (this.focused === 'window' && this.pigeon.mesh.visible) { const hit = this.ray.intersectObject(this.pigeon.mesh)[0]; if (hit && Math.abs(hit.uv.x - 0.5) < 0.34) return { name: 'pigeon' }; }
     if (this.focused === 'globe') { const pin = this.globe.hit(ray); return pin === null ? null : { name: 'pin', detail: pin }; }
     let best = null, near = Infinity;
@@ -694,6 +713,7 @@ export default class ComicRoom {
     if (this.tv.active && this.tv.update(dt)) this.wake();
     this.moveArm(eased);
     if (this.bounce) this.roll(eased);
+    if (this.ringing) this.shake(eased);
     if (this.hoops && this.hoops.state !== 'home') this.playHoops(eased);
     if (this.net?.moving) { const { at, rim, state } = this.hoops; this.net.update(eased, state === 'air' ? at.map((v, i) => v - rim[i]) : null); this.wake(); }
     if (this.planes.update(eased, this.clock.value)) this.wake();
@@ -807,7 +827,7 @@ export default class ComicRoom {
     lighting.low('late').forEach((c, i) => u.uLowGain.value[i].fromArray(c).lerp(vec3(morning[i]), dawn).multiplyScalar([clouds, clouds, 0.7 + 0.3 * clouds, 1, clouds][i]));
     u.uGain.value.lerpVectors(vec3(lighting.color('dusk')), vec3(lighting.color('night')), night);
     config.lights.forEach((l, i) => this.lights.value[i].fromArray(lighting.color(l.name)).multiplyScalar((l.on ? now[l.on] : 1) * mix(1, l.night ?? 1, night) * mix(1, mix(l.day ?? 1, mix(l.late ?? 1, l.dawn ?? 1, dawn), low), day)));
-    for (const { settings, uniforms } of this.glows) { uniforms.uOn.value = settings.blink ? this.lit ?? 1 : now[settings.on] * lighting.lit(settings.on); uniforms.uColor.value.fromArray(lighting.bulb(settings)); }
+    for (const { settings, uniforms } of this.glows) { uniforms.uOn.value = settings.blink ? this.lit ?? 1 : now[settings.on] * lighting.lit(settings.on); uniforms.uColor?.value.fromArray(lighting.bulb(settings)); } // the lava lamp has colors of its own
     this.turn('vent', 'x', -0.85 * now.ac); // the flap of the air conditioner
     for (const u2 of this.weatherOn) { u2.uRain.value = now.rain; u2.uSnow.value = now.snow; }
   }
@@ -847,6 +867,7 @@ export default class ComicRoom {
     this.tv?.dispose();
     this.mirror?.dispose();
     this.polaroids?.dispose();
+    this.calendar?.dispose();
     this.floaters?.dispose();
     this.pigeon?.dispose();
     this.textures?.forEach((t) => t.dispose());
