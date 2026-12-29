@@ -1,12 +1,14 @@
 """Bakes the low sun of a lazy afternoon (late) or an early morning (dawn) onto the room that is already on the website, without unwrapping it again.
 Blender -b room.blend --python bake_sun.py -- <late or dawn> <light px> <samples> <outdir>      then python3 publish.py sun <outdir>
-Run it for both after every full bake, from the same room.blend: the published model says where each surface sits in the light map, room.blend adds what
+Run it for both after every full bake (hpc/bake.sh does so, with SITE=<folder of the bake>), from the same room.blend: the published model says where each surface sits in the light map, room.blend adds what
 only casts shadows. Writes light_late.png or light_dawn.png, brightness only. Red: sun that comes straight in, green: sun that bounced, blue: glow of the window."""
 import bpy, sys, os, time, math, json, random, numpy as np
 from mathutils import Vector, kdtree
+LINEAR = 'Linear Rec.709' if bpy.app.version >= (4, 0, 0) else 'Linear'
+def picture(n): return next(p for p in (os.path.join(SITE, n + e) for e in ('.webp', '.png')) if os.path.exists(p))
 HOUR, LP, SPP, OUT = [f(x) for f, x in zip((str, int, int, str), sys.argv[sys.argv.index('--') + 1:])]
 SUN = {'late': (.20, -1, -.45), 'dawn': (-.26, -1, -.42)}[HOUR]   # onto the rug, or onto the bed, the cat and the plant
-SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'room-cozy'); os.makedirs(OUT, exist_ok=True); sc = bpy.context.scene; T0 = time.time()
+SITE = os.environ.get('SITE') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'room-cozy'); os.makedirs(OUT, exist_ok=True); sc = bpy.context.scene; T0 = time.time()
 def log(*a): print('@@ %5.0fs' % (time.time() - T0), *a, flush=True)
 old = [o for o in sc.objects if o.type == 'MESH']; WX0, WX1, WZ0, WZ1 = json.loads(sc['spots'])['window']; Y1 = json.loads(sc['walls'])['N'][2]
 for o in list(sc.objects):
@@ -15,9 +17,9 @@ for o in list(sc.objects):
 # ---- the published room, coloured with its own textures so that bounced light is right
 bpy.ops.import_scene.gltf(filepath=os.path.join(SITE, 'room.glb')); new = [o for o in sc.objects if o.type == 'MESH' and o not in old]; room = []
 def paint(name, file, layer):
-    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = layer; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(SITE, file)); d = nt.nodes.new('ShaderNodeBsdfDiffuse'); o = nt.nodes.new('ShaderNodeOutputMaterial')
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = layer; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(picture(file)); d = nt.nodes.new('ShaderNodeBsdfDiffuse'); o = nt.nodes.new('ShaderNodeOutputMaterial')
     nt.links.new(u.outputs[0], t.inputs[0]); nt.links.new(t.outputs[0], d.inputs[0]); nt.links.new(d.outputs[0], o.inputs[0]); return m
-wall, print_ = paint('low', 'albedo.webp', 'UVMap'), paint('low_art', 'art.webp', 'UVMap.002')
+wall, print_ = paint('low', 'albedo', 'UVMap'), paint('low_art', 'art', 'UVMap.002')
 for o in new:
     kind = o.name.split('__')[0] if '__' in o.name else ''
     if kind and not kind.startswith('part_'): bpy.data.objects.remove(o); continue      # lamps, screens and panes give no shadow
@@ -53,11 +55,11 @@ for x, z, r, n in ((-.95, 1.98, .26, 34), (.52, 1.90, .24, 30), (-.25, 2.06, .20
         b.faces.new([b.verts.new(c + d * l * u + q * l * v) for u, v in ((-1, 0), (-.3, .42), (.4, .34), (1, 0), (.4, -.34), (-.3, -.42))])
 me = bpy.data.meshes.new('boughs'); b.to_mesh(me); b.free(); sc.collection.objects.link(bpy.data.objects.new('boughs', me))
 
-p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = os.environ.get('DEVICE', 'METAL'); p.get_devices()
+p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = os.environ.get('DEVICE', 'METAL' if sys.platform == 'darwin' else 'OPTIX'); p.get_devices()
 for d in p.devices: d.use = d.type == p.compute_device_type
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'GPU'; sc.cycles.max_bounces = 5; sc.cycles.use_denoising = False; sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0; bake = sc.render.bake; bake.margin_type = 'EXTEND'; bake.use_clear = True; bake.margin = max(3, LP // 512)
 def run(name, on, parts, spp):
-    img = bpy.data.images.new(name, LP, LP, float_buffer=True, alpha=False); img.colorspace_settings.name = 'Linear'
+    img = bpy.data.images.new(name, LP, LP, float_buffer=True, alpha=False); img.colorspace_settings.name = LINEAR
     for m in (wall, print_): n = m.node_tree.nodes.get('BAKE') or m.node_tree.nodes.new('ShaderNodeTexImage'); n.name = 'BAKE'; n.image = img; m.node_tree.nodes.active = n
     for o in (sun, glow): o.hide_render = o != on
     sc.cycles.samples = spp; bpy.ops.object.select_all(action='DESELECT'); room.select_set(True); bpy.context.view_layer.objects.active = room; bpy.ops.object.bake(type='DIFFUSE', pass_filter=parts); path = os.path.join(OUT, name + '.exr'); img.filepath_raw = path; img.file_format = 'OPEN_EXR'; img.save(); log('baked', name)

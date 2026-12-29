@@ -36,7 +36,7 @@ python3 publish.py /tmp/bake
 
 `bake.py -- 1024 512 4 /tmp/bake` makes a rough version in about two minutes.
 
-The light of the afternoon and of the early morning is baked separately, onto the published room. Do this after every bake, with the same `room.blend` (about 2 minutes each):
+The light of the afternoon and of the early morning is baked separately, onto the published room. A bake on the cluster includes it. After a bake on the Mac, do this with the same `room.blend` (about 2 minutes each):
 
 ```bash
 $B -b room.blend --python bake_sun.py -- late 2048 48 /tmp/sun && $B -b room.blend --python bake_sun.py -- dawn 2048 48 /tmp/sun && python3 publish.py sun /tmp/sun
@@ -58,7 +58,7 @@ Then, after every `build_room.py`:
 HPC_HOST=jubail HPC_SSH="-S $HOME/.ssh/jubail.sock" hpc/bake.sh /tmp/bake && python3 publish.py /tmp/bake
 ```
 
-- `bake.sh` sends `room.blend` and `bake.py` to a new folder in `/scratch/$USER/room-bake` and starts `bake.sbatch`: one job that unwraps on the CPU, runs the light passes in four processes on the same GPU, and exports.
+- `bake.sh` sends `room.blend` and `bake.py` to a new folder in `/scratch/$USER/room-bake` and starts `bake.sbatch`: one job that unwraps on the CPU, runs the light passes in four processes on the same GPU, exports, and bakes the low sun onto the result.
 - The cluster has Blender 4.1. It ships no ready-made code for the A100, so the very first bake spent 4.5 minutes compiling it. The result is kept in `room-bake/cache`. If that is lost, or the GPU driver changes, one bake is slow again.
 - Every bake leaves about 0.6 GB in its folder there. Delete old ones now and then, but keep `cache`.
 
@@ -76,7 +76,7 @@ The loading screen sketches the room before it arrives. After moving large thing
 - The room opens at the time of day it is in Abu Dhabi, worked out from sunrise and sunset in `src/components/Room/daytime.js`, and follows it until somebody picks another time.
 - The view from the window is three flat sheets behind the glass: the houses, bushes, and the tree. `streetFragment` in `shaders.js` looks each up where the line of sight meets it, so they shift as the room turns, sways the leaves and adds snow, rain and night. Dusk and afternoon share one mask (`street_mask`): what is solid, and where snow settles. `python3 art_src/street.py <folder>` previews it from two places. Sizes and distances are in `LAYERS`, and repeated in the shader.
 - A corkboard card is a drawing in `art_src/pins.py`, a place on the board in `props.py` and a link in `src/data/pinnedProjects.js`, all under the same name.
-- `with sway(...)` and `with breathe(...)` store how much each point moves; `with part(name, pivot)` exports a piece that moves by itself (clock hands, record, football, basketball and its net, and the paper planes with their threads: `src/ComicRoom/Net.js` and `PaperPlanes.js`).
+- `with sway(...)` and `with breathe(...)` store how much each point moves; `with part(name, pivot)` exports a piece that moves by itself (clock hands, record, football, basketball and its net, and the paper planes with their threads, and the blades and paper strips of the fan: `src/ComicRoom/Net.js`, `PaperPlanes.js` and `Fan.js`).
 - `spot(name, lo, hi, cam, look)` marks something clickable. What a click does lives in `src/components/Room/RoomHero.js`.
 - Glowing things are `glow(kind, ...)` with `emit='<kind>__<group>'`. Lamps are listed under `glow` in `room.js`; the window (`city`, after the first view it had), skylight (`sky`), Macintosh (`screen`) and television (`tv`) have their own shaders. The game on the television is `src/ComicRoom/TvScreen.js`.
 - The first version of this room is on the branch `feature/cozy-room-v1`.

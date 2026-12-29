@@ -506,3 +506,34 @@ def football(r=.108):
             for i in range(n_): j = (i + 1) % n_; b2.faces.new([c0, m1[i], m1[j]]); b2.faces.new([m1[i], m2[i], m2[j], m1[j]])
         bmesh.ops.recalc_face_normals(b2, faces=b2.faces); add(b2, mat(c, .08), local=L((0, 0, 0), (.5, .3, .8)), oid=880 + five)
     bm.free(); ball(r * .963, (0, 0, 0), mat('#4a4264'), seg=14, oid=882)
+def tablefan(c='#7fccb8', c2='#ffcf5c'):
+    """Small desk fan, .32 m tall, blowing towards -y. The blades turn on the website, and the paper strips are modelled straight out in the wind (src/ComicRoom/Fan.js bends them)."""
+    body, wire = mat(c, .08), mat('#eef1f8', .02); H = .205
+    lathe([(0, 0), (.066, 0), (.068, .006), (.062, .016), (.030, .024), (.014, .034), (.011, .050), (.011, H - .030), (0, H - .030)], (0, 0, 0), body, seg=24, boost=1.4, oid=991); cyl(.0085, .0085, .008, (.022, -.044, .020), mat(RED, 0), (.25, 0, 0), 12, .0015, boost=1.6); cyl(.0060, .0060, .006, (-.020, -.046, .019), mat(CREAM, 0), (.25, 0, 0), 10, boost=1.6)
+    with at(0, 0, H, -.10, 0, 0):      # looks up a little
+        lathe([(0, -.030), (.026, -.030), (.034, -.022), (.036, 0), (.033, .024), (.020, .036), (0, .039)], (0, .048, 0), body, (-pi / 2, 0, 0), 20, boost=1.4, oid=991); cyl(.012, .013, .05, (0, .040, -.030), body, seg=12, oid=991)
+        rim = [(.108 * math.cos(a), .108 * math.sin(a)) for a in [2 * pi * i / 32 for i in range(32)]]; tube([(x, -.012, z) for x, z in rim], .0038, body, 6, True, boost=1.4, oid=992)
+        for side, prof in ((-1, ((.018, -.050), (.062, -.047), (.094, -.034), (.108, -.012))), (1, ((.030, .022), (.066, .019), (.096, .008), (.108, -.012)))):
+            for i in range(18 if side < 0 else 12): a = 2 * pi * (i + .5) / (18 if side < 0 else 12); tube([(r * math.cos(a), y, r * math.sin(a)) for r, y in prof], .0011, wire, 4, boost=1.6, oid=993)
+            r, y = prof[1]; tube([(r * math.cos(a), y, r * math.sin(a)) for a in [2 * pi * i / 24 for i in range(24)]], .0011, wire, 4, True, boost=1.6, oid=993)
+        cyl(.021, .019, .006, (0, -.052, 0), body, (pi / 2, 0, 0), 18, .0015, boost=1.4); cyl(.0085, .0085, .003, (0, -.0562, 0), mat(c2, 0), (pi / 2, 0, 0), 12, boost=1.6)
+        with part('blades', (0, -.012, 0)):
+            cyl(.019, .017, .024, (0, -.014, 0), mat('#ff9a4a', .04), (pi / 2, 0, 0), 16, .003, boost=1.6, oid=994)
+            for k in range(3): sheet(lambda u, v: ((.014 + .080 * u) * math.cos(2.094 * k + (v - .5) * (1.05 + .35 * math.sin(pi * u)) + .25 * u), -.012 + (v - .5) * (.026 - .008 * u), (.014 + .080 * u) * math.sin(2.094 * k + (v - .5) * (1.05 + .35 * math.sin(pi * u)) + .25 * u)), 5, 5, mat(c2, .05), .0016, boost=1.6, oid=995)
+        tie = Vector((0, -.0545, .004)); hot = [lib._stack[-1] @ tie, lib._stack[-1].to_3x3() @ Vector((0, -1, 0))]
+        for i, (x, l, k) in enumerate(((-.060, .125, PINK), (-.030, .150, TEAL), (0, .135, WHITE), (.030, .155, RED), (.060, .120, '#8f6be0'))):
+            y0 = -.0485 - (.006 if abs(x) < .025 else 0); ball(.0032, (x, y0, tie.z), mat(k, 0), seg=6, boost=1.6)
+            with part('strips', tie): sheet(lambda u, v: (x + (.5 - u) * .0115, tie.y - v * l, tie.z), 1, 9, mat(k, .03), boost=1.8, keep=True, smooth=False, oid=1100 + i, name='strip')
+    return hot
+def airliner():
+    """Display model of a passenger jet on a stand, .40 m long, nose towards +x."""
+    white, grey, tail = mat('#f6f4ee', .04), mat('#c9d0e4', .06), mat('#e2443f', .05)
+    lathe([(0, 0), (.046, 0), (.046, .010), (.040, .016), (0, .016)], (0, 0, 0), wn('x'), seg=24); box((.034, .0015, .010), (0, -.0462, .006), mat(BRASS, 0), 0); tube([(-.006, 0, .014), (-.006, 0, .060), (.002, 0, .118)], .0042, mat(BRASS), 8)
+    with at(0, 0, .138, 0, -.13, 0):
+        lathe([(0, -.200), (.005, -.198), (.011, -.170), (.0190, -.125), (.0235, -.080), (.0240, 0), (.0240, .115), (.0225, .145), (.0170, .172), (.0085, .192), (0, .200)], (0, 0, 0), white, (0, pi / 2, 0), 20, boost=1.3, oid=1201)
+        for s in (-1, 1):
+            box((.225, .0016, .0050), (.022, s * .0236, .0068), mat(INK, 0), 0, oid=1202); box((.250, .0016, .0065), (.012, s * .0236, -.0040), tail, 0, oid=1203); box((.016, .012, .0075), (.1655, s * .0095, .0135), mat(INK, 0), .002, (0, .42, s * -.35), oid=1202)
+            with at(0, 0, -.012, s * .09, 0, 0): prism([(.052, 0), (-.046, 0), (-.050, .070), (-.098, .185), (-.074, .185)], .0055, (0, 0, s * .00275), grey, (-s * pi / 2, 0, 0), .0012, boost=1.2, oid=1204); prism([(-.074, 0), (-.098, 0), (-.112, .026), (-.100, .026)], .003, (0, s * .185 - .0015, .001), tail, oid=1205)
+            with at(0, 0, .008, s * .10, 0, 0): prism([(-.146, 0), (-.182, 0), (-.206, .072), (-.190, .072)], .004, (0, 0, s * .002), grey, (-s * pi / 2, 0, 0), .001, boost=1.2, oid=1206)
+            cyl(.0125, .0105, .046, (.018, s * .072, -.022), mat('#3f6fc4', .05), (0, -pi / 2, 0), 14, .0015, boost=1.4, oid=1207); cyl(.0095, .0095, .002, (.0405, s * .072, -.022), mat(INK, 0), (0, pi / 2, 0), 12, oid=1202); box((.030, .004, .014), (.004, s * .072, -.012), grey, .001, oid=1204)
+        prism([(-.128, .016), (-.186, .012), (-.214, .088), (-.188, .088)], .0045, (0, -.00225, 0), tail, bevel=.001, boost=1.3, oid=1208); prism([(-.1665, .048), (-.1995, .048), (-.2055, .064), (-.1758, .064)], .0052, (0, -.0026, 0), mat(YELLOW, 0), boost=1.3, oid=1209)

@@ -10,6 +10,7 @@ import Floaters from './Floaters';
 import Mirror from './Mirror';
 import { breathe, opening } from './framing';
 import Net from './Net';
+import Fan from './Fan';
 import PaperPlanes from './PaperPlanes';
 import Hoops from './games/Hoops';
 import Pigeon from './Pigeon';
@@ -246,9 +247,9 @@ export default class ComicRoom {
     }
     this.scene.add(gltf.scene);
 
-    const sconce = info.spots.sconce, mid = sconce.min.map((v, i) => (v + sconce.max[i]) / 2);
+    const lamp = info.spots.floorlamp, mid = lamp.min.map((v, i) => (v + lamp.max[i]) / 2);
     this.globeFill = { value: 0 };
-    this.globe = new Globe(info.globeBall, map, { ...common, uFade: { value: 1 }, uOn: { value: 1 }, uSeed: { value: 0.47 }, uLampPos: { value: vec3(mid) }, uFocused: this.globeFill });
+    this.globe = new Globe(info.globeBall, map, { ...common, uFade: { value: 1 }, uOn: { value: 1 }, uSeed: { value: 0.47 }, uLampPos: { value: vec3(mid) }, uFocused: this.globeFill }, info.spots.globe);
     this.scene.add(this.globe.root);
     this.steam = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.2).translate(0, 0.1, 0), shader(steamFragment, { ...common, uFade: { value: 1 }, uOn: { value: 1 }, uSeed: { value: 1 } }));
     this.steam.position.set(...info.steam.c);
@@ -263,6 +264,7 @@ export default class ComicRoom {
     const lying = this.parts.hoopball?.[0].position.toArray();
     if (lying) { this.hoops = new Hoops(info.rim.c, lying, lying[1]); this.hoops.steady = this.reduceMotion; }
     if (this.parts.net) this.net = new Net(this.parts.net);
+    if (this.parts.strips) { this.fan = new Fan(this.parts.blades, this.parts.strips, info.breeze); this.fan.update(9, this.goal.fan, 0); }
     const [height, slope, from, to] = info.walls.C;
     this.planes = new PaperPlanes(this.parts, (x) => height + slope * (THREE.MathUtils.clamp(x, from, to) - from));
     this.scene.updateMatrixWorld(true);
@@ -283,7 +285,12 @@ export default class ComicRoom {
 
   // ------------------------------------------------------------ what the page can ask for
   /** Changes lights, weather or time of day: set({ night: 1, rain: 0 }) */
-  set(next) { Object.assign(this.goal, next); this.flipSwitch(); this.wake(); }
+  set(next) {
+    Object.assign(this.goal, next);
+    this.flipSwitch();
+    if (this.reduceMotion) this.fan?.update(9, this.goal.fan, 0); // on or off, but nothing turns
+    this.wake();
+  }
 
   /** The switch by the door follows the fairy lights, whatever turned them on or off. */
   flipSwitch() { this.turn('rocker', 'x', this.goal.fairy > 0.5 ? 0.17 : -0.17); }
@@ -695,6 +702,7 @@ export default class ComicRoom {
   /** Small things that move on their own. */
   live(dt) {
     this.mac.update(dt);
+    this.fan?.update(dt, this.goal.fan, this.time);
     if (!this.tv.active) this.tv.update(dt);
     this.lit = +BLINK[this.rhythm || 0][Math.floor(Math.max(0, this.time - (this.blinkFrom || 0)) * (this.rhythm === 2 ? 5 : 1.6)) % BLINK[this.rhythm || 0].length];
     this.sleepy = (this.sleepy ?? 1) - dt;

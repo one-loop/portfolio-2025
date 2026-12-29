@@ -21,7 +21,7 @@ const TIMES = [['dawn', 'Early morning', Sunrise], ['day', 'Midday', Sun], ['lat
 const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
 const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', board: 'See my projects', skylight: 'Look up', cities: 'See the posters', polaroids: 'See my photos', hoop: 'Shoot some hoops' };
-const LABELS = { ...STOPS, ps2: STOPS.tv, ac: 'Air conditioner', hoopball: STOPS.hoop, floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi', plane: 'Pull the plane' };
+const LABELS = { ...STOPS, ps2: STOPS.tv, ac: 'Air conditioner', hoopball: STOPS.hoop, floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi', plane: 'Pull the plane', fan: 'Fan', jet: 'Model airplane' };
 // The games on the television: button, how to play, and what a click on the picture does.
 const GAMES = {
   penalties: { name: 'Penalties', how: 'Stop the target where you want the ball to go. Five penalties each round.', action: 'Shoot' },
@@ -71,6 +71,7 @@ export default function RoomHero() {
   const [music, setMusic] = useState(false);
   const [beat, setBeat] = useState(false);
   const [cooling, setCooling] = useState(true); // the air conditioner
+  const [fanning, setFanning] = useState(true); // the fan on the desk
   const [hoops, setHoops] = useState({ streak: 0, best: 0 });
   const [game, setGame] = useState('penalties');
   const [photos, setPhotos] = useState([]); // places on the polaroids
@@ -131,6 +132,7 @@ export default function RoomHero() {
         setTime(kept.current.hour);
         setOn({ lamps: goal.lamps, fairy: goal.fairy, bedside: goal.bedside, neon: goal.neon });
         setCooling(!!goal.ac);
+        setFanning(!!goal.fan);
         const month = new Date().getMonth();
         if (!kept.current.weather) {
           const season = month === 11 || month === 0 ? 'snow' : 'rain'; // snow around the new year
@@ -175,18 +177,19 @@ export default function RoomHero() {
   /** Picked by hand, so the room stops following the clock, until the pick is what the clock says anyway. */
   const pickTime = (next) => { if (room()) room().picked = next !== hourNow(); chooseTime(next); };
   const chooseWeather = (w) => { if (room()) room().weatherBefore = null; setWeather(w); if (room()) room().weather = w; room()?.set({ rain: +(w === 'rain'), snow: +(w === 'snow') }); sound.current?.set({ weather: w }); };
-  const tune = ({ audible: a = audible, music: m = music, beat: b = beat, cooling: c = cooling }) => {
+  const tune = ({ audible: a = audible, music: m = music, beat: b = beat, cooling: c = cooling, fan: f = fanning }) => {
     if (a && !sound.current) sound.current = new Sound();
-    sound.current?.set({ weather, music: m, drums: b, cooling: c });
+    sound.current?.set({ weather, music: m, drums: b, cooling: c, fan: f });
     if (a !== audible) { if (a) sound.current.start(); else sound.current.stop(); }
-    setAudible(a); setMusic(m); setBeat(b); setCooling(c);
-    room()?.set({ ac: +c });
+    setAudible(a); setMusic(m); setBeat(b); setCooling(c); setFanning(f);
+    room()?.set({ ac: +c, fan: +f });
     room()?.play(a && m, a && b);
   };
   // Music needs sound, so starting a record also turns the sound on.
   const toggleMusic = () => tune(audible && music ? { music: false } : { audible: true, music: true });
   const toggleBeat = () => tune(audible && beat ? { beat: false } : { audible: true, beat: true });
   const toggleCooling = () => { tune(cooling ? { cooling: false } : { audible: true, cooling: true, music: audible && music, beat: audible && beat }); sound.current?.play('beep'); };
+  const toggleFan = () => { tune({ fan: !fanning }); sound.current?.play('click'); };
   const toggleSound = () => tune(audible ? { audible: false } : { audible: true, music: true });
 
   useEffect(() => {
@@ -240,7 +243,7 @@ export default function RoomHero() {
       say(what === 'in' ? { rim: 'it dropped in!', board: 'off the board!' }[touched] || 'swish!' : { rim: 'off the rim', board: 'so close' }[touched] || 'airball', at);
     },
     hover: (name, detail, at) => {
-      const text = !name ? null : name === 'clock' ? `${spokenTime()} in ${currentDetails.cityLong}` : name === 'pin' ? places[detail]?.name : name === 'screen' ? null : name === 'game' ? GAMES[game].action : name === 'ac' ? `${LABELS.ac}: ${cooling ? 'on' : 'off'}` : LABELS[name]; // cards have their own note
+      const text = !name ? null : name === 'clock' ? `${spokenTime()} in ${currentDetails.cityLong}` : name === 'pin' ? places[detail]?.name : name === 'screen' ? null : name === 'game' ? GAMES[game].action : name === 'ac' ? `${LABELS.ac}: ${cooling ? 'on' : 'off'}` : name === 'fan' ? `${LABELS.fan}: ${fanning ? 'on' : 'off'}` : LABELS[name]; // cards have their own note
       setPointed(name === 'card' ? detail : null);
       setTapped(0);
       setHover(text || null);
@@ -261,6 +264,8 @@ export default function RoomHero() {
       if (name === 'clock') { say(`${spokenTime()} in ${currentDetails.cityLong}`, at); return; }
       if (name === 'game') { room().tv.tap(...detail); return; }
       if (name === 'ac') { toggleCooling(); setHover(`${LABELS.ac}: ${cooling ? 'off' : 'on'}`); return; }
+      if (name === 'fan') { toggleFan(); setHover(`${LABELS.fan}: ${fanning ? 'off' : 'on'}`); return; }
+      if (name === 'jet') { say('now boarding!', at); return; }
       if (name === 'hoopball') { go('hoop'); return; }
       if (name === 'ps2') { go('tv'); return; }
       if (STOPS[name]) go(name);
@@ -326,7 +331,7 @@ export default function RoomHero() {
 
   return (
     <div className={`room ${focus ? `room-close room-${focus}` : ''} ${covered ? 'room-covered' : ''}`}>
-      <div ref={stage} className="room-stage" role="img" aria-label="3D comic-style bedroom: a bed under a wide window with a leafy tree and an apartment house outside, a desk with an old Macintosh, a globe and a half-built circuit, a corkboard of projects, walls of books, an old television with a game console, film and travel posters, a skylight, plants and a sleeping cat." />
+      <div ref={stage} className="room-stage" role="img" aria-label="3D comic-style bedroom: a bed under a wide window with a leafy tree and an apartment house outside, a desk with an old Macintosh, a small fan with paper strips and a half-built circuit, a globe at the foot of the bed, a corkboard of projects, walls of books, an old television with a game console, film and travel posters, a skylight, plants and a sleeping cat." />
       {failed && <img className="room-still" src="/room-cozy/still.webp" alt="" />}
 
       <div className="room-intro" aria-hidden={focus ? 'true' : undefined}>

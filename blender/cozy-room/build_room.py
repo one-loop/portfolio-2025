@@ -124,11 +124,16 @@ with at(lying[0], lying[1], .541, 0, 0, lying[2]): card(.19, .285, (0, 0, .004),
 cx, cy, cz = -.80, -.272, .64; box((.86, .34, cz), (cx, cy, cz / 2), mat(NAVY, .16), .008); box((.90, .37, .028), (cx, cy, cz + .012), wn('x'), .005)
 for s in (-1, 1): box((.40, .014, .54), (cx + s * .21, cy - .172, .33), mat('#2d3568', .14), .006); cyl(.010, .010, .02, (cx + s * .04, cy - .186, .38), mat(BRASS), (pi / 2, 0, 0), 8)
 card(.13, .088, (cx + .30, cy - .181, .50), pic('hello'), (0, .08, 0), depth=.001, boost=1.4); card(.11, .11, (cx + .17, cy - .181, .27), pic('record2'), (0, -.2, 0), depth=.001); card(.10, .10, (cx + .31, cy - .181, .20), pic('stickers', (.68, .55, .98, .98)), (0, .15, 0), depth=.001, boost=1.4)
-ct = cz + .026; z = stack(-.745, cy + .02, ct, 2, 61, .92); card(.15, .225, (-.52, cy - .02, ct + .003), pic('comic3'), (-pi / 2, 0, .3), depth=.004, boost=1.3)
-with at(-.965, cy + .035, ct, 0, 0, -.35, .98): dallah()
-salt = Vector((-1.135, cy - .02, ct)); cyl(.06, .055, .03, salt + Vector((0, 0, .015)), wn('x'), seg=12); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.072)
+ct = cz + .026; z = stack(-.530, cy + .01, ct, 2, 61, .92); card(.15, .225, (-.530, cy + .005, z + .0046), pic('comic3'), (-pi / 2, 0, .3), depth=.004, boost=1.3)
+with at(-.885, cy - .085, ct, 0, 0, .30, .98): dallah()
+salt = Vector((-.795, cy + .075, ct)); cyl(.06, .055, .03, salt + Vector((0, 0, .015)), wn('x'), seg=12); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.072)
 for v in bm.verts: v.co *= 1 + .22 * noise.noise(v.co * 22); v.co.z *= 1.35
-add(bm, glow('bedside', '#ff9a5c', 4), local=L(salt + Vector((0, 0, .115))), smooth=False, emit='bedside__core'); spot('salt', (-1.215, cy - .10, ct), (-1.055, cy + .07, ct + .22))
+add(bm, glow('bedside', '#ff9a5c', 4), local=L(salt + Vector((0, 0, .115))), smooth=False, emit='bedside__core'); spot('salt', (-.875, cy - .005, ct), (-.715, cy + .155, ct + .22))
+
+# globe (the map itself is drawn by the website so it can spin)
+GX, GY, GR = -1.085, cy + .02, .125; GC = Vector((GX, GY, ct + .205)); tl = math.radians(23.4)
+lathe([(0, 0), (.080, 0), (.076, .016), (.026, .026), (.014, .036), (.012, .060), (0, .062)], (GX, GY, ct), wn('x'), seg=20); arc = [GC + Vector(((GR + .016) * math.sin(a + tl), 0, (GR + .016) * math.cos(a + tl))) for a in [pi * i / 14 for i in range(15)]]; tube(arc, .0055, mat(BRASS), 6); [cyl(.009, .009, .02, GC + Vector((s * (GR + .010) * math.sin(tl), 0, s * (GR + .010) * math.cos(tl))), mat(BRASS), (0, tl, 0), 8) for s in (-1, 1)]
+gl = ball(GR, GC, mat('#2f7ac8'), seg=32); objs.remove(gl); gl['proxy'] = 1; hot['globeBall'] = dict(c=tuple(GC), r=GR, tilt=tl); spot('globe', (GX - .14, GY - .14, ct), (GX + .15, GY + .14, ct + .35), (GX + .34, GY - .73, ct + .44), (GX, GY, ct + .20))
 
 # ============================================================ desk
 dx0, dx1, dy0, dy1, dz = -.22, 1.24, 1.17, 1.84, .74; dc, dm = (dx0 + dx1) / 2, (dy0 + dy1) / 2
@@ -147,10 +152,9 @@ with at(MX, MY, dz, 0, 0, -.10, MS):
 with at(MX + .02, MY - .155, dz, 0, 0, .03, 1.05): keyboard()
 with at(MX + .275, MY - .14, dz, 0, 0, -.2, 1.05): mouse()
 tube([(MX + .275, MY - .09, dz + .02), (MX + .28, MY + .02, dz + .006), (MX + .21, MY + .14, dz + .006)], .003, mat('#b3a688'), 4)
-# globe (the map itself is drawn by the website so it can spin)
-GX, GY, GR = 1.02, 1.53, .125; GC = Vector((GX, GY, dz + .205)); tl = math.radians(23.4)
-lathe([(0, 0), (.080, 0), (.076, .016), (.026, .026), (.014, .036), (.012, .060), (0, .062)], (GX, GY, dz), wn('x'), seg=20); arc = [GC + Vector(((GR + .016) * math.sin(a + tl), 0, (GR + .016) * math.cos(a + tl))) for a in [pi * i / 14 for i in range(15)]]; tube(arc, .0055, mat(BRASS), 6); [cyl(.009, .009, .02, GC + Vector((s * (GR + .010) * math.sin(tl), 0, s * (GR + .010) * math.cos(tl))), mat(BRASS), (0, tl, 0), 8) for s in (-1, 1)]
-gl = ball(GR, GC, mat('#2f7ac8'), seg=32); objs.remove(gl); gl['proxy'] = 1; hot['globeBall'] = dict(c=tuple(GC), r=GR, tilt=tl); spot('globe', (GX - .14, GY - .14, dz), (GX + .15, GY + .14, dz + .35), (GX - .02, GY - .80, dz + .32), (GX, GY, dz + .20))
+# fan with paper strips
+with at(1.02, 1.55, dz, 0, 0, -.34, 1.06): blow = tablefan(); hot['breeze'] = dict(c=tuple(blow[0]), to=[blow[1].x, blow[1].z, -blow[1].y])      # where the strips are tied and which way they fly, the latter as the website counts
+spot('fan', (.89, 1.38, dz), (1.15, 1.64, dz + .35))
 # lamp and the rest of the desk
 tube([(.20, 1.75, dz + .01), (.20, 1.75, dz + .36), (.18, 1.71, dz + .47), (.14, 1.62, dz + .52), (.09, 1.53, dz + .50), (.07, 1.48, dz + .46)], .009, mat(INK), 6); lathe([(0, 0), (.065, 0), (.06, .016), (0, .02)], (.20, 1.75, dz), mat(INK), seg=14)
 dl = Vector((.06, 1.45, dz + .42)); lathe([(.014, .06), (.026, .055), (.066, -.03), (.061, -.03), (.02, .045)], dl, mat('#c8323f'), (.40, .30, 0), 16); ball(.027, dl + Vector((-.004, -.012, -.02)), glow('lamps', '#ffe6a8', 5), seg=10, emit='lamps__core'); spot('desklamp', (-.03, 1.36, dz + .35), (.24, 1.79, dz + .54))
@@ -281,7 +285,8 @@ with group('S'):
     with at(0, Y0, 0, 0, 0, pi):   # facing +y; local x runs right to left
         P = lambda *a, **k: poster(*a, y=-.002, **k); q0 = 1.13
         box((.78, .36, 2.05), (q0, -.185, 1.025), dk('z'), .008); [box((.365, .016, 1.90), (q0 + s * .19, -.372, 1.05), wood('#3a4478', 'z'), .006) for s in (-1, 1)]; [cyl(.007, .007, .14, (q0 + s * .03, -.395, 1.05), mat(BRASS), seg=8) for s in (-1, 1)]
-        box((.40, .28, .20), (q0 - .14, -.18, 2.16), mat('#7b4a62'), .01); stack(q0 + .24, -.18, 2.055, 4, 500)
+        box((.38, .28, .20), (q0 + .195, -.18, 2.15), mat('#7b4a62'), .01); stack(q0 + .195, -.18, 2.25, 4, 500)
+        with at(q0 - .246, -.268, 2.05, 0, 0, pi + .60, 1.18): airliner()
         with at(q0 - .19, -.383, 0): P(.25, 0, 1.48, 'city_colombo', tilt=.02)
         box((.62, .025, .07), (.328, -.012, 1.70), wd('x'), .004)
         for x in (.125, .530): cyl(.008, .008, .05, (x, -.045, 1.70), mat(INK), (pi / 2, 0, 0), 8); ball(.011, (x, -.072, 1.70), mat(INK), seg=8)
@@ -298,6 +303,7 @@ with group('S'):
         for z in (.30, 1.05, 1.80): box((.012, .008, .08), (-.327, -.040, z), mat(BRASS), 0)
         with at(0, -.035, 1.565): hoop()
         poster(.33, .02, 2.40, 'car_skyline', y=-.002, tilt=-.015); poster(.105, -.15, .98, 'hello', y=-.048, tilt=.06, tape=False)
+spot('jet', (-1.12, Y0 + .02, 2.05), (-.68, Y0 + .42, 2.34))
 RIM = Vector((DX, Y0 + .17, 1.565)); hot['rim'] = dict(c=tuple(RIM)); spot('hoop', (DX - .21, Y0 + .03, 1.42), (DX + .21, Y0 + .28, 1.84), (.12, .62, 1.38), (DX, Y0, 1.22))
 
 # ============================================================ floor

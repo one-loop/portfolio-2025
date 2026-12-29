@@ -36,10 +36,10 @@ const room = {
   // Things you can touch, and the wall each hangs on. A spot is ignored while its wall is dissolved.
   spots: {
     window: 'N', boombox: 'N', clock: 'N', neon: 'N', sconce: 'N', polaroids: 'N', board: 'N', tuktuk: 'N', ac: 'N', cities: 'W', hoop: 'S', fairyswitch: 'S', skylight: 'C',
-    mac: 'core', globe: 'core', turntable: 'core', desklamp: 'core', salt: 'core', cat: 'core', ball: 'core', tv: 'core', ps2: 'core', floorlamp: 'core', hoopball: 'core', circuit: 'core',
+    mac: 'core', globe: 'core', turntable: 'core', desklamp: 'core', salt: 'core', cat: 'core', ball: 'core', tv: 'core', ps2: 'core', floorlamp: 'core', hoopball: 'core', circuit: 'core', fan: 'core', jet: 'S',
   },
   pigeonDepth: -1.963, // between the window frame and the glass
   polaroids: { size: [3072, 3936], rect: [2124, 2660, 800, 240], order: [1, 3, 0, 2] }, // where they are in the artwork (atlas.json), and in which order they hang on the wall, left to right
-  start: { night: 0, day: 0, low: 0, dawn: 0, lamps: 1, fairy: 1, bedside: 1, neon: 1, ac: 1, comic: 1, rain: 1, snow: 0 },
+  start: { night: 0, day: 0, low: 0, dawn: 0, lamps: 1, fairy: 1, bedside: 1, neon: 1, ac: 1, fan: 1, comic: 1, rain: 1, snow: 0 },
 };
 export default room;

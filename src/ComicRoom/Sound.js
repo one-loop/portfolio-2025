@@ -1,4 +1,4 @@
-// Everything you hear is made here: rain on the window, a crackling record with slow chords, a purring cat, a humming air conditioner.
+// Everything you hear is made here: rain on the window, a crackling record with slow chords, a purring cat, a humming air conditioner, a small fan.
 const CHORDS = [[220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [130.81, 196, 246.94, 329.63], [146.83, 196, 220, 293.66]]; // Am7 Fmaj7 Cmaj7 Dsus
 const SCALE = [440, 523.25, 587.33, 659.25, 783.99, 880];
 const BEAT = 60 / 66;
@@ -9,6 +9,7 @@ export default class Sound {
     this.music = false;
     this.drums = false;
     this.cooling = false;
+    this.fan = false;
   }
 
   get on() { return !!this.ctx && this.playing; }
@@ -62,6 +63,9 @@ export default class Sound {
     lfo.frequency.value = 0.07; depth.gain.value = 140; lfo.connect(depth).connect(this.wind.filter.frequency); lfo.start();
     // the air conditioner: a low mains hum under a soft rush of air
     this.air = this.loop(buf, 'lowpass', 430, 0.3);
+    this.breeze = this.loop(buf, 'bandpass', 540, 0.6);
+    const blades = ctx.createOscillator(), flap = ctx.createGain(); // the paper strips flutter in it
+    blades.frequency.value = 9; flap.gain.value = 90; blades.connect(flap).connect(this.breeze.filter.frequency); blades.start();
     this.hum = ctx.createGain(); this.hum.gain.value = 0; this.hum.connect(this.master);
     [[60, 0.28], [120, 0.32], [120.6, 0.2], [180, 0.12], [240, 0.08]].forEach(([f, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = v; o.connect(g).connect(this.hum); o.start(); });
     this.band = ctx.createGain();
@@ -87,6 +91,7 @@ export default class Sound {
     to(this.rain.gain, weather === 'rain' ? 0.1 : 0); to(this.taps.gain, weather === 'rain' ? 0.27 : 0);
     to(this.wind.gain, weather === 'snow' ? 0.15 : weather === 'clear' ? 0.085 : 0.06);
     to(this.dust.gain, music ? 0.35 : 0); to(this.band.gain, music ? 0.5 : 0); to(this.kit.gain, drums ? 0.6 : 0);
+    to(this.breeze.gain, this.fan ? 0.045 : 0);
     to(this.air.gain, cooling ? 0.13 : 0); to(this.hum.gain, cooling ? 0.05 : 0);
   }
 

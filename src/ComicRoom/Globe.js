@@ -3,14 +3,20 @@ import { roomVertex, globeFragment, pinVertex, pinFragment } from './shaders';
 import places from './places';
 
 const RAD = Math.PI / 180;
-const REST = 1.05; // spin that shows Africa, Europe and the Middle East from the desk chair
+const REST = -1.85; // spin that shows Africa, Europe and the Middle East from the front
+const FRONT = new THREE.Vector3(0, 0, 1);
 const spot = (lat, lon) => new THREE.Vector3(Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.sin(lat * RAD), -Math.cos(lat * RAD) * Math.sin(lon * RAD));
 /** Closest equivalent of `a` to `b`, so the globe takes the short way round. */
 const near = (a, b) => b + THREE.MathUtils.euclideanModulo(a - b + Math.PI, Math.PI * 2) - Math.PI;
 
-/** The desk globe: spins by dragging, with a pin for every place. */
+/** The globe at the foot of the bed: spins by dragging, with a pin for every place. */
 export default class Globe {
-  constructor({ c, r, tilt }, map, uniforms) {
+  /** `cam` and `look` are the close-up, so a picked city turns to where the visitor is. */
+  constructor({ c, r, tilt }, map, uniforms, { cam, look }) {
+    const [x, y, z] = cam.map((v, i) => v - look[i]);
+    this.side = Math.atan2(x, z);
+    this.above = Math.atan2(y, Math.hypot(x, z));
+    this.across = new THREE.Vector3(Math.cos(this.side), 0, -Math.sin(this.side)); // the axis it tips around
     this.radius = r;
     this.root = new THREE.Group();
     this.root.position.set(...c);
@@ -36,7 +42,7 @@ export default class Globe {
 
   pose() {
     // Lean first, then spin around the leaning axis, so the axis stays on the brass arm until the visitor tips it.
-    this.root.quaternion.setFromEuler(new THREE.Euler(this.pitch, 0, -this.tilt * (1 - Math.min(1, Math.abs(this.pitch) * 1.2))));
+    this.root.quaternion.setFromAxisAngle(this.across, this.pitch).multiply(new THREE.Quaternion().setFromAxisAngle(FRONT, -this.tilt * (1 - Math.min(1, Math.abs(this.pitch) * 1.2))));
     this.ball.rotation.y = this.spin;
     this.root.updateMatrixWorld(true);
   }
@@ -51,7 +57,7 @@ export default class Globe {
   flyTo(i) {
     this.picked.value = i;
     const { lat, lon } = places[i];
-    this.goal = { spin: near(-(lon + 90) * RAD, this.spin), pitch: THREE.MathUtils.clamp(lat * RAD - 0.12, -0.9, 0.9) };
+    this.goal = { spin: near(-(lon + 90) * RAD + this.side, this.spin), pitch: THREE.MathUtils.clamp(lat * RAD - this.above, -0.9, 0.9) };
     this.velocity = 0;
   }
 
