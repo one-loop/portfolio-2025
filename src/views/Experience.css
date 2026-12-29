@@ -1,242 +1,196 @@
-.experience-list {
+/* The timeline on the Experience page. Titles and buttons are in ComicPage.css. */
+
+.cpage-experience { --comic: #8fd3ff; }
+
+.xp-list {
+  margin: 0;
+  padding: 0 var(--gutter) 110px;
+  list-style: none;
+}
+
+.xp-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 76px;
+  margin: 0;
+  padding-bottom: 38px;
+}
+
+.xp-item:last-child {
+  padding-bottom: 0;
+}
+
+/* the line down the page, with a marker for every job */
+.xp-item::before {
+  content: '';
+  position: absolute;
+  left: 227px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 244, 220, 0.22);
+}
+
+.xp-item:first-child::before { top: 32px; }
+.xp-item:last-child::before { bottom: auto; height: 32px; }
+
+.xp-item::after {
+  content: '';
+  position: absolute;
+  left: 220px;
+  top: 25px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  background: var(--job);
+  box-shadow: 0 0 0 2px var(--paper);
+  transform: rotate(45deg);
+}
+
+.xp-when {
+  padding-top: 21px;
+  text-align: right;
+}
+
+.xp-when p {
+  margin: 0;
+}
+
+.xp-date {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.xp-when .xp-where {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(242, 242, 242, 0.62);
+}
+
+.xp-now {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--job);
+  box-shadow: 2px 2px 0 var(--paper);
+  transform: rotate(-4deg);
+}
+
+.xp-panel {
+  margin-right: 8px;
+  padding: 24px 28px 26px;
+  border-radius: 4px;
+  background: rgb(23, 24, 32);
+  box-shadow: 0 0 0 2px var(--panel), 8px 8px 0 1px color-mix(in srgb, var(--job) 55%, var(--color-bg-primary));
+}
+
+.xp-panel h2 {
+  margin: 0;
+  font-family: 'New Spirit', serif;
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-align: left;
+  text-wrap: balance;
+  color: var(--color-text-primary);
+}
+
+.xp-company {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--job);
+}
+
+.xp-points {
+  display: grid;
+  gap: 10px;
+  max-width: 680px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  color: rgba(242, 242, 242, 0.76);
+}
+
+.xp-points li {
+  position: relative;
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.65;
+}
+
+.xp-points li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 9px;
+  width: 7px;
+  height: 7px;
+  background: var(--job);
+  transform: rotate(45deg);
+}
+
+.xp-points strong {
+  font-weight: 600;
+  color: var(--paper);
+}
+
+.xp-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xp-skills li {
+  margin: 0;
+  padding: 3px 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+@media (max-width: 900px) {
+  .xp-list { padding-bottom: 80px; }
+
+  .xp-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 0 0 40px 28px;
+  }
+
+  .xp-item::before { left: 5px; }
+  .xp-item::after { left: 0; top: 6px; }
+  .xp-item:first-child::before { top: 12px; }
+  .xp-item:last-child::before { height: 12px; }
+
+  .xp-when {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    margin-top: 24px;
-    z-index: 100;
-    gap: 20px;
-    padding: 0 16px;
-}
-
-@import '../styles/colors.css';
-
-.experience-item {
-    box-sizing: border-box;
-    background: rgba(18, 20, 28, 0.55);
-    box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-radius: 16px;
-    padding: 26px 34px;
-    color: var(--color-text-medium-gray);
-    display: flex;
-    flex-direction: row;
-    max-width: 860px;
-    width: 100%;
-    margin-bottom: 2px;
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
-}
-
-.experience-item:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 20px 45px -6px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.15);
-}
-
-/* Left column takes approximately 75% */
-.experience-left {
-    flex: 3;
-}
-
-/* Right column (date) takes approximately 25% */
-.experience-right {
-    flex: 1;
-    text-align: right;
-}
-
-.experience-role, .experience-company {
-    color: var(--color-text-light-gray);
-    font-size: 1.15rem;
-    font-family: 'New Spirit', serif;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    display: inline;
-}
-
-.experience-company {
-    color: var(--color-accent-cyan);
-    opacity: 0.9;
-}
-
-.experience-description {
-    margin-top: 14px;
-    margin-left: 18px;
-    margin-bottom: 16px;
-    font-size: 14.5px;
-    line-height: 1.65;
-    color: rgba(242, 242, 242, 0.72);
-}
-
-.experience-description li {
-    margin-bottom: 8px;
-}
-
-.experience-date {
-    text-transform: uppercase;
-    font-size: 12.5px;
-    font-weight: 500;
-    letter-spacing: 0.6px;
-    color: rgba(242, 242, 242, 0.45);
-}
-
-.experience-skills {
-    display: flex;
-    flex-direction: row;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-    font-size: 12px;
-    color: var(--color-text-light-gray);
-    margin-bottom: 4px;
-}
-
-.experience-skills span {
-    background: rgba(255, 255, 255, 0.05);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-radius: 9999px;
-    padding: 5px 14px;
-    font-weight: 500;
-    letter-spacing: 0.2px;
-    color: rgba(242, 242, 242, 0.85);
-    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.experience-skills span:hover {
-    background: rgba(255, 255, 255, 0.09);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
-    color: #ffffff;
-}
-
-.resume-wrapper {
-    width: 100%;
-    max-width: 860px;
-    margin-top: 32px;
-    position: relative;
-    display: flex;
-    flex-direction: column;
     align-items: center;
-    text-align: center;
-}
+    gap: 2px 12px;
+    padding: 0;
+    text-align: left;
+  }
 
-.resume-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    position: relative;
-    text-decoration: none;
-    color: #F2F2F2;
-    font-size: 1.2rem;
-    font-weight: 500;
-    transition: color 0.2s ease;
-    cursor: pointer;
-}
-
-.resume-doc-icon {
-    color: inherit;
-    stroke: currentColor;
-    vertical-align: middle;
-    transition: color 0.2s ease, transform 0.24s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.resume-link-text {
-    font-size: 16px;
-    color: inherit;
-    margin-right: 4px;
-    transition: color 0.2s ease;
-}
-
-.arrow-icon {
-    vertical-align: middle;
-    color: inherit;
-    fill: currentColor;
-    transition: transform 0.24s cubic-bezier(0.25, 0.46, 0.45, 0.94), color 0.2s ease;
-}
-
-.resume-link:hover {
-    color: #fff;
-}
-
-.resume-link:hover .resume-doc-icon {
-    color: #fff;
-    transform: translateY(-1px);
-}
-
-.resume-link:hover .resume-link-text {
-    color: #fff;
-}
-
-.resume-link:hover .arrow-icon {
-    color: #fff;
-    fill: #fff;
-    transform: translate(15%, -15%);
-}
-
-/* Same fade-in-up as About page title (.animate-text) */
-@keyframes fadeInUp {
-    from {
-        
-        transform: translateY(60px);
-    }
-    to {
-        opacity: 0.8;
-        transform: translateY(0);
-    }
-}
-
-.experience-title {
-    /* position: fixed !important;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%); */
-    z-index: -100;
-    
-    
-    /* animation-delay: 0.5s; */
-}
-
-li {
-    margin-bottom: 5px;
-    line-height: 20px;
-}
-
-@media only screen and (max-width: 768px) {
-    .experience-list {
-        margin: 0px 10px !important;
-        gap: 10px;
-    }
-
-    .experience-title {
-        font-size: 14vw !important;
-        margin-bottom: 20px;
-    }
-}
-
-/* Mobile Screens */
-
-@media (max-width: 768px) {
-    .resume-wrapper {
-        display: flex;
-        justify-content: center;
-        margin-top: 20px;
-    }
-
-    .experience-item {
-        flex-direction: column;
-    }
-}
-
-.resume-underline {
-  width: 0;
-  height: 2px;
-  background: #F2F2F2;
-  margin-top: 4px;
-  border-radius: 1px;
-  box-shadow: 0px -5px 25px 1px #FFFFFF;
-  transition: width 0.3s cubic-bezier(.4, 0, .2, 1), background 0.3s;
-}
-.resume-link:hover ~ .resume-underline {
-  width: 180px;
-  background: #fff;
+  .xp-when .xp-where { order: 3; flex-basis: 100%; margin: 0; }
+  .xp-now { margin: 0; }
+  .xp-panel { padding: 20px 18px 22px; }
+  .xp-panel h2 { font-size: 22px; }
 }

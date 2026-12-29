@@ -1,91 +1,121 @@
 'use client';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import FooterMain from '../components/FooterMain';
 import PhotoItem from './PhotoItem';
-import FadeIn from '../components/FadeIn';
+import PhotoViewer from './PhotoViewer';
+import './ComicPage.css';
 import './Photos.css';
 
-// Placeholder image for loading blur effect
-// const placeholder = 'data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAKAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAeEAABAwQDAAAAAAAAAAAAAAABAAMEAgUGEQczcf/EABUBAQEAAAAAAAAAAAAAAAAAAAME/8QAFxEBAQEBAAAAAAAAAAAAAAAAAQARUf/aAAwDAQACEQMRAD8AlcvEsAbiGprkitx8A6bNikAE+7RTqT2lFQD2Bwcv/9k=';
-// const placeholder = 'data:image/webp;base64,UklGRnIBAABXRUJQVlA4IGYBAACwCACdASomADMAPxF2r1EsJ6QirVzLaYAiCUAXOwGgGx/3F+jc8tqlTQMDOCqFfjB9COFtjlzyN8yg2z3jEUS99fETc3yYv2eTkXXokIAA4RBw/z3UyyPY86h3avz2am5QG1jCjLxp4ktiz/xx6/9LplpJy1mUsKPpJfdFQVQtDFA/PbkE/56XuhxkaS/rIoqYGTIqrSV/S+H3ohI76iUsgQDIM0u6WnYE1wLK39IxVUoEnpoRZRWwUKponldzcSBdMCMlQtQqvZvInOGrVT+KaBlWeUqCA0HeVlsxvQoPjjgDikpI1+9ky/qClHxdFhchMA3209HgweZ3o+Gh2OzcyG++B/BlfHVnismQzSE0oFl42dREW1wxJOMRtQMRDfdpCN+aJVJFtF4ecNR1LrjSCazvElWkFMJVoZe4SG+ikCYFz0377cvM6jQNAk4PaybjkQ/PA0VuJqP2gCEPKOikYyNTgAAA';
-
 // Number of images to load per scroll/page
-const IMAGES_PER_PAGE = 50;
+const IMAGES_PER_PAGE = 48;
+
+/** "Paris, France 🇫🇷" → place "Paris", country "France", flag "🇫🇷". Photos taken from a plane have no country. */
+const readPhoto = (photo, index) => {
+  const location = (photo.location || '').trim();
+  const comma = location.lastIndexOf(',');
+  const [, name, flag] = location.slice(comma + 1).trim().match(/^(.*?)\s*(\p{RI}\p{RI})?$/u);
+  if (comma < 0 || !flag) return { ...photo, index, location, place: location, country: '', flag: '' };
+  const country = name.replace(/(^|\s)\p{Ll}/gu, (letter) => letter.toUpperCase()); // "Sri lanka" is also Sri Lanka
+  return { ...photo, index, location: `${location.slice(0, comma)}, ${country} ${flag}`, place: location.slice(0, comma), country, flag };
+};
+
+/** Neighbouring photos from the same season, in order. A lone photo in the middle of another season stays with it. */
+const bySeason = (photos) => {
+  const groups = [];
+  photos.forEach((photo, i) => {
+    const last = groups[groups.length - 1];
+    if (last && (last.season === photo.season || photos[i + 1]?.season === last.season)) last.photos.push(photo);
+    else groups.push({ season: photo.season, photos: [photo] });
+  });
+  return groups;
+};
 
 const Photos = () => {
-  // allImages: array of objects from gallery.json (filename, date, location, season)
-  const [allImages, setAllImages] = useState([]);
-  // visibleCount: how many images are currently visible
+  const [allPhotos, setAllPhotos] = useState([]);
+  const [country, setCountry] = useState('');
   const [visibleCount, setVisibleCount] = useState(IMAGES_PER_PAGE);
-  // titleOpacity: controls the opacity of the photos title based on scroll
-  const [titleOpacity, setTitleOpacity] = useState(1);
+  const [open, setOpen] = useState(null); // position of the opened photo in `photos`
+  const end = useRef(null);
 
-  // Fetch gallery.json once on mount
+  // Fetch gallery.json once on mount, latest images first
   useEffect(() => {
     fetch('/gallery.json')
-      .then(res => res.json())
-      .then(data => {
-        setAllImages(data);
-        // Reverse to show latest images first
-        setAllImages(data.slice().reverse());
-      });
+      .then((res) => res.json())
+      .then((data) => setAllPhotos(data.slice().reverse().map(readPhoto)));
   }, []);
 
-  // Scroll handler for infinite scroll and title opacity
-  const handleScroll = useCallback(() => {
-    const scrollY = window.scrollY;
-    const fadeStart = 0; // Start fading immediately
-    const fadeEnd = 300; // Completely faded out after 500px
-    
-    // Calculate title opacity based on scroll position
-    const opacity = Math.max(0, 1 - (scrollY - fadeStart) / (fadeEnd - fadeStart));
-    setTitleOpacity(opacity);
+  const countries = useMemo(() => {
+    const found = new Map();
+    allPhotos.forEach(({ country: name, flag }) => {
+      if (name) found.set(name, { name, flag, count: (found.get(name)?.count || 0) + 1 });
+    });
+    return [...found.values()].sort((a, b) => b.count - a.count);
+  }, [allPhotos]);
 
-    // Infinite scroll logic
-    if (
-      window.innerHeight + window.scrollY >= document.body.offsetHeight - 300 &&
-      visibleCount < allImages.length
-    ) {
-      setVisibleCount(count => Math.min(count + IMAGES_PER_PAGE, allImages.length));
-    }
-  }, [visibleCount, allImages.length]);
+  const photos = useMemo(() => (country ? allPhotos.filter((photo) => photo.country === country) : allPhotos), [allPhotos, country]);
+  const positions = useMemo(() => new Map(photos.map((photo, i) => [photo.index, i])), [photos]);
+  const groups = useMemo(() => {
+    let left = visibleCount;
+    return bySeason(photos).map((group) => {
+      const shown = group.photos.slice(0, Math.max(0, left));
+      left -= group.photos.length;
+      return { ...group, shown };
+    }).filter((group) => group.shown.length);
+  }, [photos, visibleCount]);
 
-  // Attach/detach scroll event listener
+  // Show more photos shortly before the end of the list comes into view
   useEffect(() => {
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [handleScroll]);
+    if (visibleCount >= photos.length) return undefined;
+    const watcher = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setVisibleCount((count) => count + IMAGES_PER_PAGE);
+    }, { rootMargin: '900px 0px' });
+    watcher.observe(end.current);
+    return () => watcher.disconnect();
+  }, [visibleCount, photos.length]);
 
-  // Only show up to visibleCount images
-  const images = allImages.slice(0, visibleCount);
+  const choose = (name) => {
+    setCountry(name);
+    setVisibleCount(IMAGES_PER_PAGE);
+  };
 
   return (
-    <div>
-      
+    <div className="cpage cpage-photos">
       <div className="gradient photos"></div>
-      <main className="photos-main">
-        <div className="photos-title-wrapper" style={{ opacity: titleOpacity }}>
-          <h1 className="photos-title">Photos</h1>
-        </div>
-        {/* <p className="photos-subtitle" style={{ opacity: titleOpacity }}>A snapshot of my life recently</p> */}
-        <div className="photos-grid">
-          {/* Render PhotoItem for each image, passing location and season */}
-          {images.map((img, i) => (
-            <PhotoItem
-              src={`/gallery/${img.filename}`}
-              alt={`Photo ${i + 1}`}
-              placeholder={img.placeholder}
-              key={i}
-              location={img.location}
-              season={img.season}
-              title={img.title}
-            />
+      <main>
+        <header className="cpage-hero">
+          <p className="cpage-tag">Gallery</p>
+          <h1>Photos</h1>
+          <p className="cpage-lead">
+            {allPhotos.length ? `${allPhotos.length} flicks from ${countries.length} countries, newest first.` : 'Flicks from my travels, newest first.'}
+          </p>
+        </header>
+
+        <div className="photos-filter" role="group" aria-label="Filter by country">
+          {countries.length > 0 && [{ name: '', count: allPhotos.length }, ...countries].map(({ name, flag, count }) => (
+            <button key={name} type="button" className={name === country ? 'is-on' : ''} aria-pressed={name === country} onClick={() => choose(name)}>
+              {flag && <span aria-hidden="true">{flag}</span>} {name || 'Everywhere'} <small>{count}</small>
+            </button>
           ))}
         </div>
+
+        <div className="photos-list">
+          {groups.map((group) => (
+            <section key={`${group.season}-${group.photos[0].index}`}>
+              <h2><span>{group.season}</span> <small>{group.photos.length} {group.photos.length === 1 ? 'photo' : 'photos'}</small></h2>
+              <div className="photos-grid">
+                {group.shown.map((photo) => (
+                  <PhotoItem key={photo.filename} photo={photo} onOpen={() => setOpen(positions.get(photo.index))} />
+                ))}
+              </div>
+            </section>
+          ))}
+          <div ref={end}></div>
+        </div>
       </main>
+      {open !== null && <PhotoViewer photos={photos} index={open} onMove={setOpen} onClose={() => setOpen(null)} />}
       <FooterMain />
     </div>
   );
 };
 
-export default Photos; 
+export default Photos;
