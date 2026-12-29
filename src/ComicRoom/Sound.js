@@ -94,7 +94,7 @@ export default class Sound {
   mix() {
     const t = this.ctx.currentTime, to = (p, v) => p.setTargetAtTime(v, t, 0.8), { weather, music, drums, cooling } = this;
     to(this.rain.gain, weather === 'rain' ? 0.1 : 0); to(this.taps.gain, weather === 'rain' ? 0.27 : 0);
-    to(this.wind.gain, weather === 'snow' ? 0.15 : weather === 'clear' ? 0.085 : 0.06);
+    to(this.wind.gain, weather === 'snow' ? 0.075 : weather === 'clear' ? 0.0425 : 0.03);
     to(this.dust.gain, music ? 0.35 : 0); to(this.band.gain, music ? 0.5 : 0); to(this.kit.gain, drums ? 0.6 : 0);
     const fan = this.fan ? 1 : 0;
     to(this.breeze.gain, 0.15 * fan); to(this.chop, 0.03 * fan); to(this.motor.gain, 0.02 * fan); to(this.whirr, 0.004 * fan);
