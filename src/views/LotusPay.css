@@ -1039,7 +1039,7 @@
   }
 
   .lp-pipe,
-  .lp-split {
+  .ub .lp-split {
     display: none;
   }
 

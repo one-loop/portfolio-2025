@@ -1081,3 +1081,52 @@ html, body {
     right: 6px;
   }
 }
+
+/* ---------------------------------------------------------------
+ * A little of the comic look, as on the write-ups (ProjectComic.css):
+ * inked panels, caption boxes for the labels, and a flat colored
+ * shadow in the card's own accent when it lifts.
+ * ------------------------------------------------------------- */
+
+.projects-title {
+  text-shadow: 0.05em 0.04em 0 rgba(125, 107, 255, 0.75);
+}
+
+.showcase-grid {
+  gap: 16px;
+}
+
+.showcase-grid .grid-item {
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px #ddd4c0;
+}
+
+.showcase-grid .grid-item:hover,
+.showcase-grid .grid-item:focus-within {
+  transform: translate(-3px, -3px);
+  box-shadow: 0 0 0 2px #fff4dc, 8px 8px 0 1px var(--accent, #7d6bff);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+  transition-delay: 0s;
+}
+
+.card-label {
+  padding: 6px 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #17122b;
+  text-shadow: none;
+  background: #fff4dc;
+  box-shadow: 3px 3px 0 var(--accent, #7d6bff);
+}
+
+.card-dot {
+  width: 7px;
+  height: 7px;
+  box-sizing: content-box;
+  border: 1.5px solid #17122b;
+  box-shadow: none;
+}
+
+.grid-item .card-head h1 {
+  margin-top: 16px;
+}

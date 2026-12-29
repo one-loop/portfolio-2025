@@ -1,0 +1,268 @@
+/* ------------------------------------------------------------------
+   The comic look of the write-ups, borrowed from the room on the home page:
+   printed dots, caption boxes, ink outlines and colors printed a little off.
+   Imported by ProjectWriteup.css. Each page only picks its own --comic color.
+------------------------------------------------------------------- */
+
+.ub {
+  --paper: #fff4dc;
+  --ink: #17122b;
+  --comic: #f7c12b;
+  --panel: #ddd4c0;
+}
+
+.ub.at { --comic: #4ade80; }
+.ub.fn { --comic: #f5cf5a; }
+.ub.fb { --comic: #e58af5; }
+.ub.cb { --comic: #b48cff; }
+.ub.lp { --comic: #f58fc2; }
+.ub.pf { --comic: #ff7a2f; }
+.ub.rl { --comic: #ff7a42; }
+.ub.rq { --comic: #ff8fa3; }
+
+/* ---------- Printed dots, smaller row by row, in the top right corner ---------- */
+
+.ub .ub-glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.3;
+  background:
+    radial-gradient(circle, var(--comic) 5.7px, transparent 6.4px) 0px 0px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 5.5px, transparent 6.2px) 7.5px 13px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 5.3px, transparent 6.0px) 0px 26px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 5.1px, transparent 5.8px) 7.5px 39px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 4.8px, transparent 5.5px) 0px 52px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 4.6px, transparent 5.3px) 7.5px 65px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 4.4px, transparent 5.1px) 0px 78px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 4.2px, transparent 4.9px) 7.5px 91px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 4.0px, transparent 4.7px) 0px 104px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 3.7px, transparent 4.4px) 7.5px 117px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 3.5px, transparent 4.2px) 0px 130px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 3.2px, transparent 3.9px) 7.5px 143px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 3.0px, transparent 3.7px) 0px 156px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 2.7px, transparent 3.4px) 7.5px 169px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 2.5px, transparent 3.2px) 0px 182px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 2.2px, transparent 2.9px) 7.5px 195px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 1.9px, transparent 2.6px) 0px 208px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 1.6px, transparent 2.3px) 7.5px 221px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 1.3px, transparent 2.0px) 0px 234px / 15px 15px repeat-x,
+    radial-gradient(circle, var(--comic) 1.0px, transparent 1.7px) 7.5px 247px / 15px 15px repeat-x;
+  mask-image: radial-gradient(75% 60% at 100% 0%, #000 10%, transparent 100%);
+  -webkit-mask-image: radial-gradient(75% 60% at 100% 0%, #000 10%, transparent 100%);
+}
+
+/* ---------- Captions ---------- */
+
+.ub .ub-tag {
+  padding: 6px 11px 7px;
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--comic);
+  transform: rotate(-0.8deg);
+}
+
+.ub .ub-tag-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  box-sizing: content-box;
+  box-shadow: none;
+}
+
+.ub .ub-title {
+  margin-top: 26px;
+  text-shadow: 0.055em 0.045em 0 color-mix(in srgb, var(--comic) 62%, transparent);   /* the color plate slipped */
+}
+
+.ub .ub-section h2 {
+  align-items: center;
+}
+
+.ub .ub-section h2 > span:first-child {
+  flex: none;
+  padding: 4px 7px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--comic);
+  box-shadow: 2px 2px 0 var(--paper);
+  transform: rotate(-4deg);
+}
+
+/* ---------- The short version: a narrator's box ---------- */
+
+.ub .ub-tldr {
+  position: relative;
+  padding: 26px 26px 24px;
+  color: var(--ink);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--comic) 55%, transparent) 2.4px, transparent 3px) 0 0 / 11px 11px,
+    var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: 7px 7px 0 var(--comic);
+}
+
+/* keeps the dots to the lower right corner, away from the words */
+.ub .ub-tldr::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(315deg, transparent, var(--paper) 90px);
+}
+
+.ub .ub-tldr > * {
+  position: relative;
+}
+
+.ub .ub-tldr-label {
+  font-weight: 700;
+  color: rgba(23, 18, 43, 0.72);
+}
+
+.ub .ub-tldr li,
+.ub .ub-tldr strong,
+.ub .ub-tldr em {
+  color: var(--ink);
+}
+
+.ub .ub-tldr li::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
+  background: var(--ink);
+  transform: rotate(45deg);
+}
+
+.ub .ub-tldr a {
+  color: var(--ink);
+  text-decoration-color: rgba(23, 18, 43, 0.5);
+}
+
+.ub .ub-tldr code {
+  color: var(--ink);
+  background: rgba(23, 18, 43, 0.09);
+}
+
+/* ---------- Panels ---------- */
+
+.ub .ub-figure {
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--panel), 8px 8px 0 1px color-mix(in srgb, var(--comic) 34%, var(--ub-bg));
+}
+
+/* photos, recordings and screenshots: the same inked frame, without the extra color */
+.ub :is(.at-poster, .at-hero-photos img, .fn-hero, .fn-reader-shots img, .fb-video, .fb-stills img, .lp-hero-frame, .pf-things img, .pf-atlas, .rl-hero, .rl-video, .ub-wide-img) {
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.ub :is(.fn-hero, .fb-video, .lp-hero-frame, .rl-hero, .rl-video) {
+  box-shadow: 0 0 0 2px var(--panel), 8px 8px 0 1px color-mix(in srgb, var(--comic) 34%, var(--ub-bg));
+}
+
+/* this strip scrolls and would cut an outline off */
+.ub .at-photo img {
+  border: 2px solid var(--panel);
+  border-radius: 4px;
+}
+
+.ub .ub-fig > figcaption {
+  margin-top: 20px;
+}
+
+.ub .ub-fig > figcaption > span:first-child {
+  display: inline-block;
+  margin-right: 7px;
+  padding: 1px 7px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.ub .ub-prior-card {
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 244, 220, 0.4);
+}
+
+/* ---------- Callouts: a speech bubble ---------- */
+
+.ub .ub-callout {
+  position: relative;
+  margin: 26px 0 40px;
+  padding: 18px 22px;
+  border-radius: 22px;
+  background: var(--ub-bg) !important;
+  box-shadow: 0 0 0 2px var(--panel) !important;
+}
+
+.ub .ub-callout::after {
+  content: '';
+  position: absolute;
+  left: 34px;
+  top: 100%;
+  width: 30px;
+  height: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='20'%3E%3Cpath d='M4 0L9 17L26 0' fill='%230e0f14' stroke='%23ddd4c0' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- Buttons ---------- */
+
+.ub .ub-button {
+  border-radius: 4px;
+  font-weight: 600;
+  color: var(--ink) !important;
+  background: var(--paper);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--comic) 75%, var(--ub-bg));
+}
+
+.ub .ub-button:not(:disabled):hover {
+  background: #fff;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--comic);
+}
+
+.ub .ub-button:not(:disabled):active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+.ub .ub-button-ghost,
+.ub .ub-button-ghost:not(:disabled):hover {
+  color: var(--paper) !important;
+  background: var(--ub-bg);
+  box-shadow: inset 0 0 0 1.5px var(--panel);
+}
+
+.ub .ub-button-ghost:not(:disabled):hover {
+  background: rgb(38, 38, 48);
+}
+
+/* ---------- Table of contents ---------- */
+
+.ub .ub-toc li a.is-active {
+  border-left: 3px solid var(--comic);
+  padding-left: 12px;
+}
+
+@media (max-width: 720px) {
+  .ub .ub-figure {
+    box-shadow: 0 0 0 2px var(--panel), 5px 5px 0 1px color-mix(in srgb, var(--comic) 34%, var(--ub-bg));
+  }
+
+  .ub .ub-tldr {
+    padding: 20px 18px;
+    box-shadow: 5px 5px 0 var(--comic);
+  }
+
+  .ub .ub-tag {
+    font-size: 11px;
+  }
+}
