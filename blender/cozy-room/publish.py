@@ -1,4 +1,5 @@
-"""Compress a bake folder into public/room-cozy, with smaller textures for phones. Usage: python3 publish.py <bakedir>"""
+"""Compress a bake folder into public/room-cozy, with smaller textures for phones. Usage: python3 publish.py <bakedir>
+python3 publish.py street    only the view from the window, which is not part of the bake"""
 import os, shutil, sys
 from PIL import Image
 from swap_art import squeeze
@@ -6,10 +7,12 @@ src = sys.argv[1]; here = os.path.dirname(os.path.abspath(__file__)); dst = os.p
 def web(im, n, q, small=True):
     im.save(os.path.join(dst, n + '.webp'), quality=q, method=5)
     if small: im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(os.path.join(dst, n + '_sm.webp'), quality=q, method=5)
+art = lambda n: Image.open(os.path.join(here, 'art', n + '.png'))
+for n in ('street', 'street_day', 'street_mask'): web(art(n), n, 72)
+if src == 'street': sys.exit()
 squeeze(Image.open(os.path.join(src, 'albedo.png')).convert('RGB'), os.path.join(dst, 'albedo'))
 for n, q in (('light_base', 88), ('light_day', 86), ('light_lamps', 90), ('light_extra', 88)): web(Image.open(os.path.join(src, n + '.png')).convert('RGB'), n, q)
-art = lambda n: Image.open(os.path.join(here, 'art', n + '.png'))
-squeeze(art('atlas').convert('RGB'), os.path.join(dst, 'art')); web(art('city').convert('RGBA'), 'city', 84); web(art('city_day').convert('RGBA'), 'city_day', 84); web(art('globe').convert('RGB'), 'globe', 84)
+squeeze(art('atlas').convert('RGB'), os.path.join(dst, 'art')); web(art('globe').convert('RGB'), 'globe', 84)
 for n in ('mac_desktop', 'mac_code', 'mac_font'): art(n).convert('RGB').save(os.path.join(dst, n + '.webp'), lossless=True, method=6)
 for n in ('room.glb', 'room.json'): shutil.copy(os.path.join(src, n), dst)
 shutil.copy(os.path.join(here, 'art', 'mac.json'), dst)

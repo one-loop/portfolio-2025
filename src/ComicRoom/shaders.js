@@ -161,51 +161,51 @@ const PLANE = /* glsl */ `
   }
 `;
 
-// The view outside: sky, far and near buildings sit at their own distance behind the glass, with weather in between.
-export const cityFragment = /* glsl */ `
+// What is outside: sky, an apartment house across the street, bushes and a big tree close to the glass. They are flat sheets at different
+// distances (blender/cozy-room/art_src/street.py), looked up where the line of sight meets them, so they move apart when the room turns.
+export const streetFragment = /* glsl */ `
   ${GLOW_IO}
-  uniform sampler2D uCity, uCityDay; uniform float uRain, uSnow, uNightMix, uDay; uniform vec4 uWindow;   // x0, x1, y0, y1
+  uniform sampler2D uStreet, uStreetDay, uStreetMask; uniform float uRain, uSnow, uNightMix, uDay; uniform vec4 uWindow;   // x0, x1, y0, y1
   ${COMMON}
-  vec4 layer(float k, vec2 uv) { vec2 p = vec2(uv.x, (k + clamp(1. - uv.y, .003, .997)) / 3.); vec4 c = texture(uCity, p); return uDay > .001 ? mix(c, texture(uCityDay, p), uDay) : c; }
-  ${PLANE}
-  // An elevated subway line in front of the houses. Every half minute a train goes by.
-  vec4 subway(vec2 q) {
-    float deck = .80; vec3 steel = mix(mix(vec3(.13, .11, .31), vec3(.09, .08, .24), uNightMix), vec3(.33, .42, .46), uDay); vec4 c = vec4(steel, 0.);
-    float beam = step(abs(q.y - deck), .020), rail = step(abs(q.y - deck - .038), .005), truss = step(abs(q.y - deck + .055), .006) + step(abs(abs(fract(q.x * 5.) - .5) - (deck - q.y - .02) * 6.), .05) * step(q.y, deck) * step(deck - .055, q.y);
-    float pillar = step(abs(fract(q.x * .8) - .5), .022) * step(q.y, deck); c.a = min(1., beam + rail + truss + pillar); c.rgb *= 1. + .5 * step(deck + .008, q.y);
-    float t = mod(uTime + 9., 31.), x = q.x + 7. - t * 2.3, car = x / .86, k = floor(car), f = (fract(car) - .5) * .86, y = q.y - deck - .022;   // four cars, going right
-    if (k > -5. && k < 0.) {
-      vec2 b = abs(vec2(f, y - .098)) - vec2(.405, .075); float body = step(length(max(b, 0.)) + min(max(b.x, b.y), 0.), .018), wheels = step(length(vec2(abs(abs(f) - .26) - .05, y - .008)), .016), join = step(abs(y - .05), .02);
-      vec3 metal = mix(vec3(.42, .42, .66), vec3(.80, .84, .88), uDay) * (1. - .45 * uNightMix) * (1. - .16 * step(y, .05)); metal = mix(metal, vec3(.16, .36, .82), step(abs(y - .056), .009));
-      vec2 w = vec2(abs(fract(f * 7.4 + .5) - .5), y - .112); float door = step(abs(abs(f) - .203), .034), glass = step(w.x, .36) * step(abs(w.y), .026) * step(abs(f), .37);
-      vec3 lit = mix(vec3(1., .88, .55), vec3(.66, .84, .92), uDay * .8); metal = mix(metal, lit, max(glass * (1. - door), door * step(abs(abs(abs(f) - .203) - .016), .010) * step(abs(w.y), .036)));
-      metal = mix(metal, mix(vec3(1., .95, .7), vec3(1.), .3), step(length(vec2(f - .40, y - .06)), .014) * step(-1.5, k)); c = mix(c, vec4(metal, 1.), body); c = mix(c, vec4(.08, .07, .18, 1.), max(wheels, join * (1. - body)));
-    }
-    return c;
+  // place: x, y, width and height in the picture. area: x0, x1, y0, y1 in metres. The mask holds how solid a point is (0 to .5) and how much snow it catches (.5 to 1).
+  vec4 sheet(vec4 place, vec4 area, vec2 q, float lamps) {
+    vec2 uv = vec2((q.x - area.x) / (area.y - area.x), (area.w - q.y) / (area.w - area.z)); uv.x = abs(mod(uv.x + 1., 2.) - 1.);   // goes on mirrored to both sides
+    uv = (place.xy + clamp(uv, vec2(.001, .003), vec2(.999, .997)) * place.zw) / vec2(2048., 2660.);
+    float mask = texture(uStreetMask, uv, -.4).r * 2., solid = clamp(mask * 1.16 - .1, 0., 1.);
+    vec3 c = texture(uStreet, uv, -.4).rgb; if (uDay > .001) c = mix(c, texture(uStreetDay, uv, -.4).rgb, uDay);
+    float snow = smoothstep(.15, .75, mask - 1.) * uSnow, lit = smoothstep(.10, .34, c.r - c.b) * lamps;   // lamps behind the windows stay bright at night
+    c = mix(c, vec3(luma(c)) * vec3(.92, .97, 1.12), uSnow * .10 * (1. - lit)); c = mix(c, mix(vec3(.93, .91, 1.), vec3(.97, .98, 1.), uDay) * (.84 + .24 * luma(c)), snow * .94);
+    c *= mix(vec3(1.), mix(vec3(.44, .50, .76), vec3(.96, .90, .86), lit), uNightMix) * mix(vec3(1.), vec3(.82, .86, .93), uRain * .6 * (1. - lit)); return vec4(c, solid);
   }
+  ${PLANE}
   ${DROPS}
   void main() {
     dissolve();
     vec3 d = vP - cameraPosition; vec2 v = d.xy / max(abs(d.z), .05); vec2 p = vP.xy;
     vec3 dr = uRain > .01 ? drops(p, uTime) * uRain : vec3(0.); v -= dr.xy * 1.1;
-    float h = (p.y - uWindow.z) / (uWindow.w - uWindow.z) - dr.y * .8, xc = mix(uWindow.x, uWindow.y, .5);
-    vec3 c = layer(0., vec2(.5 + (p.x - xc) * .16 + v.x * .12 + uTime * .0006, .12 + .80 * h + v.y * .25)).rgb * mix(vec3(1.), vec3(.30, .32, .62), uNightMix);
+    vec2 q = p + v * 7.; float up = clamp((q.y - .4) / 3.6, 0., 1.);
+    vec3 c = mix(mix(vec3(1., .74, .52), vec3(.86, .47, .60), smoothstep(0., .4, up)), vec3(.34, .30, .64), smoothstep(.3, 1., up)) * mix(vec3(1.), vec3(.24, .28, .56), uNightMix);
+    c = mix(c, mix(vec3(.86, .94, .96), vec3(.36, .66, .90), up), uDay);
+    float n = vnoise(q * vec2(.5, 1.3) + vec2(uTime * .02, 0.)) * .65 + vnoise(q * vec2(1.3, 3.) + vec2(uTime * .03, 4.)) * .35;
+    c = mix(c, mix(mix(vec3(.98, .66, .62), vec3(.20, .21, .44), uNightMix), vec3(1., .99, .97), uDay), smoothstep(.52, .64, n + .10 * max(uRain, uSnow)) * .6);
     c = mix(c, c * mix(vec3(.80, .80, .95), vec3(.72, .78, .84), uDay), uRain * .5);
-    { vec2 s = p + v * 7.; float t = mod(uTime + 30., 67.) / 13.; if (t < 1.) c = plane(c, s - vec2(mix(-4.2, 4.2, t), 1.75 + t * .7), vec2(.996, .087), .30, t); }   // far off, on its way to JFK
-    vec2 q = p + v * 5.; vec4 b = layer(1., vec2(.5 + (q.x - xc) / 7., (q.y + .30) / 2.9)); if (q.y < -.28) b = vec4(mix(vec3(.29, .24, .53), vec3(.557, .651, .769), uDay), 1.);
-    c = mix(c, b.rgb * mix(vec3(1.), vec3(.55, .55, .85), uNightMix), b.a);
+    { float t = mod(uTime + 30., 67.) / 13.; if (t < 1.) c = plane(c, q - vec2(mix(-4.2, 4.2, t), 1.9 + t * .7), vec2(.996, .087), .30, t); }   // far off, now and then
+    vec4 b = sheet(vec4(0., 0., 2048., 922.), vec4(-5.3, 4.7, -1.4, 3.1), p + v * 5., 1.); c = mix(c, b.rgb, b.a);
+    float gust = .55 + .45 * sin(uTime * .23) + .5 * max(uRain, uSnow * .6);
+    q = p + v * 3.3; q.x += gust * .010 * sin(uTime * .7 + q.x * 1.3 + 2.) * clamp(q.y + 1., 0., 1.5);
+    if (q.y < -.85) q.y = -1.25 + abs(mod(-.85 - q.y, .8) - .4);   // looking down, the bushes go on
+    b = sheet(vec4(0., 930., 1024., 537.), vec4(-4.4, 3.8, -1.3, 3.), q, 0.); c = mix(c, b.rgb, b.a);
     float snow = 0., rain = 0.;
     for (int i = 0; i < 4; i++) {
       float z = float(i), s = 3.2 + z * 1.7; vec2 w = p + v * (3.4 - z);
       if (uSnow > .01) { vec2 g = w * s * 1.5 + vec2(sin(uTime * .5 + z * 2. + w.y * 1.4) * .5, uTime * (1.15 - z * .10)); vec2 k = floor(g), f = fract(g) - .5 - (vec2(hash(k + z), hash(k + 5. + z)) - .5) * .6; snow = max(snow, step(.55, hash(k + 11. * z)) * smoothstep(.0, -.06, length(f) - .07 - .09 * hash(k + 17. * z))); }
       if (uRain > .01) { vec2 g = vec2(w.x * s * 4. + w.y * .9, w.y * .75 * s * .5 + uTime * (6.5 - z)); g.y += hash(vec2(floor(g.x), z)) * 9.; vec2 k = floor(g), f = fract(g); rain += step(.62, hash(k + z * 3.)) * smoothstep(.11, .03, abs(f.x - .5)) * smoothstep(0., .25, f.y) * smoothstep(1., .55, f.y) * (.5 - z * .07); }
-      if (i == 1) {
-        q = p + v * 2.5; vec2 uv = vec2(.5 + (q.x - xc - .11) / 4., (q.y - .42) / 1.67); b = layer(2., uv); if (q.y < .43) b = vec4(mix(vec3(.137, .114, .337), vec3(.72, .41, .29), uDay), 1.);
-        // windows go on and off through the evening
-        vec2 k = floor(uv * vec2(1536., 640.) / vec2(23., 31.)); float off = step(.86, fract(hash(k) + floor(uTime * .08 + hash(k + 2.) * 9.) * .137)); b.rgb = mix(b.rgb, vec3(.09, .08, .25), (1. - uDay) * off * step(.45, luma(b.rgb)) * step(uv.y, .22 + .1 * hash(k.xx)));
-        c = mix(mix(c, vec3(.92, .94, 1.) * mix(1., .6, uNightMix), snow * uSnow), b.rgb * mix(vec3(1.), vec3(.82, .80, .95), uNightMix), b.a); snow = 0.;
+      if (i == 1) {   // the tree stands in the middle of the falling snow. Boughs swing slowly, and the leaves on them flutter
+        c = mix(c, vec3(.92, .94, 1.) * mix(1., .6, uNightMix), snow * uSnow); snow = 0.; rain *= .5;
+        q = p + v * 1.9; float free = clamp(q.y * .7 + .1 + abs(q.x - .8) * .35, 0., 1.4);
+        q += free * gust * (vec2(.013, .005) * sin(uTime * vec2(.8, 1.1) + q.x * vec2(1.6, 2.3) + q.y) + .007 * (vec2(vnoise(q * 5. + uTime * 1.1), vnoise(q * 5. + 9. - uTime * 1.2)) - .5));
+        b = sheet(vec4(0., 1476., 2048., 1184.), vec4(-3.3, 3.1, -.45, 3.25), q, 0.); c = mix(c, b.rgb, b.a);
       }
-      if (i == 2) { b = subway(p + v * 1.6 - vec2(xc, 0.)); c = mix(mix(c, vec3(.92, .94, 1.) * mix(1., .6, uNightMix), snow * uSnow), b.rgb, b.a); snow = 0.; }
     }
     c = mix(c, vec3(.96, .97, 1.) * mix(1., .72, uNightMix), snow * uSnow); c += vec3(.62, .70, 1.) * rain * uRain * .55;
     c += dr.z * vec3(.16, .17, .24);

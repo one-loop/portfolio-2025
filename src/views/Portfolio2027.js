@@ -119,7 +119,7 @@ export default function Portfolio2027() {
         <section id="scripts" className="ub-section">
           <h2><span>02</span>Rebuilt by script</h2>
           <p>
-            The new version isn’t a file somebody sculpts. Every object is made by a Python script that Blender runs from start to finish: the walls, the cat, the record player, each leaf on the plants. The book spines, the record sleeves, the project cards on the corkboard and the city outside are drawn in code too, then packed together with the posters into one big picture.
+            The new version isn’t a file somebody sculpts. Every object is made by a Python script that Blender runs from start to finish: the walls, the cat, the record player, each leaf on the plants. The book spines, the record sleeves, the project cards on the corkboard and the tree outside the window are drawn in code too. Most of that is packed together with the posters into one big picture.
           </p>
           <p>
             It sounds like a slow way to work, but it makes changes cheap. When I decided the door belonged on a different wall, that meant changing a few numbers and running the script again, and the room came back with everything else still in place.
@@ -172,7 +172,7 @@ export default function Portfolio2027() {
           <figure className="ub-fig">
             <div className="pf-things">
               <img src={`${BASE}/tv.webp`} alt="The small TV showing a penalty shootout, with a PS2 plugged into it" width="880" height="550" loading="lazy" />
-              <img src={`${BASE}/window.webp`} alt="Rain running down the window, with the New York skyline behind it" width="880" height="550" loading="lazy" />
+              <img src={`${BASE}/window.webp`} alt="Rain running down the window, with a leafy tree and an apartment house behind it" width="880" height="550" loading="lazy" />
               <img src={`${BASE}/hoop.webp`} alt="A basketball hoop hanging on the bedroom door" width="880" height="550" loading="lazy" />
               <img src={`${BASE}/skylight.webp`} alt="The moon and stars through the skylight" width="880" height="550" loading="lazy" />
             </div>

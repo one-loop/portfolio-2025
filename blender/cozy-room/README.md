@@ -4,7 +4,7 @@ A 3.1 × 3.9 m attic bedroom, built entirely by script, shown by `src/ComicRoom`
 
 | File | What it does |
 | --- | --- |
-| `art_src/`, `make_art.py` | Draws every poster, book spine, the city, the globe map and the Macintosh screens (SVG, rendered with headless Chrome) into `art/` |
+| `art_src/`, `make_art.py` | Draws every poster, book spine, the view from the window, the globe map and the Macintosh screens (SVG, rendered with headless Chrome) into `art/` |
 | `props.py` | Objects: cat, Macintosh, television and console, record player, basketball hoop, boombox, plants, books, trainers and so on |
 | `lib.py` | Small modelling toolkit on top of bmesh |
 | `build_room.py` | Layout, walls, lamps, and the list of clickable spots with their camera positions. Writes `room.blend` |
@@ -22,8 +22,10 @@ B=/Applications/Blender.app/Contents/MacOS/Blender
 
 # only when the artwork changed (add NE_JSON=<natural earth ne_110m_admin_0_countries.geojson> to redraw the globe)
 python3 make_art.py /tmp/room-art
-# only the book spines (BOOKS in art_src/bits.py), the corkboard cards (art_src/pins.py) and the two cities. The rest of the atlas stays as it is
+# only the book spines (BOOKS in art_src/bits.py) and the corkboard cards (art_src/pins.py). The rest of the atlas stays as it is
 python3 make_art.py /tmp/room-art pins
+# only the view from the window (art_src/street.py). It is not part of the bake, so this is all it needs
+python3 make_art.py /tmp/room-art street && python3 publish.py street
 
 $B -b --factory-startup --python build_room.py
 $B -b room.blend --python render.py -- 1 /tmp/front.png "0.1,-5,1.75,0,.45,1.4,42"   # x,y,z, look x,y,z, field of view. DAY=1 in front shows the afternoon
@@ -63,9 +65,10 @@ The loading screen sketches the room before it arrives. After moving large thing
 
 - Everything belongs to a wall group (`N`, `E`, `S`, `W`, ceiling `C`) or `core`. A wall dissolves when the camera is outside it.
 - Lamps are baked one group at a time as brightness only (`light_lamps`: lamps, fairy lights, bedside; `light_extra`: room fill, neon, Macintosh and television). The site colours, dims and switches them (`src/ComicRoom/room.js`).
-- The afternoon is the exception: `light_day` holds the sun and sky in colour and replaces the window light. It and `city_day` are only downloaded when somebody picks Afternoon.
+- The afternoon is the exception: `light_day` holds the sun and sky in colour and replaces the window light. It and `street_day` are only downloaded when somebody picks Afternoon.
+- The view from the window is three flat sheets behind the glass: the houses, bushes, and the tree. `streetFragment` in `shaders.js` looks each up where the line of sight meets it, so they shift as the room turns, sways the leaves and adds snow, rain and night. Dusk and afternoon share one mask (`street_mask`): what is solid, and where snow settles. `python3 art_src/street.py <folder>` previews it from two places. Sizes and distances are in `LAYERS`, and repeated in the shader.
 - A corkboard card is a drawing in `art_src/pins.py`, a place on the board in `props.py` and a link in `src/data/pinnedProjects.js`, all under the same name.
 - `with sway(...)` and `with breathe(...)` store how much each point moves; `with part(name, pivot)` exports a piece that moves by itself (clock hands, record, football, basketball and its net, and the paper planes with their threads: `src/ComicRoom/Net.js` and `PaperPlanes.js`).
 - `spot(name, lo, hi, cam, look)` marks something clickable. What a click does lives in `src/components/Room/RoomHero.js`.
-- Glowing things are `glow(kind, ...)` with `emit='<kind>__<group>'`. Lamps are listed under `glow` in `room.js`; the window (`city`), skylight (`sky`), Macintosh (`screen`) and television (`tv`) have their own shaders. The game on the television is `src/ComicRoom/TvScreen.js`.
+- Glowing things are `glow(kind, ...)` with `emit='<kind>__<group>'`. Lamps are listed under `glow` in `room.js`; the window (`city`, after the first view it had), skylight (`sky`), Macintosh (`screen`) and television (`tv`) have their own shaders. The game on the television is `src/ComicRoom/TvScreen.js`.
 - The first version of this room is on the branch `feature/cozy-room-v1`.

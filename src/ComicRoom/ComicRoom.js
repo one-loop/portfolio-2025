@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { roomVertex, roomFragment, glowFragment, cityFragment, skyFragment, screenFragment, mirrorFragment, tvFragment, steamFragment, cutoutFragment, printVertex, printFragment, haloFragment } from './shaders';
+import { roomVertex, roomFragment, glowFragment, streetFragment, skyFragment, screenFragment, mirrorFragment, tvFragment, steamFragment, cutoutFragment, printVertex, printFragment, haloFragment } from './shaders';
 import Lighting from './lighting';
 import Globe from './Globe';
 import Polaroids, { loadPhoto, shortPlace } from './Polaroids';
@@ -100,7 +100,7 @@ export default class ComicRoom {
     this.clock = { value: this.time };
     this.nightMix = { value: 0 };
     this.dayMix = { value: 0 };
-    this.cityDay = { value: null };
+    this.streetDay = { value: null };
     this.lights = { value: config.lights.map(() => new THREE.Vector3()) };
     this.walls = {}; // name -> { fade, meshes }
     this.parts = {}; // moving pieces by name
@@ -167,7 +167,7 @@ export default class ComicRoom {
     const { base, glow } = this.config;
     const manager = new THREE.LoadingManager();
     let best = 0;
-    manager.onProgress = (_, done, total) => { best = Math.max(best, done / Math.max(total, 14)); this.on.onProgress?.(best); };
+    manager.onProgress = (_, done, total) => { best = Math.max(best, done / Math.max(total, 15)); this.on.onProgress?.(best); };
     const loader = new THREE.TextureLoader(manager), size = this.lite ? '_sm' : '';
     const tex = (name, mipmaps = true) => loader.loadAsync(`${base}${name}.webp`).then((t) => {
       t.flipY = false;
@@ -180,23 +180,22 @@ export default class ComicRoom {
     const image = (name) => new THREE.ImageLoader(manager).loadAsync(`${base}${name}.webp`);
     const json = (name) => new THREE.FileLoader(manager).setResponseType('json').loadAsync(`${base}${name}.json`);
     const draco = new DRACOLoader(manager).setDecoderPath('/draco/gltf/');
-    const [gltf, info, albedo, art, baseLight, lamps, extra, city, map, desktop, code, font, screenInfo] = await Promise.all([
+    const [gltf, info, albedo, art, baseLight, lamps, extra, street, mask, map, desktop, code, font, screenInfo] = await Promise.all([
       new GLTFLoader(manager).setDRACOLoader(draco).loadAsync(`${base}room.glb`), json('room'),
       tex(`albedo${size}`), tex(`art${size}`), tex(`light_base${size}`, false), tex(`light_lamps${size}`, false), tex(`light_extra${size}`, false),
-      tex(`city${size}`), tex(`globe${size}`), image('mac_desktop'), image('mac_code'), image('mac_font'), json('mac'),
+      tex(`street${size}`), tex(`street_mask${size}`), tex(`globe${size}`), image('mac_desktop'), image('mac_code'), image('mac_font'), json('mac'),
     ]);
     draco.dispose();
     if (this.disposed) return;
     this.info = info;
     this.loadMore = tex;
-    this.textures = [albedo, art, baseLight, lamps, extra, city, map];
-    city.wrapS = THREE.RepeatWrapping;
+    this.textures = [albedo, art, baseLight, lamps, extra, street, mask, map];
     this.mac = new MacScreen(desktop, code, font, screenInfo, () => { this.wake(); this.on.onScreen?.(this.mac.view()); });
     this.mac.still = this.reduceMotion;
     this.tv = new TvScreen((name) => this.on.onSound?.(name));
     this.weatherOn = []; // glass that shows rain and snow
 
-    this.cityDay.value = city;
+    this.streetDay.value = street;
     const common = { tNoise: { value: this.noise }, uTime: this.clock, uGrow: { value: 0 }, uDotSize: this.dotSize, uNightMix: this.nightMix, uDay: this.dayMix, uLight: this.lights };
     this.shared = { ...common, uAlbedo: { value: albedo }, uArt: { value: art }, uBase: { value: baseLight }, uSun: { value: baseLight }, uSunGain: { value: new THREE.Vector4() }, uLamps: { value: lamps }, uExtra: { value: extra }, uComic: { value: 1 }, uGain: { value: new THREE.Vector3() } };
     const shader = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: roomVertex, fragmentShader, uniforms, defines, side: THREE.DoubleSide });
@@ -213,8 +212,8 @@ export default class ComicRoom {
       if (g) {
         mesh.material = shader(glowFragment, { ...glowing, uGrow: { value: g.grow || 0 }, uTwinkle: { value: g.twinkle || 0 }, uHot: { value: g.hot ?? 0.6 }, uColor: { value: vec3(g.color) }, uOff: { value: vec3(g.off) } });
         this.glows.push({ settings: g, uniforms: mesh.material.uniforms });
-      } else if (kind === 'city') {
-        mesh.material = shader(cityFragment, { ...glowing, uSeed: { value: 0.72 }, uCity: { value: city }, uCityDay: this.cityDay, uRain: { value: 1 }, uSnow: { value: 0 }, uWindow: { value: new THREE.Vector4(...info.window) } });
+      } else if (kind === 'city') { // the pane of the window
+        mesh.material = shader(streetFragment, { ...glowing, uSeed: { value: 0.72 }, uStreet: { value: street }, uStreetDay: this.streetDay, uStreetMask: { value: mask }, uRain: { value: 1 }, uSnow: { value: 0 }, uWindow: { value: new THREE.Vector4(...info.window) } });
         this.weatherOn.push(mesh.material.uniforms);
       } else if (kind === 'sky') {
         mesh.material = shader(skyFragment, { ...glowing, uSeed: { value: 0.77 }, uRain: { value: 1 }, uSnow: { value: 0 } });
@@ -288,12 +287,11 @@ export default class ComicRoom {
       const size = this.lite ? '_sm' : '';
       try {
         await this.ready;
-        const [sun, city] = await Promise.all([this.loadMore(`light_day${size}`, false), this.loadMore(`city_day${size}`)]);
-        if (this.disposed) { sun.dispose(); city.dispose(); return false; }
-        city.wrapS = THREE.RepeatWrapping;
-        for (const t of [sun, city]) { this.textures.push(t); this.renderer.initTexture(t); }
+        const [sun, street] = await Promise.all([this.loadMore(`light_day${size}`, false), this.loadMore(`street_day${size}`)]);
+        if (this.disposed) { sun.dispose(); street.dispose(); return false; }
+        for (const t of [sun, street]) { this.textures.push(t); this.renderer.initTexture(t); }
         this.shared.uSun.value = sun;
-        this.cityDay.value = city;
+        this.streetDay.value = street;
         this.sunny = true;
       } catch (e) { console.warn(e); return false; }
     }
