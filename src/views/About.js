@@ -238,7 +238,7 @@ const About = () => {
                 <p className="about-chapter"><span>01</span>The past</p>
                 <h2>I broke a lot of things first</h2>
 
-                <div className="computer-1-mobile-container">
+                <div className="computer-mobile-container">
                   <img className="computer-1-mobile" src="/computers/computer-1.webp" alt="" />
                   <svg
                     ref={svgRef2}
@@ -293,7 +293,9 @@ const About = () => {
               <div ref={presentRef} id="present-section" className="about-story">
                 <p className="about-chapter"><span>02</span>The present</p>
                 <h2>School, research, and a lot of airports</h2>
-                <img className="computer-2-mobile" src="/computers/computer-2.webp" alt="" />
+                <div className="computer-mobile-container">
+                  <img className="computer-2-mobile" src="/computers/computer-2.webp" alt="" />
+                </div>
                 {/* <p>
             Today, I’m a sophomore at NYU Abu Dhabi, studying Computer Science across continents, from the neon buzz of New York to the cobblestone charm of Florence, the tech hubs of Kigali to the art-soaked streets of Paris (where I’m currently eating a croissant at 1:00 AM while the Eiffel tower sparkles outside my dorm window for the last time tonight 🇫🇷). 
           </p> */}
@@ -316,7 +318,9 @@ const About = () => {
               <div ref={futureRef} id="future-section" className="about-story">
                 <p className="about-chapter"><span>03</span>The future</p>
                 <h2>The future?</h2>
-                <img className="computer-3-mobile" src="/computers/computer-3.webp" alt="" />
+                <div className="computer-mobile-container">
+                  <img className="computer-3-mobile" src="/computers/computer-3.webp" alt="" />
+                </div>
                 <p>
                   I don’t have a rigid 10-year plan, and I’m okay with that. What I do have are principles I trust: <span className="about-accent">curiosity, discipline</span>, and a belief that <span className="about-accent">technology should serve people, not the other way around</span>.          </p>
                 <p>

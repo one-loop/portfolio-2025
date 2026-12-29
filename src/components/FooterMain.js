@@ -37,14 +37,14 @@ const FooterMain = () => {
           <div className="footer-brand">
             <img src="/images/profile.jpeg" alt="" width="116" height="116" loading="lazy" className="footer-avatar" />
             <div>
-              <h2>Saad Sifar</h2>
-              <p>Computer Science &amp; Economics at NYU Abu Dhabi</p>
-              <div className="footer-actions">
-                {path !== '/contact' && <Link href="/contact" className="footer-hello">Say hello</Link>}
-                <p className={`footer-status${isAvailable ? ' is-available' : ''}`}>
-                  {isAvailable ? 'Available until 9 PM' : 'Away until 9 AM'}, {currentDetails.cityLong} time
-                </p>
+              <div className="footer-name">
+                <h2>Saad Sifar</h2>
+                <button type="button" className={`footer-status${isAvailable ? ' is-available' : ''}`}>
+                  <span>{isAvailable ? 'Available until 9 PM' : 'Away until 9 AM'}, {currentDetails.cityLong} time</span>
+                </button>
               </div>
+              <p>Computer Science &amp; Economics at NYU Abu Dhabi</p>
+              {path !== '/contact' && <Link href="/contact" className="footer-hello">Say hello</Link>}
             </div>
           </div>
 

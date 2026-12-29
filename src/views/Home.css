@@ -66,6 +66,6 @@ h1 {
   /* ...existing code... */
 }
 
-body {
+body:has(.gradient.home) {
     overflow-y: hidden !important;
 }

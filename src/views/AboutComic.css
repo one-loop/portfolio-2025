@@ -467,6 +467,7 @@
   .about .about-portrait figcaption { left: -40px; top: 84px; }
   .about main { gap: 40px; }
   .about main .left { flex-basis: 310px; }
+  .about :is(.gradient-grid-1, .gradient-grid-2, .gradient-grid-3) { width: 420px; height: 420px; }
   .about .about-job button { grid-template-columns: 150px minmax(0, 1fr) 20px; }
   .about .about-job-place { grid-column: 2; grid-row: 2; }
   .about .about-job button svg { grid-column: 3; grid-row: 1; }
@@ -498,10 +499,18 @@
     margin: 4px auto 28px;
   }
 
-  .about .computer-1-mobile-container {
+  .about .computer-mobile-container {
     position: relative;
     width: 210px;
     margin: 0 auto;
+    isolation: isolate;
+  }
+
+  .about .computer-mobile-container::before {
+    content: '';
+    width: 330px;
+    height: 330px;
+    opacity: 0.75;
   }
 
   .about .draw-svg.mobile {

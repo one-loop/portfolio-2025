@@ -1,4 +1,4 @@
-body {
+body:has(.gradient.projects) {
     overflow-y: scroll;
 }
 
