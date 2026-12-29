@@ -36,20 +36,22 @@ const FooterMain = () => {
     <footer className="main-footer">
       <div className="main-footer-inner">
         <div className="footer-top">
-          <div className="footer-brand">
-            <img src="/images/profile.jpeg" alt="" width="96" height="96" loading="lazy" className="footer-avatar" />
-            <div>
-              <div className="footer-name">
-                <h2>Saad Sifar</h2>
-                <button type="button" className={`footer-status${isAvailable ? ' is-available' : ''}`}>
-                  <span>{isAvailable ? 'Available until 9 PM' : 'Away until 9 AM'}, {currentDetails.cityLong} time</span>
-                </button>
+          <div className="footer-me">
+            <div className="footer-brand">
+              <img src="/images/profile.jpeg" alt="" width="96" height="96" loading="lazy" className="footer-avatar" />
+              <div>
+                <div className="footer-name">
+                  <h2>Saad Sifar</h2>
+                  <button type="button" className={`footer-status${isAvailable ? ' is-available' : ''}`}>
+                    <span>{isAvailable ? 'Available until 9 PM' : 'Away until 9 AM'}, {currentDetails.cityLong} time</span>
+                  </button>
+                </div>
+                <p>Computer Science &amp; Economics at NYU Abu Dhabi</p>
               </div>
-              <p>Computer Science &amp; Economics at NYU Abu Dhabi</p>
-              <div className="footer-here">
-                <span><GlobeIcon />{currentDetails.cityLong}, {currentDetails.country}</span>
-                <MiniClock color="currentColor" />
-              </div>
+            </div>
+            <div className="footer-here">
+              <span><GlobeIcon />{currentDetails.cityLong}, {currentDetails.country}</span>
+              <MiniClock color="currentColor" />
             </div>
           </div>
 
