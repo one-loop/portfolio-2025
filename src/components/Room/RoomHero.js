@@ -344,6 +344,10 @@ export default function RoomHero() {
           </div>
         )}
       </div>
+      <div className="room-cta">
+        <Link className="room-more" href="/projects">See my projects</Link>
+        <Link href="/contact">Get in touch</Link>
+      </div>
 
       {!failed && (
         <div className="room-markers" hidden={!!focus || covered}>

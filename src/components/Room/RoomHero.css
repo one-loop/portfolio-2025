@@ -7,12 +7,16 @@
 
 /* ---- name beside the room */
 /* The name sits behind the room, like the title on a magazine cover. The canvas is transparent around the room. */
-.room-intro { position: absolute; z-index: 0; left: 40px; bottom: 132px; width: min(27vw, 380px); pointer-events: none; transition: opacity .45s ease, transform .6s cubic-bezier(.22, 1, .36, 1); }
+.room-intro { position: absolute; z-index: 0; left: 40px; bottom: 164px; width: min(27vw, 380px); pointer-events: none; transition: opacity .45s ease, transform .6s cubic-bezier(.22, 1, .36, 1); }
 .room-name { font-family: 'New Spirit', 'Garamond', serif; font-weight: 400; font-size: clamp(4rem, 9.2vw, 9.5rem); line-height: .82; letter-spacing: -.02em; margin: 0 0 .28em -.04em; text-align: inherit; color: var(--color-text-primary); text-shadow: .055em .045em 0 rgba(125, 107, 255, .75); }
 .room-name span { display: block; }
 .room-line { font-size: 1.0625rem; line-height: 1.45; color: var(--color-text-tertiary); text-wrap: balance; }
 .room-hint { margin-top: .55rem; font-size: .9375rem; line-height: 1.45; color: var(--color-text-muted); text-wrap: balance; }
 .room-close .room-intro { opacity: 0; transform: translateX(-24px); visibility: hidden; transition: opacity .3s ease, transform .5s ease, visibility 0s .5s; }
+/* The canvas covers the name, so the buttons under it are a layer of their own. */
+.room-cta { --drop: #7d6bff; position: absolute; z-index: 3; left: 40px; bottom: 98px; display: flex; gap: 10px; transition: opacity .45s ease, visibility 0s; }
+.room-cta > a { min-height: 42px; padding: 0 16px; font-size: 14px; }
+.room-close .room-cta { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
 
 /* ---- loading: the room is sketched in place, then printed over the drawing */
 .room-sketch { position: absolute; z-index: 0; pointer-events: none; opacity: .92; animation: room-boil .5s steps(1) infinite; }
@@ -61,10 +65,10 @@
 .room-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .room-row + .room-row { margin-top: -4px; }
 /* small comic captions, like the labels in the room. The one in use is pressed in. */
-.room-back, .room-row > *, .room-more { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 0; box-shadow: 3px 3px 0 rgba(23, 18, 43, .55); font: 600 13.5px/1 var(--font-inter), sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s, transform .15s, box-shadow .15s; }
-.room-more { background: #ffd166; }
-:is(.room-back, .room-row > *, .room-more):hover { background: #ffe3a8; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 rgba(23, 18, 43, .55); }
-:is(.room-back, .room-row > *, .room-more):active, .room-row > [aria-pressed='true'] { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(23, 18, 43, .55); }
+.room-back, .room-row > *, .room-cta > a, .room-more { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 0; box-shadow: 3px 3px 0 var(--drop, rgba(23, 18, 43, .55)); font: 600 13.5px/1 var(--font-inter), sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s, transform .15s, box-shadow .15s; }
+.room-more, .room-cta > .room-more { background: #ffd166; }
+:is(.room-back, .room-row > *, .room-cta > a, .room-more):hover { background: #ffe3a8; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--drop, rgba(23, 18, 43, .55)); }
+:is(.room-back, .room-row > *, .room-cta > a, .room-more):active, .room-row > [aria-pressed='true'] { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--drop, rgba(23, 18, 43, .55)); }
 .room-row > [aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--paper); }
 /* the start of the basketball's path */
 .room-aim i { position: absolute; z-index: 3; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); pointer-events: none; opacity: 0; }
@@ -130,6 +134,8 @@ button.room-caption { width: 100%; text-align: left; cursor: pointer; pointer-ev
   .room-name span { display: inline; }
   .room-loading { left: 50%; transform: translateX(-50%); }
   .room-close .room-intro { transform: translate(-50%, -16px); }
+  .room-cta { left: 50%; bottom: 120px; transform: translateX(-50%); }
+  .room-cta > a { min-height: 44px; }
   .room-tools { right: auto; left: 50%; transform: translateX(-50%); bottom: 64px; flex-direction: row; }
   .room-close .room-tools, .room-close .room-lights { display: none; }
   .room-tools .room-lights-button { width: 44px; padding: 0; }
@@ -141,6 +147,17 @@ button.room-caption { width: 100%; text-align: left; cursor: pointer; pointer-ev
   .room-panel { bottom: 64px; }
   .room-still { right: 5%; top: auto; bottom: 12%; width: 90%; height: auto; }
   .room-tools button, .room-row > *, .room-more { min-height: 44px; }
+}
+/* short phones: no clock at the bottom, so the buttons stay clear of the room */
+@media (max-width: 899px) and (max-height: 720px), (max-aspect-ratio: 5/4) and (max-height: 720px) {
+  .room > .loading-footer { display: none; }
+  .room-tools { bottom: 14px; }
+  .room-cta { bottom: 66px; }
+}
+/* phones on their side: one line at the bottom */
+@media (max-width: 899px) and (max-height: 500px) {
+  .room .room-cta { left: 16px; bottom: 14px; transform: none; }
+  .room-tools { left: auto; right: 16px; transform: none; }
 }
 @media (max-width: 640px) {
   .room-line { font-size: 1rem; }
@@ -154,7 +171,8 @@ button.room-caption { width: 100%; text-align: left; cursor: pointer; pointer-ev
 }
 @media (max-height: 620px) and (min-aspect-ratio: 5/4) {
   .room-name { font-size: 4.2rem; }
-  .room-intro { bottom: 84px; }
+  .room-intro { bottom: 112px; }
+  .room-cta { bottom: 58px; }
   .room-hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
