@@ -1,6 +1,7 @@
 /* ------------------------------------------------------------------
    Shared by the Experience, Gallery and Contact pages: the comic look of
    the write-ups (ProjectComic.css) and the About page (AboutComic.css).
+   The printed dots are in src/styles/comicDots.css.
    Every page picks its own --comic color.
 ------------------------------------------------------------------- */
 
@@ -27,37 +28,6 @@
   z-index: 0;
   width: 100%;
   pointer-events: none;
-}
-
-/* printed dots, fading out from the top right corner */
-.cpage .gradient::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: 0.3;
-  background:
-    radial-gradient(circle, var(--comic) 5.7px, transparent 6.4px) 0px 0px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 5.5px, transparent 6.2px) 7.5px 13px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 5.3px, transparent 6.0px) 0px 26px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 5.1px, transparent 5.8px) 7.5px 39px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 4.8px, transparent 5.5px) 0px 52px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 4.6px, transparent 5.3px) 7.5px 65px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 4.4px, transparent 5.1px) 0px 78px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 4.2px, transparent 4.9px) 7.5px 91px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 4.0px, transparent 4.7px) 0px 104px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 3.7px, transparent 4.4px) 7.5px 117px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 3.5px, transparent 4.2px) 0px 130px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 3.2px, transparent 3.9px) 7.5px 143px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 3.0px, transparent 3.7px) 0px 156px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 2.7px, transparent 3.4px) 7.5px 169px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 2.5px, transparent 3.2px) 0px 182px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 2.2px, transparent 2.9px) 7.5px 195px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 1.9px, transparent 2.6px) 0px 208px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 1.6px, transparent 2.3px) 7.5px 221px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 1.3px, transparent 2.0px) 0px 234px / 15px 15px repeat-x,
-    radial-gradient(circle, var(--comic) 1.0px, transparent 1.7px) 7.5px 247px / 15px 15px repeat-x;
-  mask-image: radial-gradient(75% 60% at 100% 0%, #000 10%, transparent 100%);
-  -webkit-mask-image: radial-gradient(75% 60% at 100% 0%, #000 10%, transparent 100%);
 }
 
 /* ---------- Title ---------- */

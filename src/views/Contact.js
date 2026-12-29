@@ -108,7 +108,7 @@ const Contact = () => {
             </div>
           ) : (
             <form onSubmit={onSubmit} action="https://formspree.io/f/moqyqzqz" method="POST">
-              <h2>Dear Saad,</h2>
+              <h2>Hello,</h2>
               <div>
                 <label htmlFor="message">Message</label>
                 <textarea id="message" name="message" placeholder="Type your message" required data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>

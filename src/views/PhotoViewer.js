@@ -46,13 +46,15 @@ const PhotoViewer = ({ photos, index, onMove, onClose }) => {
       onTouchEnd={onTouchEnd}
     >
       <figure>
-        <img
-          key={photo.filename}
-          src={`/gallery/${photo.filename}`}
-          alt={`${photo.location}, ${photo.season}`}
-          referrerPolicy="no-referrer"
-          style={{ backgroundImage: photo.placeholder && `url("${photo.placeholder}")` }}
-        />
+        <div className="photo-full">
+          <span className="photo-blur" style={{ backgroundImage: photo.placeholder && `url("${photo.placeholder}")` }} />
+          <img
+            key={photo.filename}
+            src={`/gallery/${photo.filename}`}
+            alt={`${photo.location}, ${photo.season}`}
+            referrerPolicy="no-referrer"
+          />
+        </div>
         <figcaption>
           <span>{photo.location}</span>
           <span>{photo.season}</span>

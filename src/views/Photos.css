@@ -124,7 +124,21 @@
   width: 100%;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: #23263a center / cover;
+  background: #23263a;
+}
+
+/* a tiny blurred copy of the photo, until the photo itself has arrived */
+.photo-blur {
+  position: absolute;
+  inset: 0;
+  background: center / cover;
+  filter: blur(32px);
+  transform: scale(1.2);
+}
+
+.photo-blur:has(+ .is-loaded) {
+  visibility: hidden;
+  transition: visibility 0s 0.4s;
 }
 
 .photo-frame img {
@@ -201,11 +215,17 @@
   from { opacity: 0; transform: translateY(16px) rotate(-1deg); }
 }
 
+.photo-full {
+  position: relative;
+  overflow: hidden;
+  background: #23263a;
+}
+
 .photo-viewer figure img {
+  position: relative;
   display: block;
   max-width: 100%;
   max-height: calc(100dvh - 190px);
-  background: #23263a center / cover;
 }
 
 .photo-viewer figcaption {

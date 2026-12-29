@@ -9,7 +9,8 @@ const PhotoItem = ({ photo, onOpen }) => {
 
   return (
     <button type="button" className="photo-tile" onClick={onOpen} aria-label={`Open photo: ${photo.location}, ${photo.season}`}>
-      <span className="photo-frame" style={{ backgroundImage: photo.placeholder && `url("${photo.placeholder}")` }}>
+      <span className="photo-frame">
+        <span className="photo-blur" style={{ backgroundImage: photo.placeholder && `url("${photo.placeholder}")` }} />
         <img
           className={loaded ? 'is-loaded' : ''}
           src={src}

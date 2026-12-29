@@ -11,7 +11,7 @@ const experienceData = [
     location: "Abu Dhabi, UAE 🇦🇪"
   },
   {
-    role: "Research Assistant",
+    role: "AI Research Assistant",
     company: "eBrain Lab, NYU Abu Dhabi",
     description: [
       "Implemented Parameter-Efficient Fine-Tuning (PEFT) of protein LLMs focusing on gene mutation detection under Prof. Muhammad Shafique",

@@ -8,7 +8,7 @@
 /* ---- name beside the room */
 /* The name sits behind the room, like the title on a magazine cover. The canvas is transparent around the room. */
 .room-intro { position: absolute; z-index: 0; left: 40px; bottom: 132px; width: min(27vw, 380px); pointer-events: none; transition: opacity .45s ease, transform .6s cubic-bezier(.22, 1, .36, 1); }
-.room-name { font-family: 'New Spirit', 'Garamond', serif; font-weight: 400; font-size: clamp(4rem, 9.2vw, 9.5rem); line-height: .82; letter-spacing: -.02em; margin: 0 0 .28em -.04em; text-align: inherit; color: var(--color-text-primary); }
+.room-name { font-family: 'New Spirit', 'Garamond', serif; font-weight: 400; font-size: clamp(4rem, 9.2vw, 9.5rem); line-height: .82; letter-spacing: -.02em; margin: 0 0 .28em -.04em; text-align: inherit; color: var(--color-text-primary); text-shadow: .055em .045em 0 rgba(125, 107, 255, .75); }
 .room-name span { display: block; }
 .room-line { font-size: 1.0625rem; line-height: 1.45; color: var(--color-text-tertiary); text-wrap: balance; }
 .room-hint { margin-top: .55rem; font-size: .9375rem; line-height: 1.45; color: var(--color-text-muted); text-wrap: balance; }
