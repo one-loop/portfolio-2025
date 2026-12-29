@@ -172,7 +172,7 @@ export default function Portfolio2027() {
           <figure className="ub-fig">
             <div className="pf-things">
               <img src={`${BASE}/tv.webp`} alt="The small TV showing a penalty shootout, with a PS2 plugged into it" width="880" height="550" loading="lazy" />
-              <img src={`${BASE}/window.webp`} alt="Rain running down the window, with a leafy tree and a row of cozy houses behind it" width="880" height="550" loading="lazy" />
+              <img src={`${BASE}/window.webp`} alt="Rain running down the window, with a house, a hillside town and the lights of a city behind it" width="880" height="550" loading="lazy" />
               <img src={`${BASE}/hoop.webp`} alt="A basketball hoop hanging on the bedroom door" width="880" height="550" loading="lazy" />
               <img src={`${BASE}/skylight.webp`} alt="The moon and stars through the skylight" width="880" height="550" loading="lazy" />
             </div>

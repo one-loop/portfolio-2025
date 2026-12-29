@@ -25,7 +25,7 @@ B=/Applications/Blender.app/Contents/MacOS/Blender
 python3 make_art.py /tmp/room-art
 # only the book spines (BOOKS in art_src/bits.py) and the corkboard cards (art_src/pins.py). The rest of the atlas stays as it is
 python3 make_art.py /tmp/room-art pins
-# only the view from the window (art_src/street.py). It is not part of the bake, so this is all it needs
+# only the view from the window (art_src/town.py). It is not part of the bake, so this is all it needs
 python3 make_art.py /tmp/room-art street && python3 publish.py street
 
 $B -b --factory-startup --python build_room.py
@@ -74,7 +74,7 @@ The loading screen sketches the room before it arrives. After moving large thing
 - Lamps are baked one group at a time as brightness only (`light_lamps`: lamps, fairy lights, bedside; `light_extra`: room fill, neon, Macintosh and television). The site colours, dims and switches them (`src/ComicRoom/room.js`).
 - The sunny times are the exception. `light_day` (midday) holds the sun and sky in colour and replaces the window light. `light_late` (afternoon) holds a lower sun, its bounced light and the glow of the window as brightness only, coloured by `low.late` in `room.js`. `light_dawn` (early morning) is the same with the sun from the other side, coloured by `low.dawn`. They and `street_day` are only downloaded when they are needed.
 - The room opens at the time of day it is in Abu Dhabi, worked out from sunrise and sunset in `src/components/Room/daytime.js`, and follows it until somebody picks another time.
-- The view from the window is three flat sheets behind the glass: the houses, bushes, and the tree. `streetFragment` in `shaders.js` looks each up where the line of sight meets it, so they shift as the room turns, sways the leaves and adds snow, rain and night. Dusk and afternoon share one mask (`street_mask`): what is solid, and where snow settles. `python3 art_src/street.py <folder>` previews it from two places. Sizes and distances are in `LAYERS`, and repeated in the shader.
+- The view from the window is four flat sheets behind the glass: the far city, the town, the big house, and the trees (`art_src/town.py`). `art_src/street.py` has the drawing tools and an earlier view, a street with a big tree. `streetFragment` in `shaders.js` looks each up where the line of sight meets it, so they shift as the room turns, sways the leaves and adds snow, rain and night. Dusk and the day share one mask (`street_mask`): what is solid, and where snow settles. `python3 art_src/town.py <folder>` previews it from two places. Sizes and distances are in `LAYERS`, and repeated in the shader.
 - A corkboard card is a drawing in `art_src/pins.py`, a place on the board in `props.py` and a link in `src/data/pinnedProjects.js`, all under the same name.
 - `with sway(...)` and `with breathe(...)` store how much each point moves; `with part(name, pivot)` exports a piece that moves by itself (clock hands, record, football, basketball and its net, and the paper planes with their threads, and the blades and paper strips of the fan: `src/ComicRoom/Net.js`, `PaperPlanes.js` and `Fan.js`).
 - `spot(name, lo, hi, cam, look)` marks something clickable. What a click does lives in `src/components/Room/RoomHero.js`.

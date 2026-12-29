@@ -4,7 +4,7 @@ python3 make_art.py <temp folder> pins    redraws only the book spines and the c
 python3 make_art.py <temp folder> street  redraws only the view from the window"""
 import json, os, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(here, 'art_src'); sys.path.insert(0, src); out = os.path.join(here, 'art'); tmp = os.path.abspath(sys.argv[1]); os.makedirs(out, exist_ok=True)
-import posters, mural, bits, street, globe, pins
+import posters, mural, bits, town, globe, pins
 from PIL import Image
 def shot(name, w, h, body): p = f'{tmp}/{name}.html'; open(p, 'w').write(f'<body style="margin:0;background:transparent">{body}'); subprocess.run(['node', f'{src}/render.mjs', p, f'{tmp}/{name}.png', str(w), str(h), f'{tmp}/chrome-{name}'], check=True); return Image.open(f'{tmp}/{name}.png')
 def pin_strip(atlas, rects, top):
@@ -15,7 +15,7 @@ def pin_strip(atlas, rects, top):
     for n in ('spines', 'spines2'): x, y, w, hh = rects[n]; im.paste(shot(n, w, hh, bits.A[n].svg()).convert('RGB'), (x, y))      # on their own, or the paper filter of another picture frays them
     im.save(f'{out}/atlas.png'); json.dump({'size': list(im.size), 'rects': rects, 'top': top}, open(f'{out}/atlas.json', 'w'), indent=0)
 def streets():
-    for f, im in street.draw().items(): im.save(f'{out}/{f}.png')
+    for f, im in town.draw().items(): im.save(f'{out}/{f}.png')
 if sys.argv[2:] == ['street']: streets(); sys.exit()
 if sys.argv[2:] == ['pins']:
     old = json.load(open(f'{out}/atlas.json')); im = Image.open(f'{out}/atlas.png').convert('RGB'); pin_strip(im, old['rects'], old.get('top', old['size'][1])); sys.exit()

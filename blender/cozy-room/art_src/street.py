@@ -1,4 +1,4 @@
-"""The view from the window: a leafy tree close to the glass, more greenery behind it and an row of old houses across the street.
+"""The view from the window: a leafy tree close to the glass, more greenery behind it and a row of old houses across the street.
 Each layer is drawn twice, at dusk and on a sunny afternoon, with every leaf in the same place.
 
 Lengths are metres on a flat sheet standing DEPTH metres behind the glass, in the room's own coordinates (x to the right, y up), so the
@@ -26,8 +26,8 @@ class Sheet:
     """One layer: a dusk picture, an afternoon picture, what is solid and where snow lies, all drawn together."""
     SS = 3
 
-    def __init__(s, name, ground):
-        s.x0, s.x1, s.y0, s.y1, _, (_, _, s.w, s.h) = LAYERS[name]
+    def __init__(s, name, ground, layers=None):
+        s.x0, s.x1, s.y0, s.y1, _, (_, _, s.w, s.h) = (layers or LAYERS)[name]
         s.k = s.w * s.SS / (s.x1 - s.x0); size = (s.w * s.SS, s.h * s.SS)
         s.pics = [Image.new('RGB', size, rgb(c)) for c in ground]; s.solid, s.snow = Image.new('L', size, 0), Image.new('L', size, 0)
         s.d = [ImageDraw.Draw(i) for i in (*s.pics, s.solid, s.snow)]
@@ -65,7 +65,7 @@ FAR = [('#22285a', '#3a6b55'), ('#28436a', '#4c855c'), ('#346170', '#679d62'), (
 SHAPE = [(0, 0), (.16, .15), (.36, .235), (.58, .215), (.80, .11), (1, 0)]      # half a leaf, from the stalk to the tip
 
 
-def leaves(sheet, clumps, size, density, tones, seed, ink=.8, blossom=0):
+def leaves(sheet, clumps, size, density, tones, seed, ink=.8, blossom=0, flower=('#f0a0b0', '#fff2ea')):
     """Leaves around clumps (x, y, z, radius). They hang outwards and down, are brightest where the sun reaches them, and go dark inside the crown."""
     rn = np.random.default_rng(seed); C = np.array([c[:3] for c in clumps], float); R = np.array([c[3] for c in clumps], float); squash = np.array([1, .74, .8]); todo = []
     for k, (c, r) in enumerate(zip(C, R)):
@@ -85,7 +85,7 @@ def leaves(sheet, clumps, size, density, tones, seed, ink=.8, blossom=0):
         def half(q): return [(x + px * ca - q * py * wide * sa, y + px * sa + q * py * wide * ca) for px, py in SHAPE]
         top = len(tones) - 1; t = int(min(top, max(0, tone))); up, low = half(1), half(-1); lighter = tones[min(top, t + (tone % 1 > .45))]; first, second = (up, low) if ca > 0 else (low, up)
         sheet.poly(up + low[-2:0:-1], tones[t], ink, cold, line=tones[max(0, t - 2)] if t > 1 else INK if t else tones[0]); sheet.poly(first, lighter, 0, cold)
-        if blossom and u[3] > 1 - blossom: sheet.disc(x, y, size * .2, ('#f0a0b0', '#fff2ea'), .6)
+        if blossom and u[3] > 1 - blossom: sheet.disc(x, y, size * .2, flower, .6)
 
 
 def limb(sheet, pts, r0, r1, seed=0, bark=(('#2a1d45', '#5b4337'), ('#4b3560', '#8f6b4e'), ('#c98672', '#c9a072'))):

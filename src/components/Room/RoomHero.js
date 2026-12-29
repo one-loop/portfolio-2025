@@ -331,7 +331,7 @@ export default function RoomHero() {
 
   return (
     <div className={`room ${focus ? `room-close room-${focus}` : ''} ${covered ? 'room-covered' : ''}`}>
-      <div ref={stage} className="room-stage" role="img" aria-label="3D comic-style bedroom: a bed under a wide window with a leafy tree and a row of cozy houses outside, a desk with an old Macintosh, a small fan with paper strips and a half-built circuit, a globe at the foot of the bed, a corkboard of projects, walls of books, an old television with a game console, film and travel posters, a skylight, plants and a sleeping cat." />
+      <div ref={stage} className="room-stage" role="img" aria-label="3D comic-style bedroom: a bed under a wide window with a house with glowing windows and the lights of a city outside, a desk with an old Macintosh, a small fan with paper strips and a half-built circuit, a globe at the foot of the bed, a corkboard of projects, walls of books, an old television with a game console, film and travel posters, a skylight, plants and a sleeping cat." />
       {failed && <img className="room-still" src="/room-cozy/still.webp" alt="" />}
 
       <div className="room-intro" aria-hidden={focus ? 'true' : undefined}>
