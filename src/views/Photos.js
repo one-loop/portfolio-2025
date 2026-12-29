@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import FooterMain from '../components/FooterMain';
 import PhotoItem from './PhotoItem';
 import PhotoViewer from './PhotoViewer';
+import useRemovePhotos from './useRemovePhotos';
 import './ComicPage.css';
 import './Photos.css';
 
@@ -78,6 +79,13 @@ const Photos = () => {
     setVisibleCount(IMAGES_PER_PAGE);
   };
 
+  // Localhost only: take photos out of the gallery
+  const { canRemove, remove, notice } = useRemovePhotos(allPhotos, setAllPhotos);
+  useEffect(() => {
+    if (open !== null && open >= photos.length) setOpen(photos.length ? photos.length - 1 : null); // the last one was removed
+    if (country && allPhotos.length && !photos.length) setCountry('');
+  }, [open, photos, country, allPhotos.length]);
+
   return (
     <div className="cpage cpage-photos">
       <div className="gradient photos"></div>
@@ -104,7 +112,7 @@ const Photos = () => {
               <h2><span>{group.season}</span> <small>{group.photos.length} {group.photos.length === 1 ? 'photo' : 'photos'}</small></h2>
               <div className="photos-grid">
                 {group.shown.map((photo) => (
-                  <PhotoItem key={photo.filename} photo={photo} onOpen={() => setOpen(positions.get(photo.index))} />
+                  <PhotoItem key={photo.filename} photo={photo} onOpen={() => setOpen(positions.get(photo.index))} onRemove={canRemove ? () => remove(photo) : undefined} />
                 ))}
               </div>
             </section>
@@ -112,7 +120,9 @@ const Photos = () => {
           <div ref={end}></div>
         </div>
       </main>
-      {open !== null && <PhotoViewer photos={photos} index={open} onMove={setOpen} onClose={() => setOpen(null)} />}
+      {open !== null && photos[open]
+        ? <PhotoViewer photos={photos} index={open} onMove={setOpen} onClose={() => setOpen(null)} onRemove={canRemove ? remove : undefined}>{notice}</PhotoViewer>
+        : notice}
       <FooterMain />
     </div>
   );

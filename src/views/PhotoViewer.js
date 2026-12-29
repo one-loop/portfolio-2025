@@ -1,8 +1,10 @@
 'use client';
 import React, { useEffect, useRef } from 'react';
+import { Bin } from './PhotoItem';
 
-/** The whole photo on top of the page. Arrow keys, buttons and swipes move through `photos`; Escape closes it. */
-const PhotoViewer = ({ photos, index, onMove, onClose }) => {
+/** The whole photo on top of the page. Arrow keys, buttons and swipes move through `photos`; Escape closes it.
+    On localhost, `onRemove` takes the photo out of the gallery (also with the Delete key) and the children say so. */
+const PhotoViewer = ({ photos, index, onMove, onClose, onRemove, children }) => {
   const dialog = useRef(null);
   const touch = useRef(null);
   const photo = photos[index];
@@ -25,6 +27,7 @@ const PhotoViewer = ({ photos, index, onMove, onClose }) => {
   const onKeyDown = (e) => {
     if (e.key === 'ArrowRight') go(1);
     else if (e.key === 'ArrowLeft') go(-1);
+    else if (onRemove && !e.repeat && (e.key === 'Delete' || e.key === 'Backspace')) onRemove(photo);
   };
 
   const onTouchEnd = (e) => {
@@ -41,7 +44,7 @@ const PhotoViewer = ({ photos, index, onMove, onClose }) => {
       aria-label="Photo"
       onClose={onClose}
       onKeyDown={onKeyDown}
-      onClick={(e) => { if (!e.target.closest('figure, button')) dialog.current.close(); }}
+      onClick={(e) => { if (!e.target.closest('figure, button, .photo-removed')) dialog.current.close(); }}
       onTouchStart={(e) => { touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }}
       onTouchEnd={onTouchEnd}
     >
@@ -69,7 +72,9 @@ const PhotoViewer = ({ photos, index, onMove, onClose }) => {
         <button type="button" onClick={() => go(1)} aria-label="Next photo">
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3l6 6-6 6" /></svg>
         </button>
+        {onRemove && <button type="button" onClick={() => onRemove(photo)} aria-label="Remove photo from the gallery" title="Remove from the gallery (Delete key)"><Bin /></button>}
       </div>
+      {children}
       <button type="button" className="photo-viewer-close" onClick={() => dialog.current.close()} aria-label="Close photo">
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" /></svg>
       </button>
