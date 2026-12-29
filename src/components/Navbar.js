@@ -74,7 +74,7 @@ const Navbar = () => {
       style={{ '--comic': PAGES.find(({ href }) => href === active)?.color }}
     >
       <Link href="/" className="nav-brand" onClick={follow('/')} aria-label="Saad Sifar, home">
-        <span className="nav-face"><img src="/videos/memoji.webp" alt="" width="64" height="64" /></span>
+        <span className="nav-face"><img src="/videos/memoji.webp" alt="" width="64" height="48" /></span>
         <span className="nav-who">
           <strong>Saad Sifar</strong>
           <small>

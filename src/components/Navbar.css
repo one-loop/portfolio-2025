@@ -53,8 +53,7 @@ a:hover {
 
 .nav-face {
     flex: none;
-    display: grid;
-    place-items: center;
+    position: relative;
     width: 46px;
     height: 46px;
     border-radius: 50%;
@@ -67,12 +66,13 @@ a:hover {
 
 /* An animated image, not a video: Firefox-based browsers play transparent HEVC video on black. */
 .nav-face img {
-    position: relative;
-    top: 1px;
+    position: absolute;
+    left: 50%;
+    top: 50%;
     max-width: none;
     width: 64px;
-    height: 64px;
-    object-fit: contain;
+    height: 48px;
+    transform: translate(-52%, -45%); /* the head is a little right of and above the middle of its picture */
 }
 
 .nav-who {

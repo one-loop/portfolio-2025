@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import ArrowOut from './ArrowOut';
+import MiniClock from './MiniClock';
+import { GlobeIcon } from './Room/Icons';
 import currentDetails from '../data/currentDetails';
 import './FooterMain.css';
 
@@ -35,7 +37,7 @@ const FooterMain = () => {
       <div className="main-footer-inner">
         <div className="footer-top">
           <div className="footer-brand">
-            <img src="/images/profile.jpeg" alt="" width="116" height="116" loading="lazy" className="footer-avatar" />
+            <img src="/images/profile.jpeg" alt="" width="96" height="96" loading="lazy" className="footer-avatar" />
             <div>
               <div className="footer-name">
                 <h2>Saad Sifar</h2>
@@ -44,7 +46,10 @@ const FooterMain = () => {
                 </button>
               </div>
               <p>Computer Science &amp; Economics at NYU Abu Dhabi</p>
-              {path !== '/contact' && <Link href="/contact" className="footer-hello">Say hello</Link>}
+              <div className="footer-here">
+                <span><GlobeIcon />{currentDetails.cityLong}, {currentDetails.country}</span>
+                <MiniClock color="currentColor" />
+              </div>
             </div>
           </div>
 

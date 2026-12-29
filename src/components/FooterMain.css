@@ -58,8 +58,8 @@
 
 .footer-avatar {
   flex-shrink: 0;
-  width: 116px;
-  height: 116px;
+  width: 96px;
+  height: 96px;
   margin-top: 4px;
   object-fit: cover;
   border: 5px solid var(--paper);
@@ -86,30 +86,23 @@
   text-shadow: 0.055em 0.045em 0 color-mix(in srgb, var(--comic, #7d6bff) 62%, transparent);
 }
 
-.main-footer .footer-hello {
+/* where I am and what time it is there, like at the bottom of the home page */
+.footer-here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 26px;
+  margin-top: 18px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: rgba(242, 242, 242, 0.66);
+}
+
+.footer-here > span:first-child {
   display: inline-flex;
   align-items: center;
-  margin-top: 22px;
-  height: 42px;
-  padding: 0 18px;
-  border-radius: 4px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--paper);
-  box-shadow: 3px 3px 0 var(--comic, #7d6bff);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-}
-
-.main-footer .footer-hello:hover {
-  background: #fff;
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--comic, #7d6bff);
-}
-
-.main-footer .footer-hello:active {
-  transform: translate(3px, 3px);
-  box-shadow: none;
+  gap: 10px;
 }
 
 /* the status dot, which explains itself when hovered, focused or tapped */
@@ -239,7 +232,7 @@
 
 @media (max-width: 480px) {
   .footer-brand { gap: 20px; }
-  .footer-avatar { width: 84px; height: 84px; }
+  .footer-avatar { width: 72px; height: 72px; }
   .main-footer h2 { font-size: 36px; }
   .footer-status span { left: auto; right: -20px; transform: translateY(4px); }
   .footer-status:is(:hover, :focus) span { transform: none; }
@@ -248,5 +241,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .main-footer .footer-hello, .footer-status span { transition: none; }
+  .footer-status span { transition: none; }
 }
