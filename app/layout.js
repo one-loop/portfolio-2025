@@ -89,10 +89,10 @@ export const metadata = {
     siteName: 'Saad Sifar Portfolio',
     images: [
       {
-        url: '/images/thumbnail-2.jpg',
-        width: 1600,
-        height: 960,
-        alt: 'Saad Sifar – Portfolio',
+        url: '/images/preview.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Saad Sifar, next to a comic-style 3D drawing of a cozy bedroom at dusk',
       },
     ],
     locale: 'en_US',
@@ -102,7 +102,7 @@ export const metadata = {
     card: 'summary_large_image',
     title: 'Saad Sifar – Portfolio',
     description: 'Saad Sifar is an AI Researcher and CS student at NYU Abu Dhabi specializing in AI, machine learning, and full-stack engineering.',
-    images: ['/images/thumbnail-2.jpg'],
+    images: ['/images/preview.jpg'],
   },
 };
 

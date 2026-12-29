@@ -13,10 +13,10 @@ export const metadata = {
     type: 'website',
     images: [
       {
-        url: '/images/thumbnail-2.jpg',
-        width: 1600,
-        height: 960,
-        alt: 'Saad Sifar – Portfolio',
+        url: '/images/preview.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Saad Sifar, next to a comic-style 3D drawing of a cozy bedroom at dusk',
       },
     ],
   },
@@ -24,7 +24,7 @@ export const metadata = {
     card: 'summary_large_image',
     title: 'Projects | Saad Sifar',
     description: 'Explore featured projects by Saad Sifar, including interactive 3D web graphics with Three.js, machine learning systems, full-stack applications, and open-source code.',
-    images: ['/images/thumbnail-2.jpg'],
+    images: ['/images/preview.jpg'],
   },
 };
 
