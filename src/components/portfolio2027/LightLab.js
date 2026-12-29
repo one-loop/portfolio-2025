@@ -4,16 +4,16 @@ import React, { useEffect, useRef, useState } from 'react';
 // Five pictures taken from the running room, all from the same camera, added up by the same formula the site uses.
 const BASE = '/projects/portfolio-2027/lab-';
 const LAYERS = ['albedo', 'base', 'lamps', 'extra', 'mask'];
-const SIZE = [1100, 1051];
+const SIZE = [1100, 1050];
 
 // `top` is how strong the light is at 100%. The colors and strengths are the ones in src/ComicRoom/room.js.
 const SITE = [
-  { key: 'window', label: 'Window', color: '#b4bdff', top: 0.88, level: 1 },
-  { key: 'lamps', label: 'Lamps', color: '#ff9233', top: 1.4, level: 1 },
-  { key: 'fairy', label: 'Fairy lights', color: '#ff6f28', top: 1.15, level: 1 },
-  { key: 'bedside', label: 'Salt lamp', color: '#ff5e2f', top: 1.35, level: 1 },
-  { key: 'neon', label: 'Neon loop', color: '#ff257b', top: 1.5, level: 1 },
-  { key: 'screens', label: 'Screens', color: '#8abfff', top: 1.15, level: 1 },
+  { key: 'window', label: 'Window', color: '#d6adff', top: 0.62, level: 1 },
+  { key: 'lamps', label: 'Lamps', color: '#ff923e', top: 1.4, level: 1 },
+  { key: 'fairy', label: 'Fairy lights', color: '#ff6d24', top: 1.05, level: 1 },
+  { key: 'bedside', label: 'Salt lamp', color: '#ff6323', top: 1.6, level: 1 },
+  { key: 'neon', label: 'Neon loop', color: '#ff2b75', top: 1.2, level: 1 },
+  { key: 'screens', label: 'Screens', color: '#aaccff', top: 0.9, level: 1 },
 ];
 const only = (levels) => SITE.map((l) => ({ ...l, level: levels[l.key] ?? 0 }));
 const PRESETS = [['As on the site', SITE], ['Lamps out', only({ window: 1, screens: 1 })], ['Just the neon', only({ neon: 1.5 })], ['Salt lamp and stars', only({ fairy: 0.9, bedside: 1.2 })]];
@@ -37,9 +37,9 @@ void main() {
     c = uView == 2 ? vec3(on) * .9 : paint * (uView == 1 ? 1. : mix(.4, 1., on));
   } else {
     vec3 a = decode(l1), b = decode(l2);
-    vec3 light = decode(texture(base, vUv).rgb) * uLight[0] + a.r * uLight[1] + a.g * uLight[2] + a.b * uLight[3] + b.r * vec3(.3, .38, .86) * uLevel[0] + b.g * uLight[4] + b.b * uLight[5];
-    float hot = luma(light); light = mix(light, vec3(hot) * vec3(1.10, 1., .84), smoothstep(.9, 3.2, hot) * .55);
-    light *= mix(1., clamp(pow(max(luma(light), .001) / .55, .38), .45, 1.5), .85);
+    vec3 light = decode(texture(base, vUv).rgb) * uLight[0] + a.r * uLight[1] + a.g * uLight[2] + a.b * uLight[3] + b.r * vec3(.24, .20, .36) * uLevel[0] + b.g * uLight[4] + b.b * uLight[5];
+    float hot = luma(light); light = mix(light, vec3(hot) * vec3(1.10, 1., .84), smoothstep(.45, 2., hot) * .62);
+    light *= mix(1., clamp(pow(max(luma(light), .001) / .55, .52), .30, 1.5), .85);
     c = uView == 1 ? toLinear(paint) : (uView == 2 ? vec3(.62) : toLinear(paint)) * light;
     if (uView != 1) c = c * (1. + c * .12) / (1. + c * .32);
     c = toSRGB(c);
