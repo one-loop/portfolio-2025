@@ -69,7 +69,7 @@ export default function Portfolio2027() {
           <div className="ub-tag"><span className="ub-tag-dot pf-dot-glow" />Website · 2025 – 2027</div>
           <h1 className="ub-title">2027 Port<i>folio</i></h1>
           <p className="ub-subtitle">
-            A small bedroom in New York, drawn like a comic book, that you can spin around and poke at.
+            A loosely modeled version of my bedroom, drawn like a comic book, that you can spin around and poke at.
           </p>
           <dl className="ub-meta">
             <div><dt>Stack</dt><dd>Next.js, Three.js, GLSL, Blender</dd></div>
