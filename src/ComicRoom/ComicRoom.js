@@ -265,7 +265,7 @@ export default class ComicRoom {
     const lying = this.parts.hoopball?.[0].position.toArray();
     if (lying) { this.hoops = new Hoops(info.rim.c, lying, lying[1]); this.hoops.steady = this.reduceMotion; }
     if (this.parts.net) this.net = new Net(this.parts.net);
-    if (this.parts.strips) { this.fan = new Fan(this.parts.blades, this.parts.strips, info.breeze); this.fan.update(9, this.goal.fan, 0); }
+    if (this.parts.strips) { this.fan = new Fan(meshes.find((m) => m.name === 'core'), this.parts.blades, this.parts.strips, info.breeze); this.scene.add(this.fan.head); this.fan.update(9, this.goal.fan, 0); }
     const [height, slope, from, to] = info.walls.C;
     this.planes = new PaperPlanes(this.parts, (x) => height + slope * (THREE.MathUtils.clamp(x, from, to) - from));
     this.scene.updateMatrixWorld(true);

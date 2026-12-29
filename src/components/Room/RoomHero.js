@@ -189,7 +189,7 @@ export default function RoomHero() {
   const toggleMusic = () => tune(audible && music ? { music: false } : { audible: true, music: true });
   const toggleBeat = () => tune(audible && beat ? { beat: false } : { audible: true, beat: true });
   const toggleCooling = () => { tune(cooling ? { cooling: false } : { audible: true, cooling: true, music: audible && music, beat: audible && beat }); sound.current?.play('beep'); };
-  const toggleFan = () => { tune({ fan: !fanning }); sound.current?.play('click'); };
+  const toggleFan = () => { tune(fanning ? { fan: false } : { audible: true, fan: true, music: audible && music, beat: audible && beat }); sound.current?.play('click'); };
   const toggleSound = () => tune(audible ? { audible: false } : { audible: true, music: true });
 
   useEffect(() => {
@@ -272,6 +272,7 @@ export default function RoomHero() {
     },
     frame: () => {
       const r = room();
+      if (r.fan) sound.current?.face(r.fan.facing);
       if (!focus) for (const [name, el] of Object.entries(markers.current)) {
         if (!el) continue;
         const m = r.marker(name);

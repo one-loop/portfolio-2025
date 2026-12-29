@@ -63,9 +63,14 @@ export default class Sound {
     lfo.frequency.value = 0.07; depth.gain.value = 140; lfo.connect(depth).connect(this.wind.filter.frequency); lfo.start();
     // the air conditioner: a low mains hum under a soft rush of air
     this.air = this.loop(buf, 'lowpass', 430, 0.3);
-    this.breeze = this.loop(buf, 'bandpass', 540, 0.6);
-    const blades = ctx.createOscillator(), flap = ctx.createGain(); // the paper strips flutter in it
-    blades.frequency.value = 9; flap.gain.value = 90; blades.connect(flap).connect(this.breeze.filter.frequency); blades.start();
+    // the fan: blades chopping the air and a small motor. Both come from where the fan is looking.
+    this.side = ctx.createStereoPanner(); this.side.connect(this.master);
+    this.breeze = this.loop(buf, 'bandpass', 620, 0.55, this.side);
+    this.motor = ctx.createGain(); this.motor.gain.value = 0;
+    const soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 700; this.motor.connect(soft).connect(this.side);
+    this.turns = [[1, 0.5], [2, 0.34], [2.01, 0.2], [3, 0.16]].map(([k, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 40 * k; g.gain.value = v; o.connect(g).connect(this.motor); o.start(); return { pitch: o.frequency, k }; });
+    const blades = ctx.createOscillator(), chop = ctx.createGain(), whirr = ctx.createGain(); // three blades pass 17 times a second
+    blades.frequency.value = 17; chop.gain.value = 0.03; whirr.gain.value = 0.004; blades.connect(chop).connect(this.breeze.gain); blades.connect(whirr).connect(this.motor.gain); this.chop = chop.gain; this.whirr = whirr.gain; blades.start();
     this.hum = ctx.createGain(); this.hum.gain.value = 0; this.hum.connect(this.master);
     [[60, 0.28], [120, 0.32], [120.6, 0.2], [180, 0.12], [240, 0.08]].forEach(([f, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = v; o.connect(g).connect(this.hum); o.start(); });
     this.band = ctx.createGain();
@@ -77,10 +82,10 @@ export default class Sound {
     this.step = 0;
   }
 
-  loop(buffer, type, frequency, q) {
+  loop(buffer, type, frequency, q, out = this.master) {
     const { ctx } = this, source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
     source.buffer = buffer; source.loop = true; filter.type = type; filter.frequency.value = frequency; filter.Q.value = q; gain.gain.value = 0;
-    source.connect(filter).connect(gain).connect(this.master); source.start();
+    source.connect(filter).connect(gain).connect(out); source.start();
     return { filter, gain: gain.gain };
   }
 
@@ -91,8 +96,18 @@ export default class Sound {
     to(this.rain.gain, weather === 'rain' ? 0.1 : 0); to(this.taps.gain, weather === 'rain' ? 0.27 : 0);
     to(this.wind.gain, weather === 'snow' ? 0.15 : weather === 'clear' ? 0.085 : 0.06);
     to(this.dust.gain, music ? 0.35 : 0); to(this.band.gain, music ? 0.5 : 0); to(this.kit.gain, drums ? 0.6 : 0);
-    to(this.breeze.gain, this.fan ? 0.045 : 0);
+    const fan = this.fan ? 1 : 0;
+    to(this.breeze.gain, 0.15 * fan); to(this.chop, 0.03 * fan); to(this.motor.gain, 0.02 * fan); to(this.whirr, 0.004 * fan);
+    this.turns.forEach(({ pitch, k }) => to(pitch, (fan ? 116 : 40) * k)); // winds up and runs down
     to(this.air.gain, cooling ? 0.13 : 0); to(this.hum.gain, cooling ? 0.05 : 0);
+  }
+
+  /** The fan looks from side to side: -1 is left, 1 is right. The rush of air is fullest when it blows into the room. */
+  face(way) {
+    if (!this.on || !this.fan) return;
+    const t = this.ctx.currentTime;
+    this.side.pan.setTargetAtTime(0.15 + way * 0.45, t, 0.15);
+    this.breeze.filter.frequency.setTargetAtTime(760 - 260 * way * way, t, 0.15);
   }
 
   schedule() {
