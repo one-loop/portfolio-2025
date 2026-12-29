@@ -7,17 +7,21 @@ const room = {
   gain: [[0.62, 0.65, 0.88], [0.16, 0.24, 0.56], [5, 4.5, 3.4]], // light through the window at dusk and late at night, and the sun at midday
   sky: 1.4, // daylight around the sun at midday
   sunDots: [[1, 0.6, 0.34], [1, 0.8, 0.46]], // the printed cloud at midday
-  // A lazy afternoon: low sun straight in, sun that bounced off the floor, glow of the window, and a little warmth in every corner
-  late: { sun: [5.6, 3.3, 1.2], bounce: [5.6, 2.9, 1], window: [1.4, 1.0, 0.46], corners: [0.72, 0.56, 0.26], dots: [[1, 0.46, 0.24], [1, 0.68, 0.3]] },
+  // Low sun, in the afternoon and in the early morning: straight in, bounced around the room, the glow of the window, a little light for every corner, and
+  // the color it washes things out to
+  low: {
+    late: { sun: [5.6, 3.3, 1.2], bounce: [5.6, 2.9, 1], window: [1.4, 1.0, 0.46], corners: [0.72, 0.56, 0.26], wash: [1.32, 1.29, 0.37], dots: [[1, 0.46, 0.24], [1, 0.68, 0.3]] },
+    dawn: { sun: [5.6, 3.2, 1.9], bounce: [7.4, 3.8, 2.5], window: [0.95, 0.78, 0.8], corners: [0.66, 0.42, 0.44], wash: [1.6, 1.16, 0.78], dots: [[1, 0.56, 0.5], [0.98, 0.74, 0.62]] },
+  },
   halo: 1, // strength of the printed glow around bulbs
-  // Colour of each lamp group and which switch controls it, and how strong it stays at night, at midday and in the afternoon. The first three live in light_lamps, the rest in light_extra.
+  // Colour of each lamp group and which switch controls it, and how strong it stays at night, at midday, in the afternoon and in the early morning. The first three live in light_lamps, the rest in light_extra.
   lights: [
-    { name: 'lamps', color: [1.4, 0.8, 0.28], on: 'lamps', day: 0.22, late: 0.22 },
-    { name: 'fairy', color: [1.15, 0.5, 0.18], on: 'fairy', day: 0.35, late: 0.6 },
-    { name: 'bedside', color: [1.35, 0.5, 0.25], on: 'bedside', day: 0.3, late: 0.5 },
-    { name: 'fill', color: [0.3, 0.38, 0.86], night: 0.4, day: 0.45, late: 0.2 },
-    { name: 'neon', color: [1.5, 0.22, 0.72], on: 'neon', day: 0.35, late: 0.45 },
-    { name: 'screens', color: [0.62, 0.86, 1.15], day: 0.4, late: 0.35 },
+    { name: 'lamps', color: [1.4, 0.8, 0.28], on: 'lamps', day: 0.22, late: 0.22, dawn: 0.3 },
+    { name: 'fairy', color: [1.15, 0.5, 0.18], on: 'fairy', day: 0.35, late: 0.6, dawn: 0.9 },
+    { name: 'bedside', color: [1.35, 0.5, 0.25], on: 'bedside', day: 0.3, late: 0.5, dawn: 0.9 },
+    { name: 'fill', color: [0.3, 0.38, 0.86], night: 0.4, day: 0.45, late: 0.2, dawn: 0.16 },
+    { name: 'neon', color: [1.5, 0.22, 0.72], on: 'neon', day: 0.35, late: 0.45, dawn: 0.4 },
+    { name: 'screens', color: [0.62, 0.86, 1.15], day: 0.4, late: 0.35, dawn: 0.35 },
   ],
   glow: {
     neon: { color: [1, 0.3, 0.66], hot: 0.6, off: [0.5, 0.34, 0.48], on: 'neon' },
@@ -36,6 +40,6 @@ const room = {
   },
   pigeonDepth: -1.963, // between the window frame and the glass
   polaroids: { size: [3072, 3936], rect: [2124, 2660, 800, 240], order: [1, 3, 0, 2] }, // where they are in the artwork (atlas.json), and in which order they hang on the wall, left to right
-  start: { night: 0, day: 0, late: 0, lamps: 1, fairy: 1, bedside: 1, neon: 1, ac: 1, comic: 1, rain: 1, snow: 0 },
+  start: { night: 0, day: 0, low: 0, dawn: 0, lamps: 1, fairy: 1, bedside: 1, neon: 1, ac: 1, comic: 1, rain: 1, snow: 0 },
 };
 export default room;

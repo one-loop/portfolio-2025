@@ -23,6 +23,7 @@ export const Clear = () => <Line><path d="M4 17.5h16M7.5 17.5a4.5 4.5 0 0 1 9 0M
 export const Moon = () => <Line><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></Line>;
 export const Sunset = () => <Line><path d="M3.5 18h17M7.5 18a4.5 4.5 0 0 1 9 0M12 3.5v6.5M9.5 7.7L12 10.2l2.5-2.5M4.6 11.6L6 13M19.4 11.6L18 13M8 21h8" /></Line>;
 export const Sun = () => <Line><circle cx="12" cy="12" r="4" /><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18" /></Line>;
+export const Sunrise = () => <Line><path d="M3.5 18h17M7.5 18a4.5 4.5 0 0 1 9 0M12 10.2V3.7M9.5 6.2L12 3.7l2.5 2.5M4.6 11.6L6 13M19.4 11.6L18 13M8 21h8" /></Line>;
 export const LowSun = () => <Line><circle cx="12" cy="11" r="3.6" /><path d="M3.5 19h17M12 3.6v1.6M4.6 11h1.6M17.8 11h1.6M6.8 5.8L7.9 6.9M17.2 5.8l-1.1 1.1M7 15.6l.8-.8M17 15.6l-.8-.8" /></Line>;
 export const Sliders = () => <Line><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></Line>;
 export const Back = () => <Line><path d="M10 6l-6 6 6 6M4.5 12H20" /></Line>;

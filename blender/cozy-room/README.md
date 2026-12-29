@@ -11,7 +11,7 @@ A 3.1 × 3.9 m attic bedroom, built entirely by script, shown by `src/ComicRoom`
 | `render.py` | Quick Cycles previews with the walls that would block the view hidden |
 | `overlaps.py` | Lists objects that sink into or pass through each other, with the line in `build_room.py` that placed them. `$B -b room.blend --python overlaps.py -- 10` shows those deeper than 10 mm |
 | `bake.py` | Unwraps, bakes colour and light, removes faces no camera can see, exports `room.glb` and `room.json` |
-| `bake_late.py` | Bakes the low afternoon sun onto the room that is already published, without unwrapping it again |
+| `bake_sun.py` | Bakes the low sun of the afternoon and the early morning onto the room that is already published, without unwrapping it again |
 | `hpc/` | Runs `bake.py` on an A100 of NYU Abu Dhabi's Jubail cluster and brings the result back |
 | `publish.py` | Compresses a bake into `public/room-cozy`, plus half-size textures for phones. Needs `cwebp` (`brew install webp`) for the smallest files |
 
@@ -36,10 +36,10 @@ python3 publish.py /tmp/bake
 
 `bake.py -- 1024 512 4 /tmp/bake` makes a rough version in about two minutes.
 
-The light of the afternoon is baked separately, onto the published room. Do this after every bake, with the same `room.blend` (about 2 minutes):
+The light of the afternoon and of the early morning is baked separately, onto the published room. Do this after every bake, with the same `room.blend` (about 2 minutes each):
 
 ```bash
-$B -b room.blend --python bake_late.py -- 2048 48 /tmp/late && python3 publish.py late /tmp/late
+$B -b room.blend --python bake_sun.py -- late 2048 48 /tmp/sun && $B -b room.blend --python bake_sun.py -- dawn 2048 48 /tmp/sun && python3 publish.py sun /tmp/sun
 ```
 
 ### Bake on the cluster instead
@@ -72,7 +72,8 @@ The loading screen sketches the room before it arrives. After moving large thing
 
 - Everything belongs to a wall group (`N`, `E`, `S`, `W`, ceiling `C`) or `core`. A wall dissolves when the camera is outside it.
 - Lamps are baked one group at a time as brightness only (`light_lamps`: lamps, fairy lights, bedside; `light_extra`: room fill, neon, Macintosh and television). The site colours, dims and switches them (`src/ComicRoom/room.js`).
-- Midday and the afternoon are the exception. `light_day` (midday) holds the sun and sky in colour and replaces the window light. `light_late` (afternoon) holds a lower sun, its bounced light and the glow of the window as brightness only, coloured by `late` in `room.js`. They and `street_day` are only downloaded when somebody picks one of the two.
+- The sunny times are the exception. `light_day` (midday) holds the sun and sky in colour and replaces the window light. `light_late` (afternoon) holds a lower sun, its bounced light and the glow of the window as brightness only, coloured by `low.late` in `room.js`. `light_dawn` (early morning) is the same with the sun from the other side, coloured by `low.dawn`. They and `street_day` are only downloaded when they are needed.
+- The room opens at the time of day it is in Abu Dhabi, worked out from sunrise and sunset in `src/components/Room/daytime.js`, and follows it until somebody picks another time.
 - The view from the window is three flat sheets behind the glass: the houses, bushes, and the tree. `streetFragment` in `shaders.js` looks each up where the line of sight meets it, so they shift as the room turns, sways the leaves and adds snow, rain and night. Dusk and afternoon share one mask (`street_mask`): what is solid, and where snow settles. `python3 art_src/street.py <folder>` previews it from two places. Sizes and distances are in `LAYERS`, and repeated in the shader.
 - A corkboard card is a drawing in `art_src/pins.py`, a place on the board in `props.py` and a link in `src/data/pinnedProjects.js`, all under the same name.
 - `with sway(...)` and `with breathe(...)` store how much each point moves; `with part(name, pivot)` exports a piece that moves by itself (clock hands, record, football, basketball and its net, and the paper planes with their threads: `src/ComicRoom/Net.js` and `PaperPlanes.js`).

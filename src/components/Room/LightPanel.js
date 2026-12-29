@@ -38,7 +38,7 @@ export default function LightPanel({ room, time, on, turnOn, onClose }) {
       </header>
       <div className="room-light"><span>Brightness</span>{slider('Brightness', lighting.brightness, (v) => { lighting.brightness = v; show(); }, first)}<output>{percent(lighting.brightness)}%</output></div>
       <div className="room-light"><span>Bulb glow</span>{slider('Bulb glow', lighting.glow, (v) => { lighting.glow = v; show(); })}<output>{percent(lighting.glow)}%</output></div>
-      {[[time, { day: 'Sunlight', late: 'Low sun', dusk: 'Window, dusk', night: 'Window, night' }[time]], ...ROWS].map(([key, label]) => (
+      {[[time, { day: 'Sunlight', late: 'Low sun', dawn: 'Morning sun', dusk: 'Window, dusk', night: 'Window, night' }[time]], ...ROWS].map(([key, label]) => (
         <div className="room-light" key={key}>
           <span>{label}</span>
           {slider(label, lighting.lights[key].level, (level) => change(key, { level }))}

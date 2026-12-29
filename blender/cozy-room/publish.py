@@ -1,6 +1,6 @@
 """Compress a bake folder into public/room-cozy, with smaller textures for phones. Usage: python3 publish.py <bakedir>
 python3 publish.py street    only the view from the window, which is not part of the bake
-python3 publish.py late <folder>    only the afternoon light, from bake_late.py"""
+python3 publish.py sun <folder>    only the afternoon and early morning light, from bake_sun.py"""
 import os, shutil, sys
 from PIL import Image
 from swap_art import squeeze
@@ -9,7 +9,10 @@ def web(im, n, q, small=True):
     im.save(os.path.join(dst, n + '.webp'), quality=q, method=5)
     if small: im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(os.path.join(dst, n + '_sm.webp'), quality=q, method=5)
 art = lambda n: Image.open(os.path.join(here, 'art', n + '.png'))
-if src == 'late': web(Image.open(os.path.join(sys.argv[2], 'light_late.png')).convert('RGB'), 'light_late', 86); sys.exit()
+if src == 'sun':
+    for n in ('light_late', 'light_dawn'):
+        if os.path.exists(os.path.join(sys.argv[2], n + '.png')): web(Image.open(os.path.join(sys.argv[2], n + '.png')).convert('RGB'), n, 86)
+    sys.exit()
 for n in ('street', 'street_day', 'street_mask'): web(art(n), n, 72)
 if src == 'street': sys.exit()
 squeeze(Image.open(os.path.join(src, 'albedo.png')).convert('RGB'), os.path.join(dst, 'albedo'))

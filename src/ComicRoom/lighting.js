@@ -1,5 +1,6 @@
 // Live adjustments on top of the lighting in room.js. Nothing here is saved; asText() writes the numbers to paste back.
-export const KEYS = ['dusk', 'night', 'day', 'late', 'lamps', 'fairy', 'bedside', 'fill', 'neon', 'screens'];
+export const KEYS = ['dusk', 'night', 'day', 'late', 'dawn', 'lamps', 'fairy', 'bedside', 'fill', 'neon', 'screens'];
+const LOW = ['sun', 'bounce', 'window', 'corners', 'wash']; // as the shader expects them
 const round = (n) => Math.round(n * 1000) / 1000;
 const fromHex = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const list = (color) => `[${color.map(round).join(', ')}]`;
@@ -16,7 +17,7 @@ export default class Lighting {
   original(key) {
     const outside = KEYS.indexOf(key);
     if (outside < 3) return this.config.gain[outside];
-    if (key === 'late') return this.config.late.sun;
+    if (this.config.low[key]) return this.config.low[key].sun;
     return this.config.lights.find((l) => l.name === key).color;
   }
 
@@ -31,10 +32,10 @@ export default class Lighting {
     return (color ? fromHex(color).map((v) => v * top) : c).map((v) => v * level * this.brightness);
   }
 
-  /** The four lights of the afternoon. They are adjusted together, through the color of the sun. */
-  late() {
-    const { sun, bounce, window, corners } = this.config.late, now = this.color('late');
-    return [sun, bounce, window, corners].map((c) => c.map((v, i) => (v * now[i]) / sun[i]));
+  /** The lights of the afternoon ('late') or early morning ('dawn'). They are adjusted together, through the color of the sun. */
+  low(key) {
+    const { sun } = this.config.low[key], now = this.color(key);
+    return LOW.map((k) => this.config.low[key][k]).map((c) => c.map((v, i) => (v * now[i]) / sun[i]));
   }
 
   /** Bulbs take on a picked color, a little paler than the light they give. */
@@ -53,10 +54,12 @@ export default class Lighting {
       '// Paste over the same settings in src/ComicRoom/room.js',
       `gain: [${list(this.color('dusk'))}, ${list(this.color('night'))}, ${list(this.color('day'))}],`,
       `sky: ${round(config.sky * this.brightness)},`,
-      `late: { ${['sun', 'bounce', 'window', 'corners'].map((k, i) => `${k}: ${list(this.late()[i])}`).join(', ')}, dots: [${config.late.dots.map(list).join(', ')}] },`,
+      'low: {',
+      ...Object.entries(config.low).map(([key, { dots }]) => `  ${key}: { ${LOW.map((k, i) => `${k}: ${list(this.low(key)[i])}`).join(', ')}, dots: [${dots.map(list).join(', ')}] },`),
+      '},',
       `halo: ${round(config.halo * this.glow)},`,
       'lights: [',
-      ...config.lights.map((l) => `  { name: '${l.name}', color: ${list(this.color(l.name))}${l.on ? `, on: '${l.on}'` : ''}${l.night === undefined ? '' : `, night: ${l.night}`}${l.day === undefined ? '' : `, day: ${l.day}`}${l.late === undefined ? '' : `, late: ${l.late}`} },`),
+      ...config.lights.map((l) => `  { name: '${l.name}', color: ${list(this.color(l.name))}${l.on ? `, on: '${l.on}'` : ''}${l.night === undefined ? '' : `, night: ${l.night}`}${l.day === undefined ? '' : `, day: ${l.day}`}${l.late === undefined ? '' : `, late: ${l.late}`}${l.dawn === undefined ? '' : `, dawn: ${l.dawn}`} },`),
       '],',
       ...(bulbs.length ? ['// and these colors inside glow:', ...bulbs] : []),
     ].join('\n');

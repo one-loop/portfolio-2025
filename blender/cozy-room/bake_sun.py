@@ -1,11 +1,12 @@
-"""Bakes the low sun of a lazy afternoon onto the room that is already on the website, without unwrapping it again.
-Blender -b room.blend --python bake_late.py -- <light px> <samples> <outdir>      then python3 publish.py late <outdir>
-Run it after every full bake, from the same room.blend: the published model says where each surface sits in the light map, room.blend adds what
-only casts shadows. Writes light_late.png, brightness only. Red: sun that comes straight in, green: sun that bounced, blue: glow of the window."""
+"""Bakes the low sun of a lazy afternoon (late) or an early morning (dawn) onto the room that is already on the website, without unwrapping it again.
+Blender -b room.blend --python bake_sun.py -- <late or dawn> <light px> <samples> <outdir>      then python3 publish.py sun <outdir>
+Run it for both after every full bake, from the same room.blend: the published model says where each surface sits in the light map, room.blend adds what
+only casts shadows. Writes light_late.png or light_dawn.png, brightness only. Red: sun that comes straight in, green: sun that bounced, blue: glow of the window."""
 import bpy, sys, os, time, math, json, random, numpy as np
 from mathutils import Vector, kdtree
-LP, SPP, OUT = [f(x) for f, x in zip((int, int, str), sys.argv[sys.argv.index('--') + 1:])]
-SUN = (.20, -1, -.45); SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'room-cozy'); os.makedirs(OUT, exist_ok=True); sc = bpy.context.scene; T0 = time.time()
+HOUR, LP, SPP, OUT = [f(x) for f, x in zip((str, int, int, str), sys.argv[sys.argv.index('--') + 1:])]
+SUN = {'late': (.20, -1, -.45), 'dawn': (-.26, -1, -.42)}[HOUR]   # onto the rug, or onto the bed, the cat and the plant
+SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'room-cozy'); os.makedirs(OUT, exist_ok=True); sc = bpy.context.scene; T0 = time.time()
 def log(*a): print('@@ %5.0fs' % (time.time() - T0), *a, flush=True)
 old = [o for o in sc.objects if o.type == 'MESH']; WX0, WX1, WZ0, WZ1 = json.loads(sc['spots'])['window']; Y1 = json.loads(sc['walls'])['N'][2]
 for o in list(sc.objects):
@@ -16,7 +17,7 @@ bpy.ops.import_scene.gltf(filepath=os.path.join(SITE, 'room.glb')); new = [o for
 def paint(name, file, layer):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = layer; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(SITE, file)); d = nt.nodes.new('ShaderNodeBsdfDiffuse'); o = nt.nodes.new('ShaderNodeOutputMaterial')
     nt.links.new(u.outputs[0], t.inputs[0]); nt.links.new(t.outputs[0], d.inputs[0]); nt.links.new(d.outputs[0], o.inputs[0]); return m
-wall, print_ = paint('late', 'albedo.webp', 'UVMap'), paint('late_art', 'art.webp', 'UVMap.002')
+wall, print_ = paint('low', 'albedo.webp', 'UVMap'), paint('low_art', 'art.webp', 'UVMap.002')
 for o in new:
     kind = o.name.split('__')[0] if '__' in o.name else ''
     if kind and not kind.startswith('part_'): bpy.data.objects.remove(o); continue      # lamps, screens and panes give no shadow
@@ -43,7 +44,7 @@ def light(name, kind, loc, energy, size, aim, sy=None):
     if kind == 'SUN': l.angle = size
     else: l.shape = 'RECTANGLE'; l.size = size; l.size_y = sy
     return o
-sun = light('late_sun', 'SUN', (0, 4, 5), 4, .014, SUN); glow = light('late_glow', 'AREA', ((WX0 + WX1) / 2, Y1 - .03, (WZ0 + WZ1) / 2), 26, WX1 - WX0 - .1, (0, -1, -.15), WZ1 - WZ0 - .1)
+sun = light('low_sun', 'SUN', (0, 4, 5), 4, .014, SUN); glow = light('low_glow', 'AREA', ((WX0 + WX1) / 2, Y1 - .03, (WZ0 + WZ1) / 2), 26, WX1 - WX0 - .1, (0, -1, -.15), WZ1 - WZ0 - .1)
 # a few boughs of the tree outside, high in the window, dapple the sunlight
 rn = random.Random(5); b = bmesh.new(); s = Vector(SUN).normalized(); side = s.cross(Vector((0, 0, 1))).normalized(); up = side.cross(s)
 for x, z, r, n in ((-.95, 1.98, .26, 34), (.52, 1.90, .24, 30), (-.25, 2.06, .20, 18), (.62, 1.34, .13, 9), (-1.05, 1.40, .12, 8)):
@@ -63,6 +64,6 @@ def run(name, on, parts, spp):
     sc.use_nodes = True; nt = sc.node_tree; nt.nodes.clear(); i = nt.nodes.new('CompositorNodeImage'); i.image = bpy.data.images.load(path); d = nt.nodes.new('CompositorNodeDenoise'); d.use_hdr = True; c = nt.nodes.new('CompositorNodeComposite'); nt.links.new(i.outputs[0], d.inputs[0]); nt.links.new(d.outputs[0], c.inputs[0])
     sc.render.resolution_x = sc.render.resolution_y = LP; sc.render.resolution_percentage = 100; out = path.replace('.exr', '_dn.exr'); sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '32'; sc.render.filepath = out; bpy.ops.render.render(write_still=True)
     r = bpy.data.images.load(out); a = np.empty(len(r.pixels), 'f'); r.pixels.foreach_get(a); a = a.reshape(LP, LP, -1)[..., :3].mean(-1); os.remove(path); os.remove(out); log('denoised', name, 'max %.2f p99 %.2f p50 %.3f' % (a.max(), np.percentile(a, 99), np.median(a))); return a
-BOTH = {'DIRECT', 'INDIRECT'}; direct = run('late_direct', sun, {'DIRECT'}, SPP); bounce = np.maximum(run('late_all', sun, BOTH, SPP * 2) - direct, 0)      # Blender 3.4 bakes nothing for INDIRECT alone
-log('bounce p50 %.4f p99 %.3f' % (np.median(bounce), np.percentile(bounce, 99))); light_ = np.stack([direct, bounce, run('late_window', glow, BOTH, SPP)], -1)
-out = np.ones((LP, LP, 4), 'f'); out[..., :3] = np.sqrt(np.clip(light_ / 4, 0, 1)); im = bpy.data.images.new('light_late', LP, LP, alpha=False); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(out.ravel()); im.filepath_raw = os.path.join(OUT, 'light_late.png'); im.file_format = 'PNG'; im.save(); log('done')
+BOTH = {'DIRECT', 'INDIRECT'}; direct = run('low_direct', sun, {'DIRECT'}, SPP); bounce = np.maximum(run('low_all', sun, BOTH, SPP * 2) - direct, 0)      # Blender 3.4 bakes nothing for INDIRECT alone
+log('bounce p50 %.4f p99 %.3f' % (np.median(bounce), np.percentile(bounce, 99))); light_ = np.stack([direct, bounce, run('low_window', glow, BOTH, SPP)], -1)
+out = np.ones((LP, LP, 4), 'f'); out[..., :3] = np.sqrt(np.clip(light_ / 4, 0, 1)); im = bpy.data.images.new('light_' + HOUR, LP, LP, alpha=False); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(out.ravel()); im.filepath_raw = os.path.join(OUT, 'light_%s.png' % HOUR); im.file_format = 'PNG'; im.save(); log('done')

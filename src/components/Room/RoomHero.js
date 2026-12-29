@@ -11,12 +11,13 @@ import Footer from '../Footer';
 import LoadingScreen from './LoadingScreen';
 import { breathe, layout, SIDE_BY_SIDE } from '../../ComicRoom/framing';
 import LightPanel from './LightPanel';
-import { SoundOn, SoundOff, Rain, Snow, Clear, Moon, Sunset, LowSun, Sun, Sliders, Back } from './Icons';
+import { hourNow, localTime } from './daytime';
+import { SoundOn, SoundOff, Rain, Snow, Clear, Moon, Sunset, Sunrise, LowSun, Sun, Sliders, Back } from './Icons';
 import './RoomHero.css';
 
 const PAGES = ['/about', '/projects', '/experience', '/photos', '/contact']; // where the apps on the computer lead
 const WEATHER = [['rain', 'Rain', Rain], ['snow', 'Snow', Snow], ['clear', 'Clear', Clear]];
-const TIMES = [['day', 'Midday', Sun], ['late', 'Afternoon', LowSun], ['dusk', 'Dusk', Sunset], ['night', 'Late night', Moon]];
+const TIMES = [['dawn', 'Early morning', Sunrise], ['day', 'Midday', Sun], ['late', 'Afternoon', LowSun], ['dusk', 'Dusk', Sunset], ['night', 'Late night', Moon]];
 const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
 const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', board: 'See my projects', skylight: 'Look up', cities: 'See the posters', polaroids: 'See my photos', hoop: 'Shoot some hoops' };
@@ -30,13 +31,8 @@ const GAMES = {
 };
 const AIM = { left: ['Left', -0.06, 0], right: ['Right', 0.06, 0], down: ['Softer', 0, -0.02], up: ['Harder', 0, 0.02] }; // one press, for people who do not drag
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down' };
-const sunny = (time) => time === 'day' || time === 'late';
-const timeOf = (goal) => (goal.day ? (goal.late ? 'late' : 'day') : goal.night ? 'night' : 'dusk');
-
-const localTime = () => {
-  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: currentDetails.timeZone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':').map(Number);
-  return h + m / 60;
-};
+const SHORT = { dawn: 'Morning', night: 'Night' }; // on the buttons
+const sunny = (time) => time !== 'dusk' && time !== 'night';
 const spokenTime = () => new Intl.DateTimeFormat('en-US', { timeZone: currentDetails.timeZone, hour: 'numeric', minute: '2-digit' }).format(new Date());
 
 
@@ -125,26 +121,31 @@ export default function RoomHero() {
         if (!kept.current) {
           const [{ default: ComicRoom }, { default: config }] = await Promise.all([import('../../ComicRoom/ComicRoom'), import('../../ComicRoom/room'), breathe()]);
           if (gone) return;
-          kept.current ??= new ComicRoom(config);
+          kept.current ??= new ComicRoom(config, hourNow());
         }
         kept.current.attach(stage.current, events);
         if (process.env.NODE_ENV === 'development') window.__room = kept.current;
         arrange();
         if (kept.current.photos) setPhotos(kept.current.photos); else shuffle();
         const { goal } = kept.current;
-        setTime(kept.current.hour || timeOf(goal));
+        setTime(kept.current.hour);
         setOn({ lamps: goal.lamps, fairy: goal.fairy, bedside: goal.bedside, neon: goal.neon });
         setCooling(!!goal.ac);
         const month = new Date().getMonth();
-        const first = kept.current.weather || (month === 11 || month === 0 ? 'snow' : 'rain'); // snow around the new year
+        if (!kept.current.weather) {
+          const season = month === 11 || month === 0 ? 'snow' : 'rain'; // snow around the new year
+          kept.current.weather = sunny(kept.current.hour) ? 'clear' : season;
+          if (sunny(kept.current.hour)) kept.current.weatherBefore = season; // for the evening
+        }
+        const first = kept.current.weather;
         setWeather(first);
-        kept.current.weather = first;
         kept.current.set({ rain: +(first === 'rain'), snow: +(first === 'snow') });
         Object.assign(kept.current.now, { rain: kept.current.goal.rain, snow: kept.current.goal.snow });
+        act.current.follow();
       } catch (e) { events.onError(e); }
     })();
     wide.addEventListener('change', arrange);
-    const minute = setInterval(() => kept.current?.loaded && kept.current.setClock(localTime()), 20000);
+    const minute = setInterval(() => { if (kept.current?.loaded) { kept.current.setClock(localTime()); act.current.follow(); } }, 20000);
     return () => {
       gone = true;
       wide.removeEventListener('change', arrange);
@@ -163,14 +164,16 @@ export default function RoomHero() {
   const turnOn = (key) => { setOn((old) => ({ ...old, [key]: 1 })); room()?.set({ [key]: 1 }); };
   const closeTuning = () => { setTuning(false); lightsButton.current?.focus({ preventScroll: true }); };
   const chooseTime = async (next) => {
-    const r = room(), before = time;
+    const r = room(), before = r?.hour, now = r?.weather;
     if (!r || next === before) return;
     setTime(next);
     // Sunshine comes with a clear sky. The weather from before returns with the evening, unless it was changed by hand.
-    if (sunny(next) && !sunny(before) && weather !== 'clear') { const was = weather; chooseWeather('clear'); r.weatherBefore = was; }
+    if (sunny(next) && !sunny(before) && now !== 'clear') { chooseWeather('clear'); r.weatherBefore = now; }
     if (sunny(before) && !sunny(next) && r.weatherBefore) chooseWeather(r.weatherBefore);
     if (!(await r.setTime(next)) && kept.current === r && r.hour === next) { r.hour = before; setTime(before); }
   };
+  /** Picked by hand, so the room stops following the clock, until the pick is what the clock says anyway. */
+  const pickTime = (next) => { if (room()) room().picked = next !== hourNow(); chooseTime(next); };
   const chooseWeather = (w) => { if (room()) room().weatherBefore = null; setWeather(w); if (room()) room().weather = w; room()?.set({ rain: +(w === 'rain'), snow: +(w === 'snow') }); sound.current?.set({ weather: w }); };
   const tune = ({ audible: a = audible, music: m = music, beat: b = beat, cooling: c = cooling }) => {
     if (a && !sound.current) sound.current = new Sound();
@@ -222,6 +225,7 @@ export default function RoomHero() {
   const say = (text, at) => { setPop({ text, at, key: Date.now() }); };
 
   act.current = {
+    follow: () => { if (room() && !room().picked) chooseTime(hourNow()); },
     aim: (path) => {
       [...(dots.current?.children || [])].forEach((el, i) => {
         const p = path?.[i];
@@ -383,11 +387,15 @@ export default function RoomHero() {
               </div>
             </>)}
             {(focus === 'window' || focus === 'skylight') && (
-              <div className="room-row">
-                {WEATHER.map(([k, label, Icon]) => <button key={k} type="button" aria-pressed={k === weather} onClick={() => chooseWeather(k)}><Icon />{label}</button>)}
-                {TIMES.map(([k, label, Icon]) => <button key={k} type="button" aria-pressed={k === time} onClick={() => chooseTime(k)}><Icon />{label}</button>)}
-                {focus === 'window' && <button type="button" aria-pressed={cooling} onClick={toggleCooling}>A/C</button>}
-              </div>
+              <>
+                <div className="room-row">
+                  {TIMES.map(([k, label, Icon]) => <button key={k} type="button" aria-pressed={k === time} onClick={() => pickTime(k)}><Icon />{SHORT[k] || label}</button>)}
+                </div>
+                <div className="room-row">
+                  {WEATHER.map(([k, label, Icon]) => <button key={k} type="button" aria-pressed={k === weather} onClick={() => chooseWeather(k)}><Icon />{label}</button>)}
+                  {focus === 'window' && <button type="button" aria-pressed={cooling} onClick={toggleCooling}>A/C</button>}
+                </div>
+              </>
             )}
             {focus === 'turntable' && (
               <div className="room-row">
@@ -425,7 +433,7 @@ export default function RoomHero() {
         <div className="room-tools" role="group" aria-label="Room settings">
           <button type="button" aria-pressed={audible} onClick={toggleSound}>{audible ? <SoundOn /> : <SoundOff />}<span>{audible ? 'Sound on' : 'Sound off'}</span></button>
           <button type="button" aria-label={`Weather: ${weather}. Change to ${nextWeather[1].toLowerCase()}`} onClick={() => chooseWeather(nextWeather[0])}><WeatherIcon /><span>{weather === 'clear' ? 'Clear' : weather === 'rain' ? 'Rain' : 'Snow'}</span></button>
-          <button type="button" aria-label={`${timeName}. Change to ${nextTime[1].toLowerCase()}`} onClick={() => chooseTime(nextTime[0])}><TimeIcon /><span>{time === 'night' ? 'Night' : timeName}</span></button>
+          <button type="button" aria-label={`${timeName}. Change to ${nextTime[1].toLowerCase()}`} onClick={() => pickTime(nextTime[0])}><TimeIcon /><span>{SHORT[time] || timeName}</span></button>
           {debug && <button ref={lightsButton} type="button" className="room-lights-button" aria-expanded={tuning} aria-label="Lighting panel" onClick={() => setTuning(!tuning)}><Sliders /><span>Lighting</span></button>}
         </div>
       )}

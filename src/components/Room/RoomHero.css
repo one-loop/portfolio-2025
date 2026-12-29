@@ -59,6 +59,7 @@
 @keyframes room-rise { from { opacity: 0; transform: translate(-50%, 14px); } }
 .room-panel p { padding: 7px 12px 8px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 3px 3px 0 rgba(23, 18, 43, .55); font: 600 15px/1.35 var(--font-inter), sans-serif; text-align: center; }
 .room-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.room-row + .room-row { margin-top: -6px; }
 .room-back, .room-row > *, .room-tools button, .room-more { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--color-glass-border); background: rgba(18, 20, 28, .82); color: var(--color-text-primary); font: 500 13.5px/1 var(--font-inter), sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
 .room-back:hover, .room-row > *:hover, .room-tools button:hover, .room-more:hover { background: rgba(44, 48, 66, .95); border-color: var(--color-glass-border-hover); }
 .room-row > [aria-pressed='true'] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
