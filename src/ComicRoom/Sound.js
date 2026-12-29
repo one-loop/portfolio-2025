@@ -70,7 +70,7 @@ export default class Sound {
     const soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 700; this.motor.connect(soft).connect(this.side);
     this.turns = [[1, 0.5], [2, 0.34], [2.01, 0.2], [3, 0.16]].map(([k, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 40 * k; g.gain.value = v; o.connect(g).connect(this.motor); o.start(); return { pitch: o.frequency, k }; });
     const blades = ctx.createOscillator(), chop = ctx.createGain(), whirr = ctx.createGain(); // three blades pass 17 times a second
-    blades.frequency.value = 17; chop.gain.value = 0.03; whirr.gain.value = 0.004; blades.connect(chop).connect(this.breeze.gain); blades.connect(whirr).connect(this.motor.gain); this.chop = chop.gain; this.whirr = whirr.gain; blades.start();
+    blades.frequency.value = 17; chop.gain.value = 0; whirr.gain.value = 0; blades.connect(chop).connect(this.breeze.gain); blades.connect(whirr).connect(this.motor.gain); this.chop = chop.gain; this.whirr = whirr.gain; blades.start();
     this.hum = ctx.createGain(); this.hum.gain.value = 0; this.hum.connect(this.master);
     [[60, 0.28], [120, 0.32], [120.6, 0.2], [180, 0.12], [240, 0.08]].forEach(([f, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = v; o.connect(g).connect(this.hum); o.start(); });
     this.band = ctx.createGain();
@@ -97,7 +97,7 @@ export default class Sound {
     to(this.wind.gain, weather === 'snow' ? 0.075 : weather === 'clear' ? 0.0425 : 0.03);
     to(this.dust.gain, music ? 0.35 : 0); to(this.band.gain, music ? 0.5 : 0); to(this.kit.gain, drums ? 0.6 : 0);
     const fan = this.fan ? 1 : 0;
-    to(this.breeze.gain, 0.15 * fan); to(this.chop, 0.03 * fan); to(this.motor.gain, 0.02 * fan); to(this.whirr, 0.004 * fan);
+    to(this.breeze.gain, 0.075 * fan); to(this.chop, 0.015 * fan); to(this.motor.gain, 0.01 * fan); to(this.whirr, 0.002 * fan);
     this.turns.forEach(({ pitch, k }) => to(pitch, (fan ? 116 : 40) * k)); // winds up and runs down
     to(this.air.gain, cooling ? 0.13 : 0); to(this.hum.gain, cooling ? 0.05 : 0);
   }
