@@ -1,6 +1,7 @@
 'use client';
 import React, { useRef, useEffect, useState } from 'react';
 import './About.css';
+import './AboutComic.css';
 import FooterMain from '../components/FooterMain';
 import Link from 'next/link';
 import experienceData from '../data/experienceData';
@@ -42,7 +43,6 @@ const About = () => {
   const grid3 = useRef(null);
   const svgRef = useRef(null);
   const svgRef2 = useRef(null);
-  const profileImgRef = useRef(null);
 
   // State for random gallery images
   const [galleryImages, setGalleryImages] = useState([]);
@@ -52,16 +52,7 @@ const About = () => {
   const [isClosing, setIsClosing] = useState(false);
 
   // State for expanded experience (index or null)
-  const [expandedExperienceIndex, setExpandedExperienceIndex] = useState(null);
-
-  const [heroProfileLoaded, setHeroProfileLoaded] = useState(false);
-
-  // Check if profile image is already cached/complete on mount
-  useEffect(() => {
-    if (profileImgRef.current && profileImgRef.current.complete) {
-      setHeroProfileLoaded(true);
-    }
-  }, []);
+  const [expandedExperienceIndex, setExpandedExperienceIndex] = useState(0);
 
   const scrollToFirstSection = () => {
     const pastSection = document.getElementById("past-section");
@@ -234,23 +225,16 @@ const About = () => {
               </button>
             </div>
             <div className="hero-right">
-              {/* <img className="animate-image" src="/images/profile.jpeg" alt="Saad Sifar"></img> */}
-              <img
-                ref={profileImgRef}
-                className={`animate-image ${heroProfileLoaded ? 'hero-profile-loaded' : ''}`}
-                style={{ objectFit: 'cover', objectPosition: '0px -150px' }}
-                src="/images/profilev3.webp"
-                alt="Saad Sifar"
-                onLoad={() => setHeroProfileLoaded(true)}
-                onError={() => setHeroProfileLoaded(true)}
-              />
-              {/* New Scroll Down Animation */}
+              <figure className="about-portrait">
+                <img src="/images/profilev3.webp" width="740" height="1194" alt="Saad by the water, with a city skyline behind" />
+                <figcaption>Hi, I’m Saad!</figcaption>
+              </figure>
             </div>
           </section>
 
           <main>
             <div className="right">
-              <div ref={pastRef} id="past-section">
+              <div ref={pastRef} id="past-section" className="about-story">
                 <p className="about-chapter"><span>01</span>The past</p>
                 <h2>I broke a lot of things first</h2>
 
@@ -302,11 +286,11 @@ const About = () => {
                 <p>
                   That persistence wasn’t limited to code. I was never “naturally good” at math. In fact, I failed my first math exam in high school. But instead of accepting that as a limitation, I doubled down. I practiced relentlessly, asked questions, and refused to give up. That mindset paid off: by the end of high school, I achieved <span className="about-accent">the highest mark in the world</span> in not only A-Level Mathematics, but also Physics.
                 </p>
-                <p>
+                <p className="about-note">
                   That experience shaped how I approach everything I do. I learned that <span className="about-accent">talent matters far less than effort, consistency, and a willingness to sit with frustration</span>. Whether I’m debugging code or learning something entirely new, I believe in putting in the work and taking pride in the craft.
                 </p>
               </div>
-              <div ref={presentRef} id="present-section">
+              <div ref={presentRef} id="present-section" className="about-story">
                 <p className="about-chapter"><span>02</span>The present</p>
                 <h2>School, research, and a lot of airports</h2>
                 <img className="computer-2-mobile" src="/computers/computer-2.webp" alt="" />
@@ -329,7 +313,7 @@ const About = () => {
                   Outside of work, you’ll probably find me playing <span className="about-accent">badminton, backpacking through a new city</span> with nothing but a camera and some friends, discovering new foods, or reading fiction. I’m also trying (and mostly succeeding) to maintain a <span className="about-accent">700+ day Duolingo streak</span> in French.
                 </p>
               </div>
-              <div ref={futureRef} id="future-section">
+              <div ref={futureRef} id="future-section" className="about-story">
                 <p className="about-chapter"><span>03</span>The future</p>
                 <h2>The future?</h2>
                 <img className="computer-3-mobile" src="/computers/computer-3.webp" alt="" />
@@ -341,94 +325,9 @@ const About = () => {
                 <p>
                   Whatever the future holds, I’ll keep chasing that familiar rush: <span className="about-accent">the moment when something finally works</span>. The quiet pride of learning something new. The satisfaction of leaving a system just a little better than I found it.
                 </p>
-                <p>
+                <p className="about-note">
                   The future’s <span className="about-accent">a blank canvas</span>, and I’ve still got a lot of paint left.
                 </p>
-              </div>
-              <div className="conclusion-section">
-                <h2>Thanks for stopping by!</h2>
-                {/* <img src="/images/signature.png" alt="signature" width='150' style={{userSelect: 'none', WebkitUserDrag: 'none'}}></img> */}
-                <img src="/images/signature 2.png" alt="signature" width='150' style={{ userSelect: 'none', WebkitUserDrag: 'none' }}></img>
-              </div>
-              <div className="experience-about-wrapper">
-                <p className="about-chapter"><span>04</span>Experience</p>
-                <h2 className="experience-about-title">Where I’ve worked</h2>
-                <p className="experience-about-hint">Tap a role to see what I did there.</p>
-                {experienceData.map((exp, index) => (
-                  <div
-                    key={index}
-                    className={`experience-container ${expandedExperienceIndex === index ? 'expanded' : ''}`}
-                    onClick={() => setExpandedExperienceIndex(expandedExperienceIndex === index ? null : index)}
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={expandedExperienceIndex === index}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        setExpandedExperienceIndex(expandedExperienceIndex === index ? null : index);
-                      }
-                    }}
-                  >
-                    <div className="experience-header">
-                      <div className="dates">{exp.date}</div>
-                      <svg className="experience-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </div>
-                    <div className="experience-info">
-                      <h2>{exp.role} • {exp.company}</h2>
-                      <div className="experience-details">
-                        {exp.description && exp.description.length > 0 && (
-                          <ul className="experience-description">
-                            {exp.description.map((point, i) => (
-                              <li key={i}>{point}</li>
-                            ))}
-                          </ul>
-                        )}
-                        {exp.skills && exp.skills.length > 0 && (
-                          <div className="skills-tags">
-                            {exp.skills.map((skill, i) => (
-                              <span className="experience-skill" key={i}>{skill}</span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                <div className="resume-wrapper">
-                  <a
-                    href="/sifar-resume.pdf"
-                    target="_blank"
-                    rel="nofollow noopener noreferrer"
-                    className="resume-link"
-                    style={{ fontWeight: 500, fontSize: "1.2rem" }}
-                  >
-                    <svg
-                      className="resume-doc-icon"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M7 2h7l5 5v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinejoin="round"
-                      />
-                      <path d="M14 2v5h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M9 13h6M9 17h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                    </svg>
-                    <span className="resume-link-text">View Full Resume</span>
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" className="arrow-icon">
-                      <path d="M3.7875 15L3 14.2125L12.3375 4.875H6.825V3.75H14.25V11.175H13.125V5.6625L3.7875 15Z" fill="currentColor" />
-                    </svg>
-                  </a>
-                  <div className="resume-underline"></div>
-                </div>
               </div>
             </div>
 
@@ -497,33 +396,71 @@ const About = () => {
             </div>
           </main>
 
-          <div className="about-image-gallery-container">
-            <div className="all-photos-link">
-              <Link href="/photos"
-                className="photos-link"
-                style={{ fontWeight: 500, fontSize: "1.2rem" }}
-              >
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg" style={{ marginRight: 10 }} aria-hidden="false" aria-label="Library"><path d="M9.38759 8.53403C10.0712 8.43795 10.7036 8.91485 10.7997 9.59849C10.8956 10.2819 10.4195 10.9133 9.73622 11.0096C9.05259 11.1057 8.4202 10.6298 8.32411 9.94614C8.22804 9.26258 8.70407 8.63022 9.38759 8.53403Z"></path><path fillRule="evenodd" clipRule="evenodd" d="M10.3886 5.58677C10.8476 5.5681 11.2608 5.5975 11.6581 5.74204L11.8895 5.83677C12.4185 6.07813 12.8721 6.46152 13.1991 6.94614L13.2831 7.07993C13.4673 7.39617 13.5758 7.74677 13.6571 8.14048C13.7484 8.58274 13.8154 9.13563 13.8993 9.81919L14.245 12.6317L14.3554 13.5624C14.3852 13.8423 14.4067 14.0936 14.4159 14.3192C14.4322 14.7209 14.4118 15.0879 14.3095 15.4393L14.2606 15.5887C14.0606 16.138 13.7126 16.6202 13.2577 16.9823L13.0565 17.1297C12.7061 17.366 12.312 17.4948 11.8622 17.5877C11.6411 17.6334 11.3919 17.673 11.1132 17.7118L10.1835 17.8299L7.37098 18.1756C6.68748 18.2596 6.13466 18.3282 5.68348 18.3465C5.28176 18.3628 4.9148 18.3424 4.56337 18.2401L4.41395 18.1913C3.86454 17.9912 3.38258 17.6432 3.0204 17.1883L2.87294 16.9872C2.63655 16.6367 2.50788 16.2427 2.41493 15.7928C2.36926 15.5717 2.32964 15.3226 2.29091 15.0438L2.17274 14.1141L1.82704 11.3016C1.74311 10.6181 1.67455 10.0653 1.65614 9.61411C1.63747 9.15518 1.66697 8.74175 1.81141 8.34458L1.90614 8.11313C2.14741 7.58441 2.53115 7.13051 3.01552 6.80356L3.1493 6.71958C3.46543 6.53545 3.8163 6.42688 4.20985 6.34556C4.65206 6.25423 5.20506 6.18729 5.88856 6.10337L8.70106 5.75767L9.63173 5.64731C9.91161 5.61744 10.163 5.59597 10.3886 5.58677ZM6.75673 13.0594C6.39143 12.978 6.00943 13.0106 5.66298 13.1522C5.5038 13.2173 5.32863 13.3345 5.06923 13.5829C4.80403 13.8368 4.49151 14.1871 4.04091 14.6932L3.64833 15.1327C3.67072 15.2763 3.69325 15.4061 3.71766 15.5243C3.79389 15.893 3.87637 16.0961 3.97548 16.243L4.06141 16.3602C4.27134 16.6237 4.5507 16.8253 4.86903 16.9413L5.00477 16.9813C5.1536 17.0148 5.34659 17.0289 5.6288 17.0174C6.01317 17.0018 6.50346 16.9419 7.20888 16.8553L10.0214 16.5106L10.9306 16.3944C11.0173 16.3824 11.0997 16.3693 11.1776 16.3573L8.61513 14.3065C8.08582 13.8831 7.71807 13.5905 7.41395 13.3846C7.19112 13.2338 7.02727 13.1469 6.88856 13.0975L6.75673 13.0594ZM10.4432 6.91587C10.2511 6.9237 10.0319 6.94288 9.77333 6.97056L8.86317 7.07798L6.05067 7.42271C5.34527 7.50932 4.85514 7.57047 4.47841 7.64829C4.20174 7.70549 4.01803 7.76626 3.88173 7.83481L3.75966 7.9061C3.47871 8.09575 3.25597 8.35913 3.1161 8.66587L3.06141 8.79966C3.00092 8.96619 2.96997 9.18338 2.98524 9.55942C3.00091 9.94382 3.06074 10.4341 3.14735 11.1395L3.42274 13.3895L3.64442 13.1434C3.82631 12.9454 3.99306 12.7715 4.1493 12.6219C4.46768 12.3171 4.78299 12.0748 5.16005 11.9208L5.38661 11.8377C5.92148 11.6655 6.49448 11.6387 7.04579 11.7616L7.19325 11.7987C7.53151 11.897 7.8399 12.067 8.15907 12.2831C8.51737 12.5256 8.9325 12.8582 9.4452 13.2684L12.5966 15.7889C12.7786 15.6032 12.9206 15.3806 13.0106 15.1336L13.0507 14.9979C13.0842 14.8491 13.0982 14.6561 13.0868 14.3739C13.079 14.1817 13.0598 13.9625 13.0321 13.704L12.9247 12.7938L12.58 9.9813C12.4933 9.27584 12.4322 8.78581 12.3544 8.40903C12.2972 8.13219 12.2364 7.94873 12.1679 7.81235L12.0966 7.69028C11.9069 7.40908 11.6437 7.18669 11.3368 7.04673L11.203 6.99204C11.0364 6.93147 10.8195 6.90059 10.4432 6.91587Z"></path><path d="M9.72841 1.5897C10.1797 1.60809 10.7322 1.67665 11.4159 1.7606L14.2284 2.1063L15.1581 2.22446C15.4371 2.26322 15.6859 2.3028 15.9071 2.34849C16.3571 2.44144 16.7509 2.57006 17.1015 2.80649L17.3026 2.95396C17.7576 3.31618 18.1055 3.79802 18.3056 4.34751L18.3544 4.49692C18.4567 4.84845 18.4772 5.21519 18.4608 5.61704C18.4516 5.84273 18.4292 6.09381 18.3993 6.37388L18.2899 7.30454L17.9442 10.117C17.8603 10.8007 17.7934 11.3535 17.702 11.7958C17.6207 12.1895 17.5122 12.5401 17.328 12.8563L17.244 12.9901C17.0958 13.2098 16.921 13.4086 16.7255 13.5829L16.6171 13.662C16.3496 13.8174 16.0009 13.769 15.787 13.5292C15.5427 13.255 15.5666 12.834 15.8407 12.5897L16.0018 12.4276C16.0519 12.3703 16.0986 12.3095 16.1415 12.2459L16.2128 12.1239C16.2813 11.9875 16.3421 11.8041 16.3993 11.5272C16.4771 11.1504 16.5383 10.6605 16.6249 9.95493L16.9696 7.14243L17.077 6.23228C17.1047 5.97357 17.1239 5.7546 17.1317 5.56235C17.1432 5.27997 17.1291 5.08722 17.0956 4.93833L17.0556 4.80259C16.9396 4.4842 16.7381 4.20493 16.4745 3.99497L16.3573 3.90903C16.2103 3.80991 16.0075 3.72745 15.6386 3.65122C15.4502 3.61231 15.2331 3.57756 14.9755 3.54185L14.0663 3.42563L11.2538 3.08091C10.5481 2.99426 10.0582 2.93444 9.67372 2.9188C9.39129 2.90732 9.19861 2.92142 9.0497 2.95493L8.91395 2.99497C8.59536 3.11093 8.31538 3.31224 8.10536 3.57603L8.0204 3.69321C7.95293 3.79324 7.89287 3.91951 7.83778 4.10532L7.787 4.23032C7.64153 4.50308 7.31955 4.64552 7.01161 4.55454C6.65948 4.45019 6.45804 4.07952 6.56239 3.72739L6.63075 3.52036C6.70469 3.31761 6.79738 3.12769 6.91786 2.94907L7.06532 2.7479C7.42756 2.29294 7.90937 1.94497 8.45888 1.74497L8.60829 1.69614C8.95981 1.59385 9.32655 1.57335 9.72841 1.5897Z"></path></svg>
-                <span className="photos-link-text">View More Photos</span>
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" className="arrow-icon">
-                  <path d="M1.2269 9.93184L1.2269 8.81815H14.4321L10.5342 4.92022L11.3297 4.12473L16.58 9.375L11.3297 14.6253L10.5342 13.8298L14.4321 9.93184H1.2269Z" fill="#F2F2F2"></path>
+          <section className="about-section about-work" aria-labelledby="work-title">
+            <p className="about-chapter"><span>04</span>Experience</p>
+            <h2 id="work-title">Where I’ve worked</h2>
+            <ol className="about-jobs">
+              {experienceData.map((exp, index) => {
+                const open = expandedExperienceIndex === index;
+                return (
+                  <li key={`${exp.company}-${exp.date}`} className={`about-job ${open ? 'is-open' : ''}`}>
+                    <h3>
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-controls={`job-${index}`}
+                        onClick={() => setExpandedExperienceIndex(open ? null : index)}
+                      >
+                        <span className="about-job-date">{exp.date}</span>
+                        <span className="about-job-role">{exp.role}</span>
+                        <span className="about-job-place">{exp.company}</span>
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                          <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                    </h3>
+                    <div id={`job-${index}`} className="about-job-body">
+                      <div>
+                        <ul className="about-job-points">
+                          {exp.description.map((point) => <li key={point}>{point}</li>)}
+                        </ul>
+                        {exp.skills.length > 0 && (
+                          <ul className="about-job-skills" aria-label="Skills">
+                            {exp.skills.map((skill) => <li key={skill}>{skill}</li>)}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+            <a href="/sifar-resume.pdf" target="_blank" rel="nofollow noopener noreferrer" className="about-btn">
+              View full resume
+              <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3.7875 15L3 14.2125L12.3375 4.875H6.825V3.75H14.25V11.175H13.125V5.6625L3.7875 15Z" fill="currentColor" /></svg>
+            </a>
+          </section>
+
+          <section className="about-image-gallery-container" aria-labelledby="photos-title">
+            <div className="about-section about-photos">
+              <div>
+                <p className="about-chapter"><span>05</span>Photos</p>
+                <h2 id="photos-title">Some flicks from my travels</h2>
+                <div className="about-cta">
+                  <button type="button" className="about-btn is-primary" onClick={handleRefreshGallery}>
+                    <svg width="17" height="16" aria-hidden="true" viewBox="0 0 102 94" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M44.7891 9.40894C46.9798 2.5719 54.2986 -1.19548 61.1357 0.994873L92.5625 11.0642C99.3998 13.2549 103.166 20.5746 100.976 27.4119L91.2119 57.8855C89.0212 64.7227 81.7024 68.4891 74.8652 66.2986L62 62.1755V46.9998C61.9998 38.7157 55.2841 31.9998 47 31.9998H37.5508L44.7891 9.40894ZM77.6768 45.2937C75.0094 44.579 72.2674 46.1625 71.5527 48.8298C70.8382 51.4971 72.4216 54.2382 75.0889 54.9529C77.7561 55.6674 80.4972 54.085 81.2119 51.4177C81.9266 48.7504 80.3441 46.0084 77.6768 45.2937ZM68.418 29.2937C65.7506 28.579 63.0087 30.1625 62.2939 32.8298C61.5795 35.4969 63.1622 38.238 65.8291 38.9529C68.4964 39.6676 71.2384 38.0851 71.9531 35.4177C72.6678 32.7504 71.0852 30.0085 68.418 29.2937ZM60.6768 13.2937C58.0094 12.579 55.2674 14.1625 54.5527 16.8298C53.8382 19.4971 55.4216 22.2382 58.0889 22.9529C60.7561 23.6674 63.4972 22.085 64.2119 19.4177C64.9266 16.7504 63.3441 14.0084 60.6768 13.2937Z" fill="currentColor"></path>
+                  <path d="M45 35C52.732 35 59 41.268 59 49V80C59 87.732 52.732 94 45 94H14C6.26801 94 0 87.732 0 80V49C0 41.268 6.26801 35 14 35H45ZM16.5 72C13.4624 72 11 74.4624 11 77.5C11 80.5376 13.4624 83 16.5 83C19.5376 83 22 80.5376 22 77.5C22 74.4624 19.5376 72 16.5 72ZM42.5 72C39.4624 72 37 74.4624 37 77.5C37 80.5376 39.4624 83 42.5 83C45.5376 83 48 80.5376 48 77.5C48 74.4624 45.5376 72 42.5 72ZM29.5 59C26.4624 59 24 61.4624 24 64.5C24 67.5376 26.4624 70 29.5 70C32.5376 70 35 67.5376 35 64.5C35 61.4624 32.5376 59 29.5 59ZM16.5 46C13.4624 46 11 48.4624 11 51.5C11 54.5376 13.4624 57 16.5 57C19.5376 57 22 54.5376 22 51.5C22 48.4624 19.5376 46 16.5 46ZM42.5 46C39.4624 46 37 48.4624 37 51.5C37 54.5376 39.4624 57 42.5 57C45.5376 57 48 54.5376 48 51.5C48 48.4624 45.5376 46 42.5 46Z" fill="currentColor"></path>
                 </svg>
-              </Link>
-              <div className="all-photos-underline"></div>
-            </div>
-            <div className="refresh-gallery-btn-container">
-              <button
-                type="button"
-                className="refresh-gallery-btn"
-                onClick={handleRefreshGallery}
-                aria-label="Randomize gallery photos"
-              >
-                <svg width="24" height="24" viewBox="0 0 102 94" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M44.7891 9.40894C46.9798 2.5719 54.2986 -1.19548 61.1357 0.994873L92.5625 11.0642C99.3998 13.2549 103.166 20.5746 100.976 27.4119L91.2119 57.8855C89.0212 64.7227 81.7024 68.4891 74.8652 66.2986L62 62.1755V46.9998C61.9998 38.7157 55.2841 31.9998 47 31.9998H37.5508L44.7891 9.40894ZM77.6768 45.2937C75.0094 44.579 72.2674 46.1625 71.5527 48.8298C70.8382 51.4971 72.4216 54.2382 75.0889 54.9529C77.7561 55.6674 80.4972 54.085 81.2119 51.4177C81.9266 48.7504 80.3441 46.0084 77.6768 45.2937ZM68.418 29.2937C65.7506 28.579 63.0087 30.1625 62.2939 32.8298C61.5795 35.4969 63.1622 38.238 65.8291 38.9529C68.4964 39.6676 71.2384 38.0851 71.9531 35.4177C72.6678 32.7504 71.0852 30.0085 68.418 29.2937ZM60.6768 13.2937C58.0094 12.579 55.2674 14.1625 54.5527 16.8298C53.8382 19.4971 55.4216 22.2382 58.0889 22.9529C60.7561 23.6674 63.4972 22.085 64.2119 19.4177C64.9266 16.7504 63.3441 14.0084 60.6768 13.2937Z" fill="white"></path>
-                  <path d="M45 35C52.732 35 59 41.268 59 49V80C59 87.732 52.732 94 45 94H14C6.26801 94 0 87.732 0 80V49C0 41.268 6.26801 35 14 35H45ZM16.5 72C13.4624 72 11 74.4624 11 77.5C11 80.5376 13.4624 83 16.5 83C19.5376 83 22 80.5376 22 77.5C22 74.4624 19.5376 72 16.5 72ZM42.5 72C39.4624 72 37 74.4624 37 77.5C37 80.5376 39.4624 83 42.5 83C45.5376 83 48 80.5376 48 77.5C48 74.4624 45.5376 72 42.5 72ZM29.5 59C26.4624 59 24 61.4624 24 64.5C24 67.5376 26.4624 70 29.5 70C32.5376 70 35 67.5376 35 64.5C35 61.4624 32.5376 59 29.5 59ZM16.5 46C13.4624 46 11 48.4624 11 51.5C11 54.5376 13.4624 57 16.5 57C19.5376 57 22 54.5376 22 51.5C22 48.4624 19.5376 46 16.5 46ZM42.5 46C39.4624 46 37 48.4624 37 51.5C37 54.5376 39.4624 57 42.5 57C45.5376 57 48 54.5376 48 51.5C48 48.4624 45.5376 46 42.5 46Z" fill="white"></path>
-                </svg>
-              </button>
-              <span className="refresh-gallery-hint" onClick={handleRefreshGallery}>click me ↑</span>
+                    Shuffle
+                  </button>
+                  <Link href="/photos" className="about-btn">See all photos</Link>
+                </div>
+              </div>
+              <div className="about-signoff">
+                <p>Thanks for stopping by!</p>
+                <img src="/images/signature 2.png" alt="Saad Sifar’s signature" width="150" />
+              </div>
             </div>
             <div className="about-image-gallery">
               {galleryImages.map((img, i) => (
@@ -556,7 +493,7 @@ const About = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         </div>
         <FooterMain />
       </div>
