@@ -111,7 +111,7 @@ export default class ComicRoom {
     this.dawnMix = { value: 0 };
     this.sunlight = { dawn: { value: null }, day: { value: null }, late: { value: null } };
     this.textures = [];
-    this.streetDay = { value: null };
+    this.street = { dusk: { value: null }, day: { value: null } }; // the view from the window
     this.lights = { value: config.lights.map(() => new THREE.Vector3()) };
     this.walls = {}; // name -> { fade, meshes }
     this.parts = {}; // moving pieces by name
@@ -192,21 +192,22 @@ export default class ComicRoom {
     const json = (name) => new THREE.FileLoader(manager).setResponseType('json').loadAsync(`${base}${name}.json`);
     const draco = new DRACOLoader(manager).setDecoderPath('/draco/gltf/');
     this.loadMore = tex;
-    const [gltf, info, albedo, art, baseLight, lamps, extra, street, mask, map, desktop, code, font, screenInfo] = await Promise.all([
+    const [gltf, info, albedo, art, baseLight, lamps, extra, mask, map, desktop, code, font, screenInfo] = await Promise.all([
       new GLTFLoader(manager).setDRACOLoader(draco).loadAsync(`${base}room.glb`), json('room'),
       tex(`albedo${size}`), tex(`art${size}`), tex(`light_base${size}`, false), tex(`light_lamps${size}`, false), tex(`light_extra${size}`, false),
-      tex(`street${size}`), tex(`street_mask${size}`), tex(`globe${size}`), image('mac_desktop'), image('mac_code'), image('mac_font'), json('mac'), this.fetchSun(this.hour),
+      tex(`street_mask${size}`), tex(`globe${size}`), image('mac_desktop'), image('mac_code'), image('mac_font'), json('mac'), this.fetchHour(this.hour),
     ]);
     draco.dispose();
     if (this.disposed) return;
     this.info = info;
-    this.textures.push(albedo, art, baseLight, lamps, extra, street, mask, map);
+    this.textures.push(albedo, art, baseLight, lamps, extra, mask, map);
     this.mac = new MacScreen(desktop, code, font, screenInfo, () => { this.wake(); this.on.onScreen?.(this.mac.view()); });
     this.mac.still = this.reduceMotion;
     this.tv = new TvScreen((name) => this.on.onSound?.(name));
     this.weatherOn = []; // glass that shows rain and snow
 
-    this.streetDay.value ??= street; // until they are needed
+    this.street.dusk.value ??= this.street.day.value; // until they are needed
+    this.street.day.value ??= this.street.dusk.value;
     for (const light of Object.values(this.sunlight)) light.value ??= baseLight;
     const common = { tNoise: { value: this.noise }, uTime: this.clock, uGrow: { value: 0 }, uDotSize: this.dotSize, uNightMix: this.nightMix, uDay: this.dayMix, uLow: this.lowMix, uDawn: this.dawnMix, uLight: this.lights };
     this.shared = { ...common, uAlbedo: { value: albedo }, uArt: { value: art }, uBase: { value: baseLight }, uSun: this.sunlight.day, uSunGain: { value: new THREE.Vector4() }, uLate: this.sunlight.late, uEarly: this.sunlight.dawn, uLowGain: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector3()) }, uLamps: { value: lamps }, uExtra: { value: extra }, uComic: { value: 1 }, uGain: { value: new THREE.Vector3() } };
@@ -225,7 +226,7 @@ export default class ComicRoom {
         mesh.material = shader(glowFragment, { ...glowing, uGrow: { value: g.grow || 0 }, uTwinkle: { value: g.twinkle || 0 }, uHot: { value: g.hot ?? 0.6 }, uColor: { value: vec3(g.color) }, uOff: { value: vec3(g.off) } });
         this.glows.push({ settings: g, uniforms: mesh.material.uniforms });
       } else if (kind === 'city') { // the pane of the window
-        mesh.material = shader(streetFragment, { ...glowing, uSeed: { value: 0.72 }, uStreet: { value: street }, uStreetDay: this.streetDay, uStreetMask: { value: mask }, uRain: { value: 1 }, uSnow: { value: 0 }, uWindow: { value: new THREE.Vector4(...info.window) } });
+        mesh.material = shader(streetFragment, { ...glowing, uSeed: { value: 0.72 }, uStreet: this.street.dusk, uStreetDay: this.street.day, uStreetMask: { value: mask }, uRain: { value: 1 }, uSnow: { value: 0 }, uWindow: { value: new THREE.Vector4(...info.window) } });
         this.weatherOn.push(mesh.material.uniforms);
       } else if (kind === 'sky') {
         mesh.material = shader(skyFragment, { ...glowing, uSeed: { value: 0.77 }, uRain: { value: 1 }, uSnow: { value: 0 } });
@@ -298,11 +299,11 @@ export default class ComicRoom {
   /** Turns a moving piece around one of its axes. */
   turn(name, axis, angle) { this.parts[name]?.forEach((m) => { m.rotation[axis] = angle; m.updateMatrix(); m.updateMatrixWorld(true); }); }
 
-  /** One of HOURS. The sunny ones have a light of their own and another view, fetched when first needed. Resolves to false if that fails. */
+  /** One of HOURS. The view from the window, and the light of the sunny ones, are fetched when first needed. Resolves to false if that fails. */
   async setTime(name) {
     const next = HOURS[name], { now } = this;
     this.hour = name;
-    try { await this.ready; await this.fetchSun(name); } catch (e) { console.warn(e); return false; }
+    try { await this.ready; await this.fetchHour(name); } catch (e) { console.warn(e); return false; }
     if (this.disposed) return false;
     if (this.hour !== name) return true; // another one was picked while it loaded
     // What cannot be seen yet does not have to fade
@@ -312,7 +313,7 @@ export default class ComicRoom {
     return true;
   }
 
-  fetchSun(name) { return HOURS[name].day ? Promise.all([this.fetchInto(this.sunlight[name], `light_${name}`, false), this.fetchInto(this.streetDay, 'street_day')]) : null; }
+  fetchHour(name) { return HOURS[name].day ? Promise.all([this.fetchInto(this.sunlight[name], `light_${name}`, false), this.fetchInto(this.street.day, 'street_day')]) : this.fetchInto(this.street.dusk, 'street'); }
 
   /** Loads a picture into a uniform, once. */
   async fetchInto(uniform, name, mipmaps) {

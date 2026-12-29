@@ -1,4 +1,4 @@
-"""The view from the window: a leafy tree close to the glass, more greenery behind it and an apartment house across the street.
+"""The view from the window: a leafy tree close to the glass, more greenery behind it and an row of old houses across the street.
 Each layer is drawn twice, at dusk and on a sunny afternoon, with every leaf in the same place.
 
 Lengths are metres on a flat sheet standing DEPTH metres behind the glass, in the room's own coordinates (x to the right, y up), so the
@@ -158,7 +158,7 @@ def roof(s, x0, x1, y0, y1, inset, c, dark, light):
         s.line([(a, yb), (b, yb)], dark, 1.5, None)
         for i in range(n):
             x = a + (b - a) * (i + .5 * (j % 2)) / n
-            if x < b: s.line([(x, yb), (x, ya)], dark, 1.0, None); s.line([(x + .03, yb + .012), (x + .03, ya - .012)], light, 1.2, None) if (i * 7 + j * 5) % 3 == 0 else None
+            if x0 + inset * (1 - t0) < x < x1 - inset * (1 - t0): s.line([(x, yb), (x, ya)], dark, 1.0, None); s.line([(x + .03, yb + .012), (x + .03, ya - .012)], light, 1.2, None) if (i * 7 + j * 5) % 3 == 0 else None
     s.rect(x0 + inset - .06, y1 - .015, x1 - x0 - 2 * inset + .12, .07, light, 1.2, 1); s.rect(x0 - .02, y0 - .05, x1 - x0 + .04, .06, dark, 1.2, .5)
 
 
@@ -168,20 +168,81 @@ def pot(s, x, y, r=.05, seed=0, flower=None):
     if flower: [s.disc(x + rn.uniform(-1.6, 1.6) * r, y + rn.uniform(2.3, 4) * r, r * .32, flower) for _ in range(6)]
 
 
+def shutters(s, x, y, w, h, c):
+    dark = tuple(mix(v, rgb('#1d1740'), .35) for v in s.tones(c))
+    for q in (-1, 1):
+        a = x + q * (w / 2 + .10); s.rect(a - .065, y - .02, .13, h + .04, c, 1.1)
+        for i in range(1, 7): s.line([(a - .045, y + h * i / 7), (a + .045, y + h * i / 7)], dark, 1)
+
+
+def box(s, x, y, w, seed, flower):
+    """A box of flowers under a window"""
+    rn = random.Random(seed); s.rect(x - w / 2, y - .085, w, .085, ('#6d4258', '#a8704c'), 1, .4)
+    for _ in range(int(w * 90)): a = x + rn.uniform(-.5, .5) * w; b = y + rn.uniform(-.055, .06); s.poly([(a, b), (a + .022, b + .018), (a + rn.uniform(.03, .05), b + rn.uniform(-.02, .03)), (a + .02, b - .014)], rn.choice(LEAF[1:4]))
+    for _ in range(int(w * 30)): s.disc(x + rn.uniform(-.48, .48) * w, y + rn.uniform(-.04, .075), rn.uniform(.013, .021), flower if rn.random() < .75 else ('#ffe9d8', '#ffffff'))
+
+
+def ivy(s, line, seed):
+    """Climbs along the edge of a house"""
+    rn = random.Random(seed); clumps = []
+    for (xa, ya), (xb, yb) in zip(line, line[1:]): clumps += [(xa + (xb - xa) * t + rn.uniform(-.06, .06), ya + (yb - ya) * t, rn.uniform(-.05, .05), rn.uniform(.08, .16)) for t in (0, .25, .5, .75)]
+    leaves(s, clumps, .060, 3600, LEAF[:5], seed, .6)
+
+
+def shop(s, x0, w, c, seed=1):
+    """A small shop on the ground floor under a striped awning, lit from inside"""
+    rn = random.Random(seed); wood = ('#4a2f56', '#7b5236'); s.rect(x0, -1, w, .66, wood, 1.2); s.rect(x0 + .06, -.92, w * .62, .50, WARM[0]); door = x0 + w * .62 + .14; s.rect(door, -1, w - w * .62 - .22, .58, WARM[1], 1)
+    for i in range(1, 4): s.line([(x0 + .06 + w * .155 * i, -.92), (x0 + .06 + w * .155 * i, -.42)], wood, 1.8)
+    for j in range(2):      # things on the shelves
+        s.line([(x0 + .06, -.86 + .22 * j), (x0 + .06 + w * .62, -.86 + .22 * j)], wood, 1.6)
+        for i in range(9): h = rn.uniform(.05, .12); s.rect(x0 + .10 + i * w * .066, -.85 + .22 * j, .07, h, rn.choice((('#c0744e', '#d99a5c'), ('#b0506a', '#d8705c'), ('#6a6fae', '#7fa8b4'), ('#e8a860', '#f0cf8a'))), .7)
+    n = max(6, round(w / .16)); step = (w + .16) / n
+    for i in range(n): a = x0 - .08 + i * step; q = c if i % 2 == 0 else ('#f0d2c4', '#fbf4e6'); s.poly([(a + .03, -.20), (a + step + .03 * (i < n - 1), -.20), (a + step, -.42), (a, -.42)], q, 0, .85); s.disc(a + step / 2, -.42, step / 2, q); s.poly([(a, -.405), (a + step, -.405), (a + step, -.43), (a, -.43)], q)
+    s.line([(x0 - .08, -.42), (x0 + w + .08, -.42)], tuple(mix(v, rgb('#1d1740'), .3) for v in s.tones(c)), 1.2); s.line([(x0 - .06, -.20), (x0 + w + .08, -.20)], INK, 1.3)
+
+
+def far_house(s, x, w, y, h, c, n):
+    """A gable behind the front row; far away, so it is pale and has no dark outline"""
+    wall = (('#8a6aa4', '#e6d3b8'), ('#94709e', '#e8c4a4'), ('#7f6aa8', '#d9d2c4'))[c]; tile = (('#6a5a9c', '#b98a78'), ('#5f5c9e', '#8fa3ae'), ('#75588f', '#c0927c'))[c]; edge = tuple(mix(v, rgb('#2b2360'), .3) for v in s.tones(tile))
+    s.rect(x, .8, w, y - .8, wall); s.poly([(x, y), (x + w, y), (x + w / 2, y + h)], wall)
+    for q in (-1, 1): s.poly([(x + w / 2, y + h + .07), (x + w / 2 + q * (w / 2 + .10), y - .05), (x + w / 2 + q * (w / 2 + .02), y - .05), (x + w / 2, y + h - .05)], tile, 0, 1)
+    s.line([(x - .10, y - .05), (x + w / 2, y + h + .07), (x + w + .10, y - .05)], edge, 1.2, None)
+    for i in range(n): a = x + w / 2 + (i - (n - 1) / 2) * .30; s.rect(a - .085, y + .08, .17, .22, edge); s.rect(a - .07, y + .095, .14, .19, ('#ffd08a', '#c4dbe0')); s.line([(a, y + .095), (a, y + .285)], edge, 1.2)
+
+
+def lights(s, a, b, sag):
+    """A string of bulbs between two houses"""
+    p = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t)) for t in np.linspace(0, 1, 49)]; s.line(p, INK, 1.3)
+    for x, y in p[3::5]: s.line([(x, y), (x, y - .035)], INK, 1.2); s.disc(x, y - .055, .030, ('#ffbe62', '#ffe6a6'), .8); s.disc(x - .004, y - .052, .016, ('#fff0c0', '#fffbe8'))
+
+
+def cat(s, x, y):
+    """Looks out of the window, over the flowers"""
+    c = ('#3a2a52', '#6b5a55'); s.poly([(x - .055, y), (x + .055, y), (x + .045, y + .09), (x - .045, y + .09)], c); s.disc(x, y + .115, .045, c)
+    for q in (-1, 1): s.poly([(x + q * .043, y + .125), (x + q * .040, y + .180), (x + q * .010, y + .153)], c); s.disc(x + q * .017, y + .120, .007, ('#ffd98a', '#f0e08a'))
+
+
 def house():
     s = Sheet('house', ('#4a3a78', '#e6d8bc')); rn = random.Random(3); wood, woodlit = ('#4a2f56', '#7b5236'), ('#8a5568', '#b98455')
-    # left neighbour: a taller plaster house
-    s.rect(-5.4, -1, 2.15, 3.25, ('#6d4a84', '#d9b48c'), 1.3); s.rect(-3.42, -1, .17, 3.25, ('#533a74', '#bd946e')); s.rect(-5.4, 2.22, 2.25, .10, ('#8c6496', '#efd9b4'), 1.2, 1)
-    for i, y in enumerate((-.45, .42, 1.32)):
-        for j, x in enumerate((-4.75, -3.95)): window(s, x, y, .36, .52, [0, None, 2, 1, None, 0][i * 2 + j], ('#c9a0b0', '#f7efdf'))
-    # right neighbour: an apartment block with a balcony on every floor
-    s.rect(1.75, -1, 3.0, 3.75, ('#574a8c', '#cfd3cd'), 1.3); s.rect(1.75, -1, .14, 3.75, ('#7a65a6', '#e9e9df')); s.rect(1.68, 2.70, 3.1, .10, ('#8576b0', '#f1efe4'), 1.2, 1)
-    for f in range(4):
-        y = -.72 + f * .87
-        for j in range(3):
-            x = 2.42 + j * .92; window(s, x, y, .52, .60, [1, None, 0, None, 2, 1, 0, 0, None, 2, None, 1][f * 3 + j], ('#352d66', '#8b8f90'), 2, 1, (f + j) % 2 == 0, False)
-            s.rect(x - .38, y - .05, .76, .27, ('#6c5c9e', '#e2e3da'), 1.1); s.rect(x - .40, y + .21, .80, .035, ('#9684bc', '#f8f7ee'), .9, 1); [s.line([(x - .38 + .095 * k, y - .03), (x - .38 + .095 * k, y + .2)], ('#574a8c', '#c3c8c2'), 1) for k in range(1, 8)]
-            if (f + j) % 3 == 0: pot(s, x + .2, y + .245, .04, f * 3 + j, ('#ff8fa8', '#f2788a'))
+    # rooftops further back, paler, so there is little open sky between the houses
+    for x, w, y, h, c, n in ((-3.05, 1.25, 1.62, .62, 0, 1), (-1.95, 1.35, 1.50, .74, 1, 2), (-.72, 1.20, 1.60, .56, 2, 1), (.30, 1.35, 1.52, .78, 0, 2)): far_house(s, x, w, y, h, c, n)
+    # left neighbour: a plaster house, wall to wall with the timber one, with a bakery downstairs
+    s.rect(-5.4, -1, 2.68, 3.02, ('#8a527c', '#e9b98c'), 1.3); s.rect(-2.86, -1, .14, 3.0, ('#643f76', '#c9956c'))
+    roof(s, -5.7, -2.60, 1.98, 2.52, .50, ('#7a4274', '#c0694c'), ('#4c2a5c', '#8e4736'), ('#b8708c', '#e09a74'))
+    for y in (.30, 1.14):
+        for x in (-4.95, -4.10, -3.28): window(s, x, y, .34, .52, {(-3.28, .30): 1, (-3.28, 1.14): 0, (-4.10, .30): 0, (-4.95, 1.14): 2}.get((x, y)), ('#e3b9b4', '#fbf3e2')); shutters(s, x, y, .34, .52, ('#3f6a80', '#5f9a8e')); box(s, x, y - .04, .42, round(x * 100 + y * 10), ('#ff9ab0', '#ee6f86') if y < 1 else ('#ffd27a', '#ffcf4a'))
+    shop(s, -5.0, 1.95, ('#c0586c', '#d8604e')); ivy(s, [(-2.92, -.6), (-2.90, .1), (-2.96, .7), (-2.90, 1.3), (-3.0, 1.75)], 11)
+    # right neighbour: a brick townhouse, also wall to wall
+    s.rect(1.16, -1, 3.7, 3.20, ('#7a3f62', '#c47a5a'), 1.3)
+    for j in range(40):      # rows of brick, only hinted at
+        y = -.96 + j * .08
+        for i in range(9): x = rn.uniform(1.2, 4.6); s.line([(x, y), (x + rn.uniform(.05, .16), y)], ('#935474', '#d99474') if (i + j) % 3 else ('#64325a', '#a9624a'), 1.6)
+    s.rect(1.16, -.12, 3.7, .06, ('#a8789a', '#f0ddc0'), .9, .4); s.rect(1.16, 2.12, 3.7, .08, ('#a8789a', '#f0ddc0'), .9)
+    roof(s, 1.02, 5.0, 2.16, 2.74, .42, ('#3f4a86', '#5d7486'), ('#272a60', '#3e5264'), ('#7c88bc', '#9cb2bf'))
+    for y in (.16, 1.22):
+        for x in (1.70, 2.48, 3.26, 4.04): window(s, x, y, .38, .62, {(1.70, .16): 0, (1.70, 1.22): 2, (2.48, 1.22): 1, (3.26, .16): 1, (4.04, 1.22): 0}.get((x, y)), ('#e3c4c0', '#fbf5e8')); shutters(s, x, y, .38, .62, ('#4d7a70', '#4f7f6a')); box(s, x, y - .04, .46, round(x * 100 + y * 10) + 5, ('#ffb3c4', '#fff0ea') if y > 1 else ('#ff8fa0', '#e85f6c'))
+    s.rect(1.40, 2.62, .22, .42, ('#8a4f68', '#b8694c'), 1.2); s.rect(1.37, 3.02, .28, .05, ('#a86a7c', '#d08a68'), 1.1, 1)
+    shop(s, 1.62, 1.75, ('#3f7c86', '#3f8d80'), 4); ivy(s, [(1.34, -.7), (1.30, -.1), (1.36, .5), (1.30, 1.0), (1.42, 1.5), (1.34, 1.9)], 12)
     # the house across: cream plaster and timber under a blue tiled roof
     x0, x1 = -2.72, 1.18; wall, wshade = ('#9a7196', '#f3e3c2'), ('#6b4d82', '#cdb08c')
     s.rect(x0, -1, x1 - x0, 2.02, wall, 1.4); s.poly([(x0, 1.02), (x1, 1.02), (x1, .86), (x0, .92)], wshade); s.rect(x1 - .10, -1, .10, 2.0, wshade)
@@ -201,13 +262,17 @@ def house():
     s.rect(-1.42, -1, .56, .74, wood, 1.2); s.rect(-1.37, -1, .46, .68, WARM[1]); [s.line([(-1.37 + .092 * i, -1), (-1.37 + .092 * i, -.32)], wood, 1.4) for i in range(6)]
     for i in range(3): s.rect(-1.39 + i * .17, -.50, .16, .18, ('#3c4f96', '#4b6f9c'), .8)
     roof(s, -1.76, -.52, -.24, -.10, .10, ('#4a4f92', '#6f8ba0'), ('#2c2c68', '#475f74'), ('#8088bc', '#a5bccb')); window(s, -.10, -.72, .52, .42, 2, cols=4, rows=3, curtain=False)
-    s.rect(.40, .40, .16, .12, ('#a48fb8', '#ece8dc'), 1, 1); s.disc(.47, .455, .04, ('#5d4b86', '#a9aaa2'), .8)      # air conditioner on the wall
     roof(s, x0 - .26, x1 + .26, 1.0, 1.66, .62, ('#4b5097', '#6d8ba3'), ('#2b2b66', '#45607a'), ('#8c94c8', '#a9c2d2'))
     s.rect(.30, 1.52, .20, .34, ('#8a4f68', '#b8694c'), 1.2); s.rect(.27, 1.85, .26, .05, ('#a86a7c', '#d08a68'), 1.1, 1)
-    # a power pole, with wires across the street
-    s.rect(1.44, -1.1, .07, 3.55, ('#30255a', '#7d7266'), 1.2); s.rect(1.20, 2.12, .56, .045, ('#30255a', '#7d7266'), 1, 1); s.rect(1.52, 1.62, .11, .20, ('#544784', '#a9a79c'), 1)
-    for x, d in ((1.22, .16), (1.48, .22), (1.72, .30)):
-        for far, h in ((-5.4, 2.35), (4.8, 2.5)): s.line([(x + (far - x) * t, 2.17 + (h - 2.17) * t - d * 4 * t * (1 - t)) for t in np.linspace(0, 1, 40)], INK, 1.1)
+    box(s, .82, .27, .42, 21, ('#ffd27a', '#ffcf4a')); box(s, .03, .21, .54, 22, ('#ff9ab0', '#ee6f86')); box(s, -2.29, .21, .48, 23, ('#ffb3c4', '#fff0ea')); cat(s, .16, .27)
+    # by the door: flowers under the windows, pots, a bench, and lights along the beam
+    for x, y, w, k in ((-2.29, -.83, .50, 31), (-.10, -.75, .56, 32), (.82, -.81, .44, 33)): box(s, x, y, w, k, ('#ff9ab0', '#ee6f86') if k % 2 else ('#ffd27a', '#ffcf4a'))
+    for x, q, k, c in ((-1.53, .062, 5, ('#ffd27a', '#ffd45e')), (-.74, .062, 6, ('#ff9ab0', '#f07f8f')), (-1.68, .045, 7, None), (.50, .055, 8, ('#ffb3c4', '#fff0ea'))): pot(s, x, -1.0, q, k, c)
+    s.rect(-.42, -.90, .66, .035, woodlit, 1, .8); s.rect(-.42, -.80, .66, .03, woodlit, .9, .4); [s.rect(x, -1, .03, .23, wood, .8) for x in (-.38, .17)]
+    lights(s, (-2.70, -.08), (-1.80, -.08), .05); lights(s, (-.46, -.08), (1.14, -.08), .07)
+    # strings of light from house to house, and a street lamp
+    lights(s, (-3.9, 1.02), (-1.90, .92), .24); lights(s, (-1.90, .92), (.46, .92), .20); lights(s, (.46, .92), (2.9, 1.10), .28)
+    for x in (-2.50, 1.02): s.line([(x, -1), (x, -.28)], ('#241a48', '#3d3a46'), 3.4); s.line([(x, -1), (x, -.86)], ('#241a48', '#3d3a46'), 6); s.poly([(x - .045, -.28), (x + .045, -.28), (x + .07, -.13), (x - .07, -.13)], ('#ffe2a0', '#fff3cf'), 1.3); s.poly([(x - .09, -.13), (x + .09, -.13), (x, -.05)], ('#241a48', '#3d3a46'), 1, .8)
     # low wall along the street
     s.rect(-5.4, -1.45, 10.2, .50, ('#3b2f6b', '#b9ab92'), 1.2); s.rect(-5.4, -.98, 10.2, .05, ('#5d4b8c', '#d9cdb3'), 1, 1); return s.done()
 

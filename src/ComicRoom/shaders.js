@@ -170,7 +170,7 @@ const PLANE = /* glsl */ `
   }
 `;
 
-// What is outside: sky, an apartment house across the street, bushes and a big tree close to the glass. They are flat sheets at different
+// What is outside: sky, a row of old houses across the street, bushes and a big tree close to the glass. They are flat sheets at different
 // distances (blender/cozy-room/art_src/street.py), looked up where the line of sight meets them, so they move apart when the room turns.
 export const streetFragment = /* glsl */ `
   ${GLOW_IO}

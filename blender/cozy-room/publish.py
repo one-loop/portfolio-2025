@@ -13,7 +13,7 @@ def suns(folder):
     for n in ('light_late', 'light_dawn'):
         if os.path.exists(os.path.join(folder, n + '.png')): web(Image.open(os.path.join(folder, n + '.png')).convert('RGB'), n, 86)
 if src == 'sun': suns(sys.argv[2]); sys.exit()
-for n in ('street', 'street_day', 'street_mask'): web(art(n), n, 72)
+for n in ('street', 'street_day', 'street_mask'): squeeze(art(n).convert('RGB'), os.path.join(dst, n), 30, 45)      # flat colours, and the comic look goes on top
 if src == 'street': sys.exit()
 squeeze(Image.open(os.path.join(src, 'albedo.png')).convert('RGB'), os.path.join(dst, 'albedo'))
 for n, q in (('light_base', 88), ('light_day', 86), ('light_lamps', 90), ('light_extra', 88)): web(Image.open(os.path.join(src, n + '.png')).convert('RGB'), n, q)

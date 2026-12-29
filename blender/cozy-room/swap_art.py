@@ -3,10 +3,10 @@ Names and sizes are in art/atlas.json. Usage: python3 swap_art.py"""
 import glob, json, os, shutil, subprocess, tempfile
 from PIL import Image
 here = os.path.dirname(os.path.abspath(__file__)); atlas = os.path.join(here, 'art', 'atlas.png'); PAD = 4
-def squeeze(im, path):
-    """Save the two biggest pictures (art and albedo) small, plus a half-size _sm for phones. cwebp's sharp_yuv keeps lettering and coloured edges
+def squeeze(im, path, q=62, q_small=70):
+    """Save the biggest pictures (art, albedo and the view from the window) small, plus a half-size _sm for phones. cwebp's sharp_yuv keeps lettering and coloured edges
     crisp at a much lower quality; Pillow cannot do that, so without cwebp (brew install webp) the files come out bigger."""
-    for p, i, q in ((path + '.webp', im, 62), (path + '_sm.webp', im.resize((im.width // 2, im.height // 2), Image.LANCZOS), 70)):
+    for p, i, q in ((path + '.webp', im, q), (path + '_sm.webp', im.resize((im.width // 2, im.height // 2), Image.LANCZOS), q_small)):
         if not shutil.which('cwebp'): print('no cwebp, so', os.path.basename(p), 'will be bigger'); i.save(p, quality=80, method=6); continue
         with tempfile.TemporaryDirectory() as t: i.save(t + '/i.png', compress_level=1); subprocess.run(['cwebp', '-quiet', '-m', '6', '-sharp_yuv', '-q', str(q), t + '/i.png', '-o', p], check=True)
 def paste():
