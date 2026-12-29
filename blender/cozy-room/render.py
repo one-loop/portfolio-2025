@@ -1,6 +1,6 @@
 """Preview renders with view-blocking walls hidden from the camera only.
 [DAY=1] Blender -b room.blend --python render.py -- <scale> out.png "x,y,z,tx,ty,tz,fov" [out.png view ...]"""
-import bpy, os, sys, json, math; DAY = bool(os.environ.get('DAY'))      # DAY=1: afternoon sun instead of dusk
+import bpy, os, sys, json, math; DAY = bool(os.environ.get('DAY'))      # DAY=1: midday sun instead of dusk
 from mathutils import Vector
 a = sys.argv[sys.argv.index('--') + 1:]; sc = bpy.context.scene; W = json.loads(sc['walls'])
 p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'METAL'; p.get_devices()

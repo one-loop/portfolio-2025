@@ -142,7 +142,7 @@ export default function Portfolio2027() {
             <figcaption><span>Figure 3.</span> The room unwrapped onto flat squares. In the last one, red is the lamps, green is the fairy lights and blue is the salt lamp.</figcaption>
           </figure>
           <p>
-            Paint and light are baked separately, and each group of lamps is stored on its own, only as brightness. The color is added in the browser. The afternoon has a light map of its own, because the sun comes in at an angle no lamp does, and it’s only downloaded if you ask for it. That leaves a very short sum:
+            Paint and light are baked separately, and each group of lamps is stored on its own, only as brightness. The color is added in the browser. Midday and the afternoon each have a light map of their own, because the sun comes in at angles no lamp does, and they’re only downloaded if you ask for them. That leaves a very short sum:
           </p>
           <pre className="ub-code" aria-label="The sum of all lights in the room’s shader"><code>{LIGHT_SHADER}</code></pre>
           <p>

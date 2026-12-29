@@ -63,8 +63,8 @@ export const roomFragment = /* glsl */ `
   #ifdef ART
   in vec2 vArt; uniform sampler2D uArt;
   #endif
-  uniform sampler2D uAlbedo, uBase, uSun, uLamps, uExtra;
-  uniform float uNightMix, uDay, uComic; uniform vec3 uGain; uniform vec4 uSunGain; uniform vec3 uLight[6];   // one colour per lamp group, already dimmed   // sky, then red, green and blue of the sun
+  uniform sampler2D uAlbedo, uBase, uSun, uGold, uLamps, uExtra; uniform vec3 uGoldGain[4];
+  uniform float uNightMix, uDay, uLate, uComic; uniform vec3 uGain; uniform vec4 uSunGain; uniform vec3 uLight[6];   // one colour per lamp group, already dimmed   // sky, then red, green and blue of the sun
   ${COMMON}
   ${GRAIN}
   ${DISSOLVE}
@@ -78,12 +78,19 @@ export const roomFragment = /* glsl */ `
     vec3 albedo = toLinear(texture(uAlbedo, vUv).rgb);
     #endif
     vec3 lamps = decode(texture(uLamps, vUv).rgb), extra = decode(texture(uExtra, vUv).rgb);
-    vec3 outside = decode(texture(uBase, vUv).rgb) * uGain;
+    vec3 dim = decode(texture(uBase, vUv).rgb), outside = dim * uGain;
     float direct = 0.;
     if (uDay > .001) {
-      // the sun is baked together with the sky, but much redder, so it can be told apart and turned up. Colors as in build_room.py
-      vec3 sky = decode(texture(uSun, vUv).rgb), beam = vec3(1., .74, .42); float s = clamp((sky.r - .8 * sky.b) * 1.5, 0., sky.r); sky = max(sky - s * beam, 0.);
-      outside = mix(outside, sky * uSunGain.x + s * beam * uSunGain.yzw, uDay); direct = smoothstep(.34, .62, s) * uDay;
+      vec3 sunlit = vec3(0.); float beams = 0.;
+      if (uLate < .999) {
+        // the sun is baked together with the sky, but much redder, so it can be told apart and turned up. Colors as in build_room.py
+        vec3 sky = decode(texture(uSun, vUv).rgb), beam = vec3(1., .74, .42); float s = clamp((sky.r - .8 * sky.b) * 1.5, 0., sky.r); sky = max(sky - s * beam, 0.);
+        sunlit = sky * uSunGain.x + s * beam * uSunGain.yzw; beams = smoothstep(.34, .62, s);
+      }
+      if (uLate > .001) {   // late in the afternoon: sun, bounced sun and window are stored apart (bake_late.py)
+        vec3 g = decode(texture(uGold, vUv).rgb); sunlit = mix(sunlit, g.r * uGoldGain[0] + g.g * uGoldGain[1] + g.b * uGoldGain[2] + dim * uGoldGain[3], uLate); beams = mix(beams, smoothstep(.13, .25, g.r), uLate);
+      }
+      outside = mix(outside, sunlit, uDay); direct = beams * uDay;
     }
     vec3 light = outside + lamps.r * uLight[0] + lamps.g * uLight[1] + lamps.b * uLight[2] + extra.r * uLight[3] + extra.g * uLight[4] + extra.b * uLight[5];
 
@@ -99,11 +106,13 @@ export const roomFragment = /* glsl */ `
     float t2 = mix(tone, mix(tone, stepped, .62), uComic);
     light *= t2 / max(tone, .02);
     // shadows drift to violet, lights to warm
-    vec3 graded = light * mix(mix(vec3(.90, .84, 1.22), vec3(1., .90, 1.02), uDay), mix(vec3(1.06, 1.01, .92), vec3(1.10, 1.01, .84), uDay), smoothstep(.1, .6, t2));
+    vec3 graded = light * mix(mix(vec3(.90, .84, 1.22), mix(vec3(1., .90, 1.02), vec3(1.10, .92, .82), uLate), uDay), mix(vec3(1.06, 1.01, .92), mix(vec3(1.10, 1.01, .84), vec3(1.14, 1.02, .78), uLate), uDay), smoothstep(.1, .6, t2));
     light = mix(light, graded, uComic);
     vec3 c = albedo * light; float l = luma(c); c = max(mix(vec3(l), c, 1. + .16 * uComic), 0.);
     c = c * (1. + c * .12) / (1. + c * .32);
-    c = mix(c, c * vec3(1.18, 1.12, .92) + (albedo * .5 + .06) * uSunGain.yzw * vec3(.105, .074, .034), direct);   // sunbeams: a flat, golden shape with a hard edge
+    // sunbeams: a flat, golden shape with a hard edge. The low sun washes colors out to a pale yellow
+    vec3 noon = c * vec3(1.18, 1.12, .92) + (albedo * .5 + .06) * uSunGain.yzw * vec3(.105, .074, .034), low = (albedo * .62 + .40) * uGoldGain[0] * vec3(.236, .392, .31);
+    c = mix(c, mix(noon, max(c, low), uLate), direct);
 
     // hatching: world-anchored strokes that keep a steady width on screen
     float px = max(length(fwidth(q)), 1e-5); float lod = log2(1. / (px * 9.)); float f0 = exp2(floor(lod)); float bl = fract(lod);
@@ -165,7 +174,7 @@ const PLANE = /* glsl */ `
 // distances (blender/cozy-room/art_src/street.py), looked up where the line of sight meets them, so they move apart when the room turns.
 export const streetFragment = /* glsl */ `
   ${GLOW_IO}
-  uniform sampler2D uStreet, uStreetDay, uStreetMask; uniform float uRain, uSnow, uNightMix, uDay; uniform vec4 uWindow;   // x0, x1, y0, y1
+  uniform sampler2D uStreet, uStreetDay, uStreetMask; uniform float uRain, uSnow, uNightMix, uDay, uLate; uniform vec4 uWindow;   // x0, x1, y0, y1
   ${COMMON}
   // place: x, y, width and height in the picture. area: x0, x1, y0, y1 in metres. The mask holds how solid a point is (0 to .5) and how much snow it catches (.5 to 1).
   vec4 sheet(vec4 place, vec4 area, vec2 q, float lamps) {
@@ -174,6 +183,7 @@ export const streetFragment = /* glsl */ `
     float mask = texture(uStreetMask, uv, -.4).r * 2., solid = clamp(mask * 1.16 - .1, 0., 1.);
     vec3 c = texture(uStreet, uv, -.4).rgb; if (uDay > .001) c = mix(c, texture(uStreetDay, uv, -.4).rgb, uDay);
     float snow = smoothstep(.15, .75, mask - 1.) * uSnow, lit = smoothstep(.10, .34, c.r - c.b) * lamps;   // lamps behind the windows stay bright at night
+    float gold = uDay * uLate; c = mix(c, mix(c * vec3(1.10, .92, .62), c * vec3(1.22, 1.04, .62) + vec3(.10, .05, 0.), smoothstep(.35, .8, luma(c))), gold);   // low sun: warm lights, olive shadows
     c = mix(c, vec3(luma(c)) * vec3(.92, .97, 1.12), uSnow * .10 * (1. - lit)); c = mix(c, mix(vec3(.93, .91, 1.), vec3(.97, .98, 1.), uDay) * (.84 + .24 * luma(c)), snow * .94);
     c *= mix(vec3(1.), mix(vec3(.44, .50, .76), vec3(.96, .90, .86), lit), uNightMix) * mix(vec3(1.), vec3(.82, .86, .93), uRain * .6 * (1. - lit)); return vec4(c, solid);
   }
@@ -185,7 +195,7 @@ export const streetFragment = /* glsl */ `
     vec3 dr = uRain > .01 ? drops(p, uTime) * uRain : vec3(0.); v -= dr.xy * 1.1;
     vec2 q = p + v * 7.; float up = clamp((q.y - .4) / 3.6, 0., 1.);
     vec3 c = mix(mix(vec3(1., .74, .52), vec3(.86, .47, .60), smoothstep(0., .4, up)), vec3(.34, .30, .64), smoothstep(.3, 1., up)) * mix(vec3(1.), vec3(.24, .28, .56), uNightMix);
-    c = mix(c, mix(vec3(.86, .94, .96), vec3(.36, .66, .90), up), uDay);
+    c = mix(c, mix(mix(vec3(.86, .94, .96), vec3(.36, .66, .90), up), mix(vec3(1., .88, .62), vec3(.80, .80, .68), up), uLate), uDay);
     float n = vnoise(q * vec2(.5, 1.3) + vec2(uTime * .02, 0.)) * .65 + vnoise(q * vec2(1.3, 3.) + vec2(uTime * .03, 4.)) * .35;
     c = mix(c, mix(mix(vec3(.98, .66, .62), vec3(.20, .21, .44), uNightMix), vec3(1., .99, .97), uDay), smoothstep(.52, .64, n + .10 * max(uRain, uSnow)) * .6);
     c = mix(c, c * mix(vec3(.80, .80, .95), vec3(.72, .78, .84), uDay), uRain * .5);
@@ -218,7 +228,7 @@ export const streetFragment = /* glsl */ `
 // Straight up through the roof window: stars, a moon and drifting cloud, with the weather on the glass.
 export const skyFragment = /* glsl */ `
   ${GLOW_IO}
-  uniform float uRain, uSnow, uNightMix, uDay;
+  uniform float uRain, uSnow, uNightMix, uDay, uLate;
   ${COMMON}
   ${DROPS}
   ${PLANE}
@@ -228,7 +238,7 @@ export const skyFragment = /* glsl */ `
     vec3 dr = uRain > .01 ? drops(vec2(p.y, -p.x) * .8, uTime) * uRain : vec3(0.); v -= dr.yx * vec2(-1., 1.) * .8;
     vec2 q = p + v * 6.;
     vec3 c = mix(mix(vec3(.33, .25, .60), vec3(.62, .38, .68), smoothstep(-1., -7., q.y)), mix(vec3(.05, .07, .22), vec3(.12, .13, .36), smoothstep(-1., -7., q.y)), uNightMix);
-    c = mix(c, mix(vec3(.22, .52, .86), vec3(.60, .82, .95), smoothstep(-1., -7., q.y)) * (1. - .22 * uRain), uDay);
+    c = mix(c, mix(mix(vec3(.22, .52, .86), vec3(.60, .82, .95), smoothstep(-1., -7., q.y)), mix(vec3(.84, .80, .66), vec3(1., .82, .56), smoothstep(-1., -7., q.y)), uLate) * (1. - .22 * uRain), uDay);
     float clear = (1. - .75 * max(uRain, uSnow * .7)) * (1. - uDay);
     for (int i = 0; i < 2; i++) {
       float s = i == 0 ? 2.3 : 4.1; vec2 g = q * s + float(i) * 17., k = floor(g), f = g - k - .5 - (vec2(hash(k + 2.), hash(k + 8.)) - .5) * .6; float h = hash(k + 21.), r = .05 + .10 * h * h;
@@ -289,12 +299,12 @@ export const screenFragment = /* glsl */ `
 
 export const globeFragment = /* glsl */ `
   ${GLOW_IO}
-  uniform sampler2D uMap; uniform vec3 uLight[6]; uniform vec3 uLampPos; uniform float uFocused, uNightMix, uDay;
+  uniform sampler2D uMap; uniform vec3 uLight[6]; uniform vec3 uLampPos; uniform float uFocused, uNightMix, uDay, uLate;
   ${COMMON}
   void main() {
     vec3 n = normalize(vWN), l = normalize(uLampPos - vP), e = normalize(cameraPosition - vP);
     float key = max(0., dot(n, l) * .75 + .25), front = max(0., dot(n, e));
-    vec3 light = mix(vec3(.20, .22, .42), vec3(.78, .74, .68), uDay) * (.6 + .4 * n.y) + uLight[0] * key * .95 + uLight[3] * front * .35 + vec3(.62, .60, .66) * front * uFocused;
+    vec3 light = mix(vec3(.20, .22, .42), mix(vec3(.78, .74, .68), vec3(.86, .62, .38), uLate), uDay) * (.6 + .4 * n.y) + uLight[0] * key * .95 + uLight[3] * front * .35 + vec3(.62, .60, .66) * front * uFocused;
     vec3 c = toLinear(texture(uMap, vec2(vUv.x, 1. - vUv.y)).rgb) * light; c = c * (1. + c * .12) / (1. + c * .32);
     float t = 1. - exp(-luma(light) * 1.5); gColor = vec4(toSRGB(c), min(t, .95)); gData = vec4(normalize(vN).xy * .5 + .5, uSeed, 0.);
   }

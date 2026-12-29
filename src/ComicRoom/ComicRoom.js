@@ -100,6 +100,7 @@ export default class ComicRoom {
     this.clock = { value: this.time };
     this.nightMix = { value: 0 };
     this.dayMix = { value: 0 };
+    this.lateMix = { value: 0 }; // how much of the daylight is late afternoon
     this.streetDay = { value: null };
     this.lights = { value: config.lights.map(() => new THREE.Vector3()) };
     this.walls = {}; // name -> { fade, meshes }
@@ -196,8 +197,8 @@ export default class ComicRoom {
     this.weatherOn = []; // glass that shows rain and snow
 
     this.streetDay.value = street;
-    const common = { tNoise: { value: this.noise }, uTime: this.clock, uGrow: { value: 0 }, uDotSize: this.dotSize, uNightMix: this.nightMix, uDay: this.dayMix, uLight: this.lights };
-    this.shared = { ...common, uAlbedo: { value: albedo }, uArt: { value: art }, uBase: { value: baseLight }, uSun: { value: baseLight }, uSunGain: { value: new THREE.Vector4() }, uLamps: { value: lamps }, uExtra: { value: extra }, uComic: { value: 1 }, uGain: { value: new THREE.Vector3() } };
+    const common = { tNoise: { value: this.noise }, uTime: this.clock, uGrow: { value: 0 }, uDotSize: this.dotSize, uNightMix: this.nightMix, uDay: this.dayMix, uLate: this.lateMix, uLight: this.lights };
+    this.shared = { ...common, uAlbedo: { value: albedo }, uArt: { value: art }, uBase: { value: baseLight }, uSun: { value: baseLight }, uSunGain: { value: new THREE.Vector4() }, uGold: { value: baseLight }, uGoldGain: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uLamps: { value: lamps }, uExtra: { value: extra }, uComic: { value: 1 }, uGain: { value: new THREE.Vector3() } };
     const shader = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: roomVertex, fragmentShader, uniforms, defines, side: THREE.DoubleSide });
 
     this.print3d = (picture, wall) => shader(roomFragment, { ...this.shared, uArt: { value: picture }, uFade: this.walls[wall].fade }, { BAKED: 1, ART: 1 });
@@ -280,23 +281,35 @@ export default class ComicRoom {
   /** Turns a moving piece around one of its axes. */
   turn(name, axis, angle) { this.parts[name]?.forEach((m) => { m.rotation[axis] = angle; m.updateMatrix(); m.updateMatrixWorld(true); }); }
 
-  /** 'day', 'dusk' or 'night'. The afternoon has its own light and view, fetched the first time. Resolves to false if that fails. */
+  /** 'day' (midday), 'late' (afternoon), 'dusk' or 'night'. The first two have their own light and view, fetched when first needed. Resolves to false if that fails. */
   async setTime(name) {
     this.hour = name;
-    if (name === 'day' && !this.sunny) {
-      const size = this.lite ? '_sm' : '';
+    const late = name === 'late', sunny = late || name === 'day';
+    if (sunny) {
       try {
         await this.ready;
-        const [sun, street] = await Promise.all([this.loadMore(`light_day${size}`, false), this.loadMore(`street_day${size}`)]);
-        if (this.disposed) { sun.dispose(); street.dispose(); return false; }
-        for (const t of [sun, street]) { this.textures.push(t); this.renderer.initTexture(t); }
-        this.shared.uSun.value = sun;
-        this.streetDay.value = street;
-        this.sunny = true;
+        await Promise.all([this.fetchInto(late ? this.shared.uGold : this.shared.uSun, `light_${name}`, false), this.fetchInto(this.streetDay, 'street_day')]);
       } catch (e) { console.warn(e); return false; }
+      if (this.disposed) return false;
     }
-    if (this.hour === name) this.set({ day: +(name === 'day'), night: +(name === 'night') }); // unless another one was picked while it loaded
+    if (this.hour !== name) return true; // another one was picked while it loaded
+    if (sunny && this.now.day < 0.01) this.now.late = +late; // coming from the evening, go straight there
+    this.set({ day: +sunny, night: +(name === 'night'), ...(sunny && { late: +late }) });
     return true;
+  }
+
+  /** Loads a picture into a uniform, once. */
+  async fetchInto(uniform, name, mipmaps) {
+    this.fetched ??= {};
+    this.fetched[name] ??= this.loadMore(name + (this.lite ? '_sm' : ''), mipmaps);
+    try {
+      const texture = await this.fetched[name];
+      if (this.disposed) { texture.dispose(); return; }
+      if (uniform.value === texture) return;
+      this.textures.push(texture);
+      this.renderer.initTexture(texture);
+      uniform.value = texture;
+    } catch (e) { delete this.fetched[name]; throw e; } // so that it can be tried again
   }
 
   wake() { this.sceneDirty = true; }
@@ -762,16 +775,18 @@ export default class ComicRoom {
   }
 
   syncLights() {
-    const { now, config, lighting } = this, p = this.print.uniforms, u = this.shared, night = now.night, { day } = now;
+    const { now, config, lighting } = this, p = this.print.uniforms, u = this.shared, night = now.night, { day, late } = now, mix = THREE.MathUtils.lerp;
     this.dayMix.value = day;
+    this.lateMix.value = late;
     this.nightMix.value = p.uNightMix.value = night;
     u.uComic.value = p.uComic.value = now.comic;
-    p.uGlow.value = config.halo * lighting.glow * (1 - 0.72 * day);
-    p.uDots.value.forEach((c, i) => c.lerpVectors(vec3(config.dots[i]), vec3(config.sunDots[i]), day));
+    p.uGlow.value = config.halo * lighting.glow * (1 - mix(0.72, 0.5, late) * day);
+    p.uDots.value.forEach((c, i) => c.lerpVectors(vec3(config.dots[i]), vec3(config.sunDots[i]).lerp(vec3(config.late.dots[i]), late), day));
     const clouds = Math.max(0, 1 - 0.85 * now.rain - 0.6 * now.snow);
     u.uSunGain.value.set(config.sky * lighting.brightness * (0.75 + 0.25 * clouds), ...lighting.color('day').map((c) => c * clouds));
+    lighting.late().forEach((c, i) => u.uGoldGain.value[i].fromArray(c).multiplyScalar([clouds, clouds, 0.7 + 0.3 * clouds, 1][i]));
     u.uGain.value.lerpVectors(vec3(lighting.color('dusk')), vec3(lighting.color('night')), night);
-    config.lights.forEach((l, i) => this.lights.value[i].fromArray(lighting.color(l.name)).multiplyScalar((l.on ? now[l.on] : 1) * THREE.MathUtils.lerp(1, l.night ?? 1, night) * THREE.MathUtils.lerp(1, l.day ?? 1, day)));
+    config.lights.forEach((l, i) => this.lights.value[i].fromArray(lighting.color(l.name)).multiplyScalar((l.on ? now[l.on] : 1) * mix(1, l.night ?? 1, night) * mix(1, mix(l.day ?? 1, l.late ?? 1, late), day)));
     for (const { settings, uniforms } of this.glows) { uniforms.uOn.value = settings.blink ? this.lit ?? 1 : now[settings.on] * lighting.lit(settings.on); uniforms.uColor.value.fromArray(lighting.bulb(settings)); }
     this.turn('vent', 'x', -0.85 * now.ac); // the flap of the air conditioner
     for (const u2 of this.weatherOn) { u2.uRain.value = now.rain; u2.uSnow.value = now.snow; }

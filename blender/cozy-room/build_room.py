@@ -385,7 +385,7 @@ light('floorlamp', 'POINT', (LX, LY, lh - .02), 17, Wn, 'lamps', .09); light('tu
 light('salt', 'POINT', salt + Vector((0, 0, .115)), 7, Wn, 'bedside', .07); light('hearth', 'POINT', (-.1, -.6, 1.5), 9, Wn, 'bedside', .3)   # soft bounce so the front of the room feels lived in
 [light(f'neon{i}', 'POINT', (nx + (i - 1) * .18, Y1 - .07, nz), 3.2, Wn, 'neon', .06) for i in range(3)]
 light('screen', 'AREA', Vector(c_) + Vector((0, -.05, 0)), 2.6, Wn, 'screen', .20, (-.10, -1, -.10), .14)
-# afternoon: low sun through the window and the skylight, with blue sky around it
+# midday: sun through the window and the skylight, with blue sky around it (the afternoon is in bake_late.py)
 light('sun', 'SUN', (0, 4, 5), 9., (1, .74, .42), 'day', .012, (-.05, -1, -.70)); light('daysky', 'AREA', (wc, Y1 - .03, (WZ0 + WZ1) / 2), 24, (.80, .88, 1), 'day', ww - .1, (0, -1, -.15), WZ1 - WZ0 - .1); light('dayroof', 'AREA', (0, SKY[1], SKY[2] + .02), 10, (.80, .88, 1), 'day', .8, (0, 0, -1), 1.1)
 w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); bpy.context.scene.collection.objects.link(cam); bpy.context.scene.camera = cam

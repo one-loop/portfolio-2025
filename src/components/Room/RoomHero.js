@@ -11,12 +11,12 @@ import Footer from '../Footer';
 import LoadingScreen from './LoadingScreen';
 import { breathe, layout, SIDE_BY_SIDE } from '../../ComicRoom/framing';
 import LightPanel from './LightPanel';
-import { SoundOn, SoundOff, Rain, Snow, Clear, Moon, Sunset, Sun, Sliders, Back } from './Icons';
+import { SoundOn, SoundOff, Rain, Snow, Clear, Moon, Sunset, LowSun, Sun, Sliders, Back } from './Icons';
 import './RoomHero.css';
 
 const PAGES = ['/about', '/projects', '/experience', '/photos', '/contact']; // where the apps on the computer lead
 const WEATHER = [['rain', 'Rain', Rain], ['snow', 'Snow', Snow], ['clear', 'Clear', Clear]];
-const TIMES = [['day', 'Afternoon', Sun], ['dusk', 'Dusk', Sunset], ['night', 'Late night', Moon]];
+const TIMES = [['day', 'Midday', Sun], ['late', 'Afternoon', LowSun], ['dusk', 'Dusk', Sunset], ['night', 'Late night', Moon]];
 const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
 const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', board: 'See my projects', skylight: 'Look up', cities: 'See the posters', polaroids: 'See my photos', hoop: 'Shoot some hoops' };
@@ -30,7 +30,8 @@ const GAMES = {
 };
 const AIM = { left: ['Left', -0.06, 0], right: ['Right', 0.06, 0], down: ['Softer', 0, -0.02], up: ['Harder', 0, 0.02] }; // one press, for people who do not drag
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down' };
-const timeOf = (goal) => (goal.day ? 'day' : goal.night ? 'night' : 'dusk');
+const sunny = (time) => time === 'day' || time === 'late';
+const timeOf = (goal) => (goal.day ? (goal.late ? 'late' : 'day') : goal.night ? 'night' : 'dusk');
 
 const localTime = () => {
   const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: currentDetails.timeZone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':').map(Number);
@@ -166,8 +167,8 @@ export default function RoomHero() {
     if (!r || next === before) return;
     setTime(next);
     // Sunshine comes with a clear sky. The weather from before returns with the evening, unless it was changed by hand.
-    if (next === 'day' && weather !== 'clear') { const was = weather; chooseWeather('clear'); r.weatherBefore = was; }
-    if (before === 'day' && r.weatherBefore) chooseWeather(r.weatherBefore);
+    if (sunny(next) && !sunny(before) && weather !== 'clear') { const was = weather; chooseWeather('clear'); r.weatherBefore = was; }
+    if (sunny(before) && !sunny(next) && r.weatherBefore) chooseWeather(r.weatherBefore);
     if (!(await r.setTime(next)) && kept.current === r && r.hour === next) { r.hour = before; setTime(before); }
   };
   const chooseWeather = (w) => { if (room()) room().weatherBefore = null; setWeather(w); if (room()) room().weather = w; room()?.set({ rain: +(w === 'rain'), snow: +(w === 'snow') }); sound.current?.set({ weather: w }); };

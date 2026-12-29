@@ -11,6 +11,7 @@ A 3.1 × 3.9 m attic bedroom, built entirely by script, shown by `src/ComicRoom`
 | `render.py` | Quick Cycles previews with the walls that would block the view hidden |
 | `overlaps.py` | Lists objects that sink into or pass through each other, with the line in `build_room.py` that placed them. `$B -b room.blend --python overlaps.py -- 10` shows those deeper than 10 mm |
 | `bake.py` | Unwraps, bakes colour and light, removes faces no camera can see, exports `room.glb` and `room.json` |
+| `bake_late.py` | Bakes the low afternoon sun onto the room that is already published, without unwrapping it again |
 | `hpc/` | Runs `bake.py` on an A100 of NYU Abu Dhabi's Jubail cluster and brings the result back |
 | `publish.py` | Compresses a bake into `public/room-cozy`, plus half-size textures for phones. Needs `cwebp` (`brew install webp`) for the smallest files |
 
@@ -28,12 +29,18 @@ python3 make_art.py /tmp/room-art pins
 python3 make_art.py /tmp/room-art street && python3 publish.py street
 
 $B -b --factory-startup --python build_room.py
-$B -b room.blend --python render.py -- 1 /tmp/front.png "0.1,-5,1.75,0,.45,1.4,42"   # x,y,z, look x,y,z, field of view. DAY=1 in front shows the afternoon
+$B -b room.blend --python render.py -- 1 /tmp/front.png "0.1,-5,1.75,0,.45,1.4,42"   # x,y,z, look x,y,z, field of view. DAY=1 in front shows midday
 $B -b room.blend --python bake.py -- 4096 2048 48 /tmp/bake                            # 12 to 30 minutes on an M1
 python3 publish.py /tmp/bake
 ```
 
 `bake.py -- 1024 512 4 /tmp/bake` makes a rough version in about two minutes.
+
+The light of the afternoon is baked separately, onto the published room. Do this after every bake, with the same `room.blend` (about 2 minutes):
+
+```bash
+$B -b room.blend --python bake_late.py -- 2048 48 /tmp/late && python3 publish.py late /tmp/late
+```
 
 ### Bake on the cluster instead
 
@@ -65,7 +72,7 @@ The loading screen sketches the room before it arrives. After moving large thing
 
 - Everything belongs to a wall group (`N`, `E`, `S`, `W`, ceiling `C`) or `core`. A wall dissolves when the camera is outside it.
 - Lamps are baked one group at a time as brightness only (`light_lamps`: lamps, fairy lights, bedside; `light_extra`: room fill, neon, Macintosh and television). The site colours, dims and switches them (`src/ComicRoom/room.js`).
-- The afternoon is the exception: `light_day` holds the sun and sky in colour and replaces the window light. It and `street_day` are only downloaded when somebody picks Afternoon.
+- Midday and the afternoon are the exception. `light_day` (midday) holds the sun and sky in colour and replaces the window light. `light_late` (afternoon) holds a lower sun, its bounced light and the glow of the window as brightness only, coloured by `late` in `room.js`. They and `street_day` are only downloaded when somebody picks one of the two.
 - The view from the window is three flat sheets behind the glass: the houses, bushes, and the tree. `streetFragment` in `shaders.js` looks each up where the line of sight meets it, so they shift as the room turns, sways the leaves and adds snow, rain and night. Dusk and afternoon share one mask (`street_mask`): what is solid, and where snow settles. `python3 art_src/street.py <folder>` previews it from two places. Sizes and distances are in `LAYERS`, and repeated in the shader.
 - A corkboard card is a drawing in `art_src/pins.py`, a place on the board in `props.py` and a link in `src/data/pinnedProjects.js`, all under the same name.
 - `with sway(...)` and `with breathe(...)` store how much each point moves; `with part(name, pivot)` exports a piece that moves by itself (clock hands, record, football, basketball and its net, and the paper planes with their threads: `src/ComicRoom/Net.js` and `PaperPlanes.js`).
