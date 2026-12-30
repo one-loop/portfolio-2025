@@ -264,12 +264,16 @@ body:has(.ub) {
 }
 
 @media (min-width: 1320px) {
+  /* The list hangs to the left of the article and sticks inside it, so it stops above the footer.
+     Its margins add up to no width at all, so the text does not flow around it. */
   .ub-toc {
+    --shift: max(-320px, calc(348px - 50vw));
     display: block;
-    position: fixed;
+    position: sticky;
     top: 150px;
-    left: max(28px, calc(50vw - 640px));
+    float: left;
     width: 190px;
+    margin: 0 calc(-190px - var(--shift)) -96px var(--shift);
     z-index: 3;
   }
 
@@ -301,6 +305,18 @@ body:has(.ub) {
 
   .ub-back-inline {
     display: none;
+  }
+}
+
+/* In a short window the list has to fit between the menu and the footer. */
+@media (min-width: 1320px) and (max-height: 780px) {
+  .ub-toc .ub-back {
+    margin-bottom: 12px;
+  }
+
+  .ub-toc li a {
+    padding-top: 2px;
+    padding-bottom: 2px;
   }
 }
 

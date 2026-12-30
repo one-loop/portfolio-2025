@@ -50,18 +50,18 @@ export default function Redlookit() {
       <SEOBreadcrumbs items={[{ name: 'Projects', url: '/projects' }, { name: 'Redlookit', url: '/projects/redlookit' }]} />
       <div className="ub-glow rl-glow" aria-hidden="true" />
 
-      <nav className="ub-toc" aria-label="On this page">
-        <Link href="/projects" className="ub-back">← Projects</Link>
-        <ol>
-          {SECTIONS.map((s) => (
-            <li key={s.id}>
-              <a href={`#${s.id}`} className={active === s.id ? 'is-active' : ''}>{s.label}</a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
       <article className="ub-article">
+        <nav className="ub-toc" aria-label="On this page">
+          <Link href="/projects" className="ub-back">← Projects</Link>
+          <ol>
+            {SECTIONS.map((s) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} className={active === s.id ? 'is-active' : ''}>{s.label}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
         <header className="ub-header">
           <Link href="/projects" className="ub-back ub-back-inline">← Projects</Link>
           <div className="ub-tag"><span className="ub-tag-dot rl-tag-dot" />Side project · 2021 – 2025</div>

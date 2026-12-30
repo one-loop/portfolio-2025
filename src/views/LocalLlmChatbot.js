@@ -51,18 +51,18 @@ export default function LocalLlmChatbot() {
       <SEOBreadcrumbs items={[{ name: 'Projects', url: '/projects' }, { name: 'Local AI Agent for Food Ordering', url: '/projects/local-ai-agent' }]} />
       <div className="ub-glow cb-glow" aria-hidden="true" />
 
-      <nav className="ub-toc" aria-label="On this page">
-        <Link href="/projects" className="ub-back">← Projects</Link>
-        <ol>
-          {SECTIONS.map((s) => (
-            <li key={s.id}>
-              <a href={`#${s.id}`} className={active === s.id ? 'is-active' : ''}>{s.label}</a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
       <article className="ub-article">
+        <nav className="ub-toc" aria-label="On this page">
+          <Link href="/projects" className="ub-back">← Projects</Link>
+          <ol>
+            {SECTIONS.map((s) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} className={active === s.id ? 'is-active' : ''}>{s.label}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
         <header className="ub-header">
           <Link href="/projects" className="ub-back ub-back-inline">← Projects</Link>
           <div className="ub-tag"><span className="ub-tag-dot cb-dot" />AI · Summer 2025</div>

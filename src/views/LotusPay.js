@@ -54,18 +54,18 @@ export default function LotusPay() {
       <SEOBreadcrumbs items={[{ name: 'Projects', url: '/projects' }, { name: 'Lotus Pay', url: '/projects/lotus-pay' }]} />
       <div className="ub-glow lp-glow" aria-hidden="true" />
 
-      <nav className="ub-toc" aria-label="On this page">
-        <Link href="/projects" className="ub-back">← Projects</Link>
-        <ol>
-          {SECTIONS.map((s) => (
-            <li key={s.id}>
-              <a href={`#${s.id}`} className={active === s.id ? 'is-active' : ''}>{s.label}</a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
       <article className="ub-article">
+        <nav className="ub-toc" aria-label="On this page">
+          <Link href="/projects" className="ub-back">← Projects</Link>
+          <ol>
+            {SECTIONS.map((s) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} className={active === s.id ? 'is-active' : ''}>{s.label}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
         <header className="ub-header">
           <Link href="/projects" className="ub-back ub-back-inline">← Projects</Link>
           <div className="ub-tag"><span className="ub-tag-dot lp-tag-dot" />Concept · Tech &amp; Economic Development · Spring 2026</div>
