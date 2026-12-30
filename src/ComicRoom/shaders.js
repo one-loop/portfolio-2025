@@ -63,8 +63,8 @@ export const roomFragment = /* glsl */ `
   #ifdef ART
   in vec2 vArt; uniform sampler2D uArt;
   #endif
-  uniform sampler2D uAlbedo, uBase, uSun, uLate, uEarly, uLamps, uExtra; uniform vec3 uLowGain[5];
-  uniform float uNightMix, uDay, uLow, uDawn, uComic; uniform vec3 uGain; uniform vec4 uSunGain; uniform vec3 uLight[6];   // one colour per lamp group, already dimmed   // sky, then red, green and blue of the sun
+  uniform sampler2D uAlbedo, uBase, uSun, uLate, uEarly, uLamps, uExtra, uEach1, uEach2; uniform vec3 uLowGain[5];
+  uniform float uNightMix, uDay, uLow, uDawn, uComic, uEach; uniform vec3 uGain; uniform vec4 uSunGain; uniform vec3 uOwn[6], uLight[6];   // one colour per lamp group, already dimmed   // sky, then red, green and blue of the sun
   ${COMMON}
   ${GRAIN}
   ${DISSOLVE}
@@ -92,7 +92,11 @@ export const roomFragment = /* glsl */ `
       }
       outside = mix(outside, sunlit, uDay); direct = beams * uDay;
     }
-    vec3 light = outside + lamps.r * uLight[0] + lamps.g * uLight[1] + lamps.b * uLight[2] + extra.r * uLight[3] + extra.g * uLight[4] + extra.b * uLight[5];
+    vec3 bulbs = lamps.r * uLight[0] + lamps.b * uLight[2];
+    if (uEach > .001) {   // every lamp on its own, once those textures are here
+      vec3 a = decode(texture(uEach1, vUv).rgb), b = decode(texture(uEach2, vUv).rgb); bulbs = mix(bulbs, a.r * uOwn[0] + a.g * uOwn[1] + a.b * uOwn[2] + b.r * uOwn[3] + b.g * uOwn[4] + b.b * uOwn[5], uEach);
+    }
+    vec3 light = outside + bulbs + lamps.g * uLight[1] + extra.r * uLight[3] + extra.g * uLight[4] + extra.b * uLight[5];
 
     float hot = luma(light); light = mix(light, vec3(hot) * vec3(1.10, 1., .84), mix(smoothstep(.45, 2., hot) * .62, smoothstep(.9, 3.2, hot) * .55, uDay));   // very bright spots turn cream, not yellow
 
@@ -331,12 +335,12 @@ export const screenFragment = /* glsl */ `
 
 export const globeFragment = /* glsl */ `
   ${GLOW_IO}
-  uniform sampler2D uMap; uniform vec3 uLight[6]; uniform vec3 uLampPos; uniform float uFocused, uNightMix, uDay, uLow, uDawn;
+  uniform sampler2D uMap; uniform vec3 uOwn[6], uLight[6]; uniform vec3 uLampPos; uniform float uFocused, uNightMix, uDay, uLow, uDawn;
   ${COMMON}
   void main() {
     vec3 n = normalize(vWN), l = normalize(uLampPos - vP), e = normalize(cameraPosition - vP);
     float key = max(0., dot(n, l) * .75 + .25), front = max(0., dot(n, e));
-    vec3 light = mix(vec3(.20, .22, .42), mix(vec3(.78, .74, .68), mix(vec3(.86, .62, .38), vec3(.80, .66, .64), uDawn), uLow), uDay) * (.6 + .4 * n.y) + uLight[0] * key * .95 + uLight[3] * front * .35 + vec3(.62, .60, .66) * front * uFocused;
+    vec3 light = mix(vec3(.20, .22, .42), mix(vec3(.78, .74, .68), mix(vec3(.86, .62, .38), vec3(.80, .66, .64), uDawn), uLow), uDay) * (.6 + .4 * n.y) + uOwn[2] * key * .95 + uLight[3] * front * .35 + vec3(.62, .60, .66) * front * uFocused;
     vec3 c = toLinear(texture(uMap, vec2(vUv.x, 1. - vUv.y)).rgb) * light; c = c * (1. + c * .12) / (1. + c * .32);
     float t = 1. - exp(-luma(light) * 1.5); gColor = vec4(toSRGB(c), min(t, .95)); gData = vec4(normalize(vN).xy * .5 + .5, uSeed, 0.);
   }

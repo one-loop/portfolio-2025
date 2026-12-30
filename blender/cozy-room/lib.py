@@ -29,10 +29,11 @@ def part(name, pivot=(0, 0, 0)):
     pivots[name] = tuple(_stack[-1] @ Vector(pivot)); _part.append(name)
     try: yield
     finally: _part.pop()
+def trims(): return json.load(open(os.path.join(HERE, 'art_src', 'pictures', 'trim.json')))      # posters that use only a part of their picture
 class pic:
     """A picture from art/atlas.png, used like a material. sub = part of the picture (u0, v0, u1, v1)."""
     def __init__(s, name, sub=(0, 0, 1, 1)):
-        a = atlas(); W, H = a['size']; x, y, w, h = a['rects'][name]; s.aspect = w / h
+        a = atlas(); W, H = a['size']; x, y, w, h = a['rects'][name]; t = trims().get(name); s.aspect = (t[2] - t[0]) / (t[3] - t[1]) if t else w / h
         s.box = ((x + w * sub[0]) / W, 1 - (y + h * (1 - sub[1])) / H, (x + w * sub[2]) / W, 1 - (y + h * (1 - sub[3])) / H)
 _atlas = {}
 def atlas():

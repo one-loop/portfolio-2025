@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
 
-const ROWS = [['lamps', 'Lamps'], ['fairy', 'Fairy lights'], ['bedside', 'Salt lamp'], ['neon', 'Neon loop'], ['screens', 'Screens'], ['fill', 'Soft fill']];
+const ROWS = [['lamps', 'Lamps'], ['fairy', 'Fairy lights'], ['bedside', 'Bedside lamps'], ['neon', 'Neon loop'], ['screens', 'Screens'], ['fill', 'Soft fill']];
 const percent = (v) => Math.round(v * 100);
 
 /** Debug panel for the room's lights. `on` says which lamps are switched on, `turnOn` switches one on. */

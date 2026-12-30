@@ -18,10 +18,11 @@ import './RoomHero.css';
 const PAGES = ['/about', '/projects', '/experience', '/photos', '/contact']; // where the apps on the computer lead
 const WEATHER = [['rain', 'Rain', Rain], ['snow', 'Snow', Snow], ['clear', 'Clear', Clear]];
 const TIMES = [['dawn', 'Early morning', Sunrise], ['day', 'Midday', Sun], ['late', 'Afternoon', LowSun], ['dusk', 'Dusk', Sunset], ['night', 'Late night', Moon]];
-const LAMPS = { sconce: 'lamps', floorlamp: 'lamps', desklamp: 'lamps', salt: 'bedside', mushroom: 'bedside', lava: 'bedside', neon: 'neon', fairyswitch: 'fairy' };
+const LAMPS = { sconce: 'sconce', floorlamp: 'floorlamp', desklamp: 'desklamp', salt: 'salt', mushroom: 'mushroom', lava: 'lava', neon: 'neon', fairyswitch: 'fairy' };
+const GROUPS = { lamps: ['sconce', 'desklamp', 'floorlamp'], bedside: ['salt', 'mushroom', 'lava'] }; // for the lighting panel
 // Places the camera can go. Each has a button on top of the room, which also makes them reachable by keyboard.
 const STOPS = { mac: 'Use the computer', globe: 'Spin the globe', window: 'Look outside', turntable: 'Play a record', tv: 'Play a game', board: 'See my projects', skylight: 'Look up', cities: 'See the posters', polaroids: 'See my photos', hoop: 'Shoot some hoops' };
-const LABELS = { ...STOPS, ps2: STOPS.tv, ac: 'Air conditioner', hoopball: STOPS.hoop, floorlamp: 'Lamp', sconce: 'Lamp', desklamp: 'Lamp', mushroom: 'Lamp', lava: 'Lava lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi', plane: 'Pull the plane', fan: 'Fan', jet: 'Model airplane', cube: 'Rubik’s cube', penny: 'Penny board' };
+const LABELS = { ...STOPS, ps2: STOPS.tv, ac: 'Air conditioner', hoopball: STOPS.hoop, floorlamp: 'Floor lamp', sconce: 'Wall lamp', desklamp: 'Desk lamp', mushroom: 'Mushroom lamp', lava: 'Lava lamp', salt: 'Salt lamp', neon: 'Neon loop', fairyswitch: 'Fairy lights', boombox: 'Add a beat', cat: 'Pet the cat', ball: 'Kick the ball', tuktuk: 'Tuk-tuk from Sri Lanka', pigeon: 'Say hi', plane: 'Pull the plane', fan: 'Fan', jet: 'Model airplane', cube: 'Rubik’s cube', penny: 'Penny board' };
 const MEDALS = { medal_maths: 'A-Level Mathematics', medal_physics: 'A-Level Physics' };
 // The games on the television: button, how to play, and what a click on the picture does.
 const GAMES = {
@@ -65,7 +66,7 @@ export default function RoomHero() {
   const screenKeys = useRef(null);
   const keyed = useRef(false);
   const [place, setPlace] = useState(-1);
-  const [on, setOn] = useState({ lamps: 1, fairy: 1, bedside: 1, neon: 1 });
+  const [on, setOn] = useState(() => Object.fromEntries(Object.values(LAMPS).map((k) => [k, 1])));
   const [time, setTime] = useState('dusk');
   const [weather, setWeather] = useState('rain');
   const [audible, setAudible] = useState(false);
@@ -131,7 +132,7 @@ export default function RoomHero() {
         if (kept.current.photos) setPhotos(kept.current.photos); else shuffle();
         const { goal } = kept.current;
         setTime(kept.current.hour);
-        setOn({ lamps: goal.lamps, fairy: goal.fairy, bedside: goal.bedside, neon: goal.neon });
+        setOn(Object.fromEntries(Object.values(LAMPS).map((k) => [k, goal[k]])));
         setCooling(!!goal.ac);
         setFanning(!!goal.fan);
         const month = new Date().getMonth();
@@ -164,7 +165,8 @@ export default function RoomHero() {
 
   // ---------------------------------------------------------------- lights, weather, sound
   const toggleLamp = (key) => { const next = on[key] ? 0 : 1; setOn({ ...on, [key]: next }); room()?.set({ [key]: next }); sound.current?.play('click'); };
-  const turnOn = (key) => { setOn((old) => ({ ...old, [key]: 1 })); room()?.set({ [key]: 1 }); };
+  const turnOn = (key) => { const lit = Object.fromEntries((GROUPS[key] || [key]).map((k) => [k, 1])); setOn((old) => ({ ...old, ...lit })); room()?.set(lit); };
+  const groupsOn = { ...on, ...Object.fromEntries(Object.entries(GROUPS).map(([k, all]) => [k, +all.some((l) => on[l])])) };
   const closeTuning = () => { setTuning(false); lightsButton.current?.focus({ preventScroll: true }); };
   const chooseTime = async (next) => {
     const r = room(), before = r?.hour, now = r?.weather;
@@ -248,7 +250,7 @@ export default function RoomHero() {
       setPointed(name === 'card' ? detail : null);
       setTapped(0);
       setHover(text || null);
-      if (text && tip.current && at) tip.current.style.transform = `translate(${MEDALS[name] ? Math.max(0, Math.min(at.x, room().size.w - 250)) : at.x}px, ${at.y}px)`; // the longest one stays on the page
+      if (text && tip.current && at) tip.current.style.transform = `translate(${Math.max(0, Math.min(at.x, room().size.w - (MEDALS[name] ? 250 : String(text).length * 8 + 48)))}px, ${at.y}px)`; // stays on the page
     },
     pick: (name, detail, at) => {
       if (name === 'screen') { if (detail) pressScreen(detail); return; }
@@ -452,7 +454,7 @@ export default function RoomHero() {
           {debug && <button ref={lightsButton} type="button" className="room-lights-button" aria-expanded={tuning} aria-label="Lighting panel" onClick={() => setTuning(!tuning)}><Sliders /><span>Lighting</span></button>}
         </div>
       )}
-      {tuning && !covered && room()?.loaded && <LightPanel room={room()} time={time} on={on} turnOn={turnOn} onClose={closeTuning} />}
+      {tuning && !covered && room()?.loaded && <LightPanel room={room()} time={time} on={groupsOn} turnOn={turnOn} onClose={closeTuning} />}
       <Footer>engineering • research • design</Footer>
       {sketching && !failed && <LoadingScreen progress={progress} percent={percent} onReveal={reveal} onDone={forget} />}
     </div>

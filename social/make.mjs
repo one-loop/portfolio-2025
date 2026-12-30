@@ -40,6 +40,7 @@ async function compose({ size: [w, h], time, view: [from, to, fov], shift, calm,
   R.controls.enabled = false;
   R.fit = () => {
     const bw = w * scale, bh = h * scale, u = R.print.uniforms;
+    R.wake(); // draw the room before the ink, or the ink brings the depth texture back in its old size
     R.dpr = scale; R.renderer.setDrawingBufferSize(w, h, scale); R.buffer.samples = 4; R.buffer.dispose(); R.buffer.setSize(bw, bh);
     [R.haloBuffer, R.haloRaw].forEach((b) => b.setSize(Math.ceil(bw / 8), Math.ceil(bh / 8)));
     u.uRes.value.set(bw, bh); u.uDpr.value = scale; R.dotSize.value = 7 * scale;

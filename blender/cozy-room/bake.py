@@ -2,6 +2,7 @@
 Blender -b room.blend --python bake.py -- <albedo px> <light px> <samples> <outdir>
 STAGE splits the work so that a cluster can run the light passes side by side (hpc/bake.sbatch):
   prep: unwrap and save <outdir>/prep.blend   pass: bake PASSES=base,day,... from prep.blend   finish: combine and export
+  lights: only combine the passes again, when lights changed but the model did not
 Albedo and lighting are baked separately, so the web shader can draw halftone and hatching from real light."""
 import bpy, sys, os, time, json, math, numpy as np
 from mathutils import Vector, bvhtree
@@ -111,10 +112,13 @@ def target(img):
     for m in me.materials:
         nt = m.node_tree; n = nt.nodes.get('BAKE') or nt.nodes.new('ShaderNodeTexImage'); n.name = 'BAKE'; n.image = img; nt.nodes.active = n
 bg = sc.world.node_tree.nodes['Background']; bake = sc.render.bake; bake.margin_type = 'EXTEND'; bake.use_clear = True
+# Lamps with a switch of their own, by the name of their light in build_room.py. The hearth is shared by the three bedside lamps.
+OWN = {'sconce': 'sconce', 'gooseneck': 'desklamp', 'floorlamp': 'floorlamp', 'salt': 'salt', 'mushroom': 'mushroom', 'orb': 'lava', 'hearth': 'hearth'}
+own = lambda o: next((v for k, v in OWN.items() if o.name.startswith(k)), None)
 def run(name, px, spp, filt, group=None, world=None, isfloat=True):
     img = bpy.data.images.new(name, px, px, float_buffer=isfloat, alpha=False); img.colorspace_settings.name = ('Linear Rec.709' if bpy.app.version >= (4, 0, 0) else 'Linear') if isfloat else 'sRGB'; target(img)
     for o in sc.objects:
-        if o.type == 'LIGHT': o.hide_render = o['group'] not in (group or '').split('+')
+        if o.type == 'LIGHT': o.hide_render = not {o['group'], own(o)} & set((group or '-').split('+'))
     c, s = world or ((0, 0, 0), 0); bg.inputs[0].default_value = (*c, 1); bg.inputs[1].default_value = s
     sc.cycles.samples = spp; bake.margin = max(3, px // 512); bpy.ops.object.select_all(action='DESELECT'); room.select_set(True); bpy.context.view_layer.objects.active = room
     me.uv_layers.active = me.uv_layers['atlas']; me.uv_layers['atlas'].active_render = True
@@ -135,15 +139,19 @@ def alone():
     vi = np.empty(nl, 'i'); me.loops.foreach_get('vertex_index', vi); vg = np.zeros(len(me.vertices), 'i'); vg[vi] = grp[pid]
     co = np.empty(len(vg) * 3, 'f'); me.vertices.foreach_get('co', co); far = co.reshape(-1, 3).copy(); far[:, 0] += vg * 200.; me.vertices.foreach_set('co', far.ravel()); me.update()
     a = denoise(run('alone', LP, max(8, SPP // 3), LIT, 'none', ((.42, .44, .85), .17))); me.vertices.foreach_set('co', co); me.update(); return a
-ALL = 'albedo base alone day lamps fairy bedside fill neon screen+tv'.split(); got = {}; npy = lambda n: os.path.join(OUT, '_%s.npy' % n)
+ALL = 'albedo base alone day fairy fill neon screen+tv sconce desklamp floorlamp salt mushroom lava hearth'.split(); got = {}; npy = lambda n: os.path.join(OUT, '_%s.npy' % n)
 for n in ALL if STAGE == 'all' else os.environ.get('PASSES', '').split(',') if STAGE == 'pass' else []:
     if n == 'albedo': albedo(); continue
     a = got[n] = alone() if n == 'alone' else denoise(run(n, LP, SPP, LIT, n))
     if STAGE == 'pass': np.save(npy(n), a.astype('f'))
 if STAGE == 'pass': sys.stdout.flush(); os._exit(0)
-if STAGE == 'finish': got = {n: np.load(npy(n)) for n in ALL[1:]}
+if STAGE in ('finish', 'lights'): got = {n: np.load(npy(n)) for n in ALL[1:]}
 save('light_base', enc(np.maximum(got['base'], got['alone']))); save('light_day', enc(np.maximum(got['day'], got['alone'])))
-save('light_lamps', enc(np.stack([got[g].mean(-1) for g in ('lamps', 'fairy', 'bedside')], -1))); save('light_extra', enc(np.stack([got[g].mean(-1) for g in ('fill', 'neon', 'screen+tv')], -1)))
+L = {g: got[g].mean(-1) for g in ALL[4:]}; first = [L[g] for g in ('sconce', 'desklamp', 'floorlamp')]; second = [L[g] + L['hearth'] / 3 for g in ('salt', 'mushroom', 'lava')]
+save('light_each1', enc(np.stack(first, -1))); save('light_each2', enc(np.stack(second, -1)))      # every lamp alone, which the site fetches later
+save('light_lamps', enc(np.stack([sum(first[:2]), L['fairy'], sum(second)], -1)));      # as the room starts: without the floor lamp
+save('light_extra', enc(np.stack([got[g].mean(-1) for g in ('fill', 'neon', 'screen+tv')], -1)))
+if STAGE == 'lights': log('combined'); sys.stdout.flush(); os._exit(0)
 
 # ---- export: uv0 = baked atlas, uv1 = (object id, movement code), uv2 = place in the art atlas
 import bmesh

@@ -239,7 +239,7 @@ with group('W'):
                 with at(.375, -.02, 0): amber = mushroom()
             if i == 2: stack(.13, 0, 0, 5, 304, .9); books(.27, .02, 0, .22, .23, .15, 305)
             if i == 3: q = pot(.12, 0, 0, .05, .08, ORANGE); bush(.12, 0, q, 12, .18, .8, 306); books(.24, .01, 0, .25, .21, .13, 307)
-    vine((X0 + .30, ly + .12, 1.55), .50, 310, (.04, 0), size=.06)
+    for l, s, o in ((.26, 310, (.088, -.022)), (.20, 313, (.080, .040))): vine((X0 + .106, ly - .13, 1.603), l, s, o, size=.052, jit=.010)      # out of the pot on the top shelf and over its edge
 
 z = pot(-1.07, -.80, 0, .17, .26, '#b9583f', 18); bush(-1.07, -.80, z - .02, 60, .52, .95, 81, LEAF + ['#c2c85a'], fl='#dfe4ff', w=.68)
 

@@ -114,6 +114,9 @@ export default class ComicRoom {
     this.textures = [];
     this.street = { dusk: { value: null }, day: { value: null } }; // the view from the window
     this.lights = { value: config.lights.map(() => new THREE.Vector3()) };
+    this.switches = config.lights.filter((l) => Array.isArray(l.on)).flatMap((l) => l.on.map((name) => ({ name, group: config.lights.indexOf(l), first: config.start[name] }))); // in the order of light_each1 and light_each2
+    this.own = { value: this.switches.map(() => new THREE.Vector3()) };
+    this.each = [{ value: null }, { value: null }];
     this.walls = {}; // name -> { fade, meshes }
     this.parts = {}; // moving pieces by name
     this.glows = [];
@@ -129,6 +132,7 @@ export default class ComicRoom {
       this.controls.enabled = true;
       this.enter();
       this.on.onReady?.();
+      if (!navigator.connection?.saveData) setTimeout(() => { if (!this.disposed) this.fetchLamps(); }, 4000); // quietly, so that the first click on a lamp finds it ready
     });
     this.ready.catch((e) => { if (!this.disposed) { this.error = e; this.on.onError?.(e); } });
   }
@@ -209,9 +213,9 @@ export default class ComicRoom {
 
     this.street.dusk.value ??= this.street.day.value; // until they are needed
     this.street.day.value ??= this.street.dusk.value;
-    for (const light of Object.values(this.sunlight)) light.value ??= baseLight;
-    const common = { tNoise: { value: this.noise }, uTime: this.clock, uGrow: { value: 0 }, uDotSize: this.dotSize, uNightMix: this.nightMix, uDay: this.dayMix, uLow: this.lowMix, uDawn: this.dawnMix, uLight: this.lights };
-    this.shared = { ...common, uAlbedo: { value: albedo }, uArt: { value: art }, uBase: { value: baseLight }, uSun: this.sunlight.day, uSunGain: { value: new THREE.Vector4() }, uLate: this.sunlight.late, uEarly: this.sunlight.dawn, uLowGain: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector3()) }, uLamps: { value: lamps }, uExtra: { value: extra }, uComic: { value: 1 }, uGain: { value: new THREE.Vector3() } };
+    for (const light of [...Object.values(this.sunlight), ...this.each]) light.value ??= baseLight;
+    const common = { tNoise: { value: this.noise }, uTime: this.clock, uGrow: { value: 0 }, uDotSize: this.dotSize, uNightMix: this.nightMix, uDay: this.dayMix, uLow: this.lowMix, uDawn: this.dawnMix, uLight: this.lights, uOwn: this.own };
+    this.shared = { ...common, uAlbedo: { value: albedo }, uArt: { value: art }, uBase: { value: baseLight }, uSun: this.sunlight.day, uSunGain: { value: new THREE.Vector4() }, uLate: this.sunlight.late, uEarly: this.sunlight.dawn, uLowGain: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector3()) }, uLamps: { value: lamps }, uExtra: { value: extra }, uEach1: this.each[0], uEach2: this.each[1], uEach: { value: 0 }, uComic: { value: 1 }, uGain: { value: new THREE.Vector3() } };
     const shader = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: roomVertex, fragmentShader, uniforms, defines, side: THREE.DoubleSide });
 
     this.print3d = (picture, wall) => shader(roomFragment, { ...this.shared, uArt: { value: picture }, uFade: this.walls[wall].fade }, { BAKED: 1, ART: 1 });
@@ -225,11 +229,11 @@ export default class ComicRoom {
       const g = glow[kind], glowing = { ...common, uFade: entry.fade, uOn: { value: 1 }, uSeed: { value: g?.noInk ? 1 : 0.11 + 0.13 * Object.keys(glow).indexOf(kind) } };
       if (g) {
         mesh.material = shader(glowFragment, { ...glowing, uGrow: { value: g.grow || 0 }, uTwinkle: { value: g.twinkle || 0 }, uHot: { value: g.hot ?? 0.6 }, uColor: { value: vec3(g.color) }, uOff: { value: vec3(g.off) } });
-        this.glows.push({ settings: g, uniforms: mesh.material.uniforms });
+        this.glows.push({ settings: { ...g, on: g.on?.[wall] || g.on }, uniforms: mesh.material.uniforms });
       } else if (kind === 'lava') {
         const box = new THREE.Box3().setFromObject(mesh), at = box.getCenter(new THREE.Vector3());
         mesh.material = shader(lavaFragment, { ...glowing, uSeed: { value: 0.52 }, uLamp: { value: new THREE.Vector4(at.x, at.z, box.min.y, box.max.y - box.min.y) } });
-        this.glows.push({ settings: { on: 'bedside' }, uniforms: mesh.material.uniforms });
+        this.glows.push({ settings: { on: 'lava', group: 'bedside' }, uniforms: mesh.material.uniforms });
       } else if (kind === 'city') { // the pane of the window
         mesh.material = shader(streetFragment, { ...glowing, uSeed: { value: 0.72 }, uStreet: this.street.dusk, uStreetDay: this.street.day, uStreetMask: { value: mask }, uRain: { value: 1 }, uSnow: { value: 0 }, uWindow: { value: new THREE.Vector4(...info.window) } });
         this.weatherOn.push(mesh.material.uniforms);
@@ -294,6 +298,7 @@ export default class ComicRoom {
   /** Changes lights, weather or time of day: set({ night: 1, rain: 0 }) */
   set(next) {
     Object.assign(this.goal, next);
+    if (this.loaded && this.switches.some(({ name }) => name in next)) this.fetchLamps();
     this.flipSwitch();
     if (this.reduceMotion) this.fan?.update(9, this.goal.fan, 0); // on or off, but nothing turns
     this.wake();
@@ -320,6 +325,16 @@ export default class ComicRoom {
   }
 
   fetchHour(name) { return HOURS[name].day ? Promise.all([this.fetchInto(this.sunlight[name], `light_${name}`, false), this.fetchInto(this.street.day, 'street_day')]) : this.fetchInto(this.street.dusk, 'street'); }
+
+  /** The light of every lamp alone. Until it is here, a lamp dims its whole group a little instead. */
+  async fetchLamps() {
+    if (this.goal.each) return;
+    try { await Promise.all(this.each.map((uniform, i) => this.fetchInto(uniform, `light_each${i + 1}`, false))); } catch (e) { console.warn(e); return; }
+    if (this.disposed || this.goal.each) return;
+    this.goal.each = 1;
+    if (this.switches.every(({ name, first }) => this.now[name] === first && this.goal[name] === first)) this.now.each = 1; // adds up to the same light, so there is nothing to see
+    else this.wake();
+  }
 
   /** Loads a picture into a uniform, once. */
   async fetchInto(uniform, name, mipmaps) {
@@ -826,8 +841,11 @@ export default class ComicRoom {
     const morning = lighting.low('dawn');
     lighting.low('late').forEach((c, i) => u.uLowGain.value[i].fromArray(c).lerp(vec3(morning[i]), dawn).multiplyScalar([clouds, clouds, 0.7 + 0.3 * clouds, 1, clouds][i]));
     u.uGain.value.lerpVectors(vec3(lighting.color('dusk')), vec3(lighting.color('night')), night);
-    config.lights.forEach((l, i) => this.lights.value[i].fromArray(lighting.color(l.name)).multiplyScalar((l.on ? now[l.on] : 1) * mix(1, l.night ?? 1, night) * mix(1, mix(l.day ?? 1, mix(l.late ?? 1, l.dawn ?? 1, dawn), low), day)));
-    for (const { settings, uniforms } of this.glows) { uniforms.uOn.value = settings.blink ? this.lit ?? 1 : now[settings.on] * lighting.lit(settings.on); uniforms.uColor?.value.fromArray(lighting.bulb(settings)); } // the lava lamp has colors of its own
+    u.uEach.value = now.each;
+    config.lights.forEach((l, i) => this.lights.value[i].fromArray(lighting.color(l.name)).multiplyScalar(mix(1, l.night ?? 1, night) * mix(1, mix(l.day ?? 1, mix(l.late ?? 1, l.dawn ?? 1, dawn), low), day)));
+    this.switches.forEach(({ name, group }, i) => this.own.value[i].copy(this.lights.value[group]).multiplyScalar(now[name]));
+    config.lights.forEach(({ on }, i) => { if (on) this.lights.value[i].multiplyScalar([on].flat().filter((name) => config.start[name]).reduce((sum, name, _, all) => sum + now[name] / all.length, 0)); });
+    for (const { settings, uniforms } of this.glows) { uniforms.uOn.value = settings.blink ? this.lit ?? 1 : now[settings.on] * lighting.lit(settings.group || settings.on); uniforms.uColor?.value.fromArray(lighting.bulb(settings)); } // the lava lamp has colors of its own
     this.turn('vent', 'x', -0.85 * now.ac); // the flap of the air conditioner
     for (const u2 of this.weatherOn) { u2.uRain.value = now.rain; u2.uSnow.value = now.snow; }
   }

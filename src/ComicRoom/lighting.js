@@ -39,8 +39,8 @@ export default class Lighting {
   }
 
   /** Bulbs take on a picked color, a little paler than the light they give. */
-  bulb({ on, color }) {
-    const picked = this.lights[on]?.color;
+  bulb({ on, group = on, color }) {
+    const picked = this.lights[group]?.color;
     return picked ? fromHex(picked).map((v) => v * 0.85 + 0.15) : color;
   }
 
@@ -49,7 +49,7 @@ export default class Lighting {
 
   asText() {
     const { config } = this;
-    const bulbs = Object.entries(config.glow).filter(([, g]) => this.lights[g.on]?.color).map(([k, g]) => `//   ${k}: color: ${list(this.bulb(g))}`);
+    const bulbs = Object.entries(config.glow).filter(([, g]) => this.lights[g.group || g.on]?.color).map(([k, g]) => `//   ${k}: color: ${list(this.bulb(g))}`);
     return [
       '// Paste over the same settings in src/ComicRoom/room.js',
       `gain: [${list(this.color('dusk'))}, ${list(this.color('night'))}, ${list(this.color('day'))}],`,
